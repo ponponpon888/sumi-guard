@@ -267,7 +267,7 @@ function ConvertTo-SumiGuardDailyReport {
     $lines.Add('## この日報で分からないこと')
     $lines.Add('')
     $lines.Add('- 実行する前に確認した記録です。実際に実行されたか、止められたかは、この日報では分かりません。')
-    $lines.Add('- 確認しているのは Windows PowerShell のコマンドと、決められた数種類の危ない操作だけです。「問題が見つからなかった」は安全の保証ではありません。')
+    $lines.Add('- 確認しているのは PowerShell のコマンドと、決められた数種類の危ない操作だけです。「問題が見つからなかった」は安全の保証ではありません。')
     $lines.Add('- コマンドの中身は保存していないので、この日報にも載りません。')
 
     return [pscustomobject][ordered]@{

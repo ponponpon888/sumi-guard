@@ -47,4 +47,4 @@ PowerShell ツールのコマンドで、PowerShell 系のシェル（pwsh 7 か
 - `tests/Invoke-ClaudeMonitorHookProfileSyntheticTests.ps1`（Windows の CI）: 宣言ありで検知され `POWERSHELL_COMMAND_V1`
   で保存される／Bash での拒否／2つの宣言の衝突。
 - `tests/Invoke-SumiGuardLiteTests.ps1`: Lite の登録に宣言が入り Windows PowerShell と書かない／古い登録の報告と入れ替え。
-- 実機の Claude Code での確認は、この変更のあとに行う。
+- 実機（2026-11-08、Claude Code 2.1.319、Windows）: Lite の古い登録が `Install` で `UPDATED` になり `[TOOL_ROUTE_ASSERTED]` に変わった。そのあと Claude Code の PowerShell ツールで実行した `Set-ItemProperty`（HKCU の Run への登録、`-WhatIf` 付き）が検知あり（SG-CMD-003）として保存され、日報に出た。害のないコマンドは「該当なし」。宣言前の登録の4件は理由付きの評価不能のまま残っている。
