@@ -7,6 +7,16 @@ measurement records that back its claims; a claim without a record is not made.
 
 ### Added
 
+- **Daily report** (`SumiGuard.DailyReport`, `tools/Show-SumiGuardDailyReport.ps1`):
+  one local day of assessment records in plain Japanese for readers who are not
+  engineers (how many AI commands were checked, which needed attention, which
+  could not be checked, and what the report cannot tell). Test records are
+  counted apart; unknown or malformed records are counted, never guessed into a
+  status. Read-only on the store; `-OutputPath` writes BOM-free UTF-8 to a new
+  file and refuses to overwrite. Carries no command text, because assessment
+  records hold none. ([docs/43](docs/43-daily-report.md))
+- **CI**: `tests/Invoke-DailyReportTests.ps1` (synthetic; the end-to-end case
+  with a real AssessmentStore runs on Windows only).
 - **Log integrity checkpoints** (`SumiGuard.LogIntegrity`,
   `tools/Invoke-SumiGuardLogCheckpoint.ps1`): the plain SHA-256 of an NDJSON
   log up to its last complete line, and a check that the log still starts with
