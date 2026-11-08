@@ -167,6 +167,9 @@ Windows PowerShell 5.1 へのフック到達、厳密な UTF-8 復号、Executio
 - `src/SumiGuard.LogIntegrity/`、`tools/Invoke-SumiGuardLogCheckpoint.ps1`: NDJSON 記録の先頭チェックポイント（素の SHA-256）を作り、後から書き換え・切り詰めがないかを照合する読み取り専用の道具。チェックポイントはストアの外に保管する
 - `tests/Invoke-LogIntegrityTests.ps1`: 合成データで改ざん検知を確かめる CI 試験
 - `docs/41-log-integrity-checkpoint.md`: 記録の改ざん検知で分かること・分からないこと
+- `src/SumiGuard.DailyReport/`、`tools/Show-SumiGuardDailyReport.ps1`: 評価記録の1日分を、エンジニアでなくても読める日報にする読み取り専用の道具
+- `tests/Invoke-DailyReportTests.ps1`: 合成データで日報を確かめる CI 試験
+- `docs/43-daily-report.md`: 日報の使い方と、日報で分かること・分からないこと
 - `tests/Invoke-ClaudeMonitorHookProfileSyntheticTests.ps1`: Claude Code プロファイル、識別子、origin、経路宣言の合成試験
 - `tests/Invoke-MonitorHookStandardInputEncodingTests.ps1`: Codex / Claude 両プロファイルの厳密な UTF-8 stdin 回帰試験
 - `docs/28-claude-code-hook-compatibility.md`: Claude Code 互換性、登録条件、実ホスト接続試験の記録
