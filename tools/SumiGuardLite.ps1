@@ -93,6 +93,7 @@ function Get-SumiGuardLiteSetupMessage {
         'HOOKS_SHAPE_UNSUPPORTED' { return 'Claude Code の設定ファイルのフックの形が想定と違うため、触らずに止めました。' }
         'SETTINGS_CHANGED_DURING_WRITE' { return '書き換えの途中で別のプログラムが設定を変えたため、何も書かずに止めました。もう一度実行してください。' }
         'VERIFY_FAILED_RESTORED' { return '書いた内容の確認に失敗したため、元に戻しました。' }
+        'WRITE_FAILED' { return '設定ファイルを置き換えられませんでした（設定は変わっていません）。このフォルダで開いている Claude Code をすべて閉じてから、もう一度実行してください。' }
         'SETTINGS_DIRECTORY_MISSING' { return 'Claude Code の設定フォルダがありません。' }
         'SETTINGS_PATH_IS_LINK' { return '設定ファイルがリンク（ジャンクション等）の中にあるため止めました。' }
         'SETTINGS_NOT_UTF8' { return 'Claude Code の設定ファイルが UTF-8 として読めないため、触らずに止めました。' }
