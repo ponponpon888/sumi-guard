@@ -18,7 +18,14 @@ param(
     [switch]$InitializeStores,
 
     # Install only. Defaults to Windows PowerShell 5.1.
-    [string]$PowerShellPath
+    [string]$PowerShellPath,
+
+    # Install only. Adds -TrustedPowerShellToolRoute to the hook entry: the
+    # operator states that this entry (matcher PowerShell) only receives
+    # Claude Code PowerShell tool events, so commands are assessed as
+    # PowerShell language without claiming a version. Without it every command
+    # is recorded as UNASSESSABLE / UNSUPPORTED_LANGUAGE.
+    [switch]$AssertPowerShellToolRoute
 )
 
 # Registers (Install) or removes (Uninstall) the SUMI Guard MONITOR hook for
@@ -63,6 +70,7 @@ function Write-SumiGuardSetupSummary {
         status = $Status
         what_if = [bool]$WhatIfPreference
         hook_mode = 'MONITOR'
+        powershell_tool_route_asserted = [bool]$AssertPowerShellToolRoute
     }
     foreach ($key in $Extra.Keys) { $summary[$key] = $Extra[$key] }
     $summary['enforcement_hook_registered'] = $false
@@ -193,6 +201,7 @@ if ($Action -ceq 'Install') {
         '-LocalStorePath', (Join-Path $storeRootFull 'body-store'),
         '-AssessmentStorePath', (Join-Path $storeRootFull 'assessment-store')
     )
+    if ($AssertPowerShellToolRoute) { $hookArguments += '-TrustedPowerShellToolRoute' }
 }
 
 # --- Plan ------------------------------------------------------------------

@@ -37,6 +37,10 @@ tokens*.json
 *.pfx
 *.p12
 
+# Claude Code per-project settings and SUMI Guard setup backups (local paths)
+.claude/settings.local.json
+*.sumi-guard-backup-*
+
 # Temporary and editor files
 tmp/
 temp/

@@ -60,6 +60,9 @@ function Get-SumiGuardAssessmentScopeText {
     if ($Code -ceq 'WINDOWS_POWERSHELL_COMMAND_V1') {
         return 'Windows PowerShellコマンド・初期ルール範囲'
     }
+    if ($Code -ceq 'POWERSHELL_COMMAND_V1') {
+        return 'PowerShellコマンド（版は未確認）・初期ルール範囲'
+    }
     return '説明未定義 [' + $Code + ']'
 }
 

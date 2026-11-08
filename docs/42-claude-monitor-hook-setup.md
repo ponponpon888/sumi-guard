@@ -12,6 +12,7 @@ SUMI Guard の **MONITOR フック**（PowerShell ツール向け）を登録・
 - `matcher: "PowerShell"`、exec 形式（`command` + `args`。Git Bash を経由させない）
 - `-HookInputProfile CLAUDE_PRETOOLUSE`
 - `-TrustedWindowsPowerShellRoute` と `-CaptureCommandBody` は付けない（判断は運用者に残す）
+- `-AssertPowerShellToolRoute` を付けたときだけ、フックに `-TrustedPowerShellToolRoute` を付ける（PowerShell 言語として判定する。版は主張しない。[docs/45](45-powershell-tool-route.md)）。付けないと、すべてのコマンドが「評価不能（UNSUPPORTED_LANGUAGE）」として記録される
 
 対象外: 強制フック（`Invoke-SumiGuardEnforcementHook.ps1`）の登録、Codex の設定、`Bash` ツール。
 

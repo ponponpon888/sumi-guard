@@ -5,7 +5,7 @@
 
 | 操作 | 何をするか | 呼ぶもの |
 |---|---|---|
-| `Install` | 記録の保存先が無ければ作り、見守りフックを登録する | `Invoke-SumiGuardClaudeMonitorHookSetup.ps1 -Action Install`（必要なら `-InitializeStores`） |
+| `Install` | 記録の保存先が無ければ作り、見守りフックを登録する。コマンドは PowerShell として判定する（版は主張しない。[docs/45](45-powershell-tool-route.md)）。古い登録があれば入れ替える | `Invoke-SumiGuardClaudeMonitorHookSetup.ps1 -Action Install`（必要なら `-InitializeStores`） |
 | `Status` | 登録されているか、保存先があるかを表示する。**何も書かない** | `SumiGuard.HookSetup` の計画関数（読むだけ） |
 | `Report` | 今日（日本時間）の日報を表示する | `Show-SumiGuardDailyReport.ps1` |
 | `Uninstall` | 見守りフックの登録を外す。**記録は残す** | `Invoke-SumiGuardClaudeMonitorHookSetup.ps1 -Action Uninstall` |
@@ -24,7 +24,11 @@
   - `Project` → `<ProjectPath>\.claude\settings.local.json`（そのプロジェクトだけ。`-ProjectPath` 省略時は今いるフォルダ）
 - 記録の保存先は既定で `%LOCALAPPDATA%\SumiGuard\lite-stores`。プロジェクトの外に置き、記録を誤ってコミットしないようにする。`-StoreRoot` で変えられる。
 - `-WhatIf` を付けると何も書かずに結果だけ表示する。
-- 終了したら Claude Code を起動し直す（設定は起動時にしか読まれない）。
+- 2026-11-08 の実機確認（Claude Code 2.1.319）では、導入した**その場のセッションから**記録が始まった。記録が増えないときだけ Claude Code を起動し直す。
+
+## 止まったとき
+
+- `[WRITE_FAILED]`: 設定ファイルの置き換えを Windows に断られた。2026-11-08 の実機では、そのフォルダで起動した Claude Code が開いたままだと `Uninstall` がこれで止まり、閉じてから再実行すると `[REMOVED]` になった。設定は変わらず、退避ファイルだけが残る。
 
 ## Lite がすること・しないこと
 

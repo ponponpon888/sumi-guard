@@ -288,7 +288,7 @@ function Invoke-SumiGuardCommandAssessment {
         [Parameter(Mandatory = $true)][AllowEmptyString()][string]$CommandText,
         [Parameter(Mandatory = $true)][ValidatePattern('^[0-9a-fA-F]{32}$')][string]$ExecutionId,
         [Parameter(Mandatory = $true)]
-        [ValidateSet('WINDOWS_POWERSHELL', 'OTHER', 'UNKNOWN')]
+        [ValidateSet('WINDOWS_POWERSHELL', 'POWERSHELL_LANGUAGE', 'OTHER', 'UNKNOWN')]
         [string]$InterpreterKind,
         [Parameter(Mandatory = $true)][bool]$InterpreterVerified
     )
@@ -297,7 +297,13 @@ function Invoke-SumiGuardCommandAssessment {
     $parseErrors = $null
     $ast = $null
     try {
-        if (-not $InterpreterVerified -or $InterpreterKind -cne 'WINDOWS_POWERSHELL') {
+        # POWERSHELL_LANGUAGE: the host is a PowerShell host whose version is not
+        # established (Claude Code's PowerShell tool may be pwsh 7 or Windows
+        # PowerShell 5.1). The same rules apply to the PowerShell language; text
+        # this parser cannot read (for example pwsh-7-only syntax parsed by 5.1)
+        # still ends as PARSE_INCOMPLETE rather than being guessed.
+        if (-not $InterpreterVerified -or
+            ($InterpreterKind -cne 'WINDOWS_POWERSHELL' -and $InterpreterKind -cne 'POWERSHELL_LANGUAGE')) {
             return New-SumiGuardAssessmentResult `
                 -ExecutionId $ExecutionId `
                 -Status 'UNASSESSABLE' `

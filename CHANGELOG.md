@@ -7,6 +7,19 @@ measurement records that back its claims; a claim without a record is not made.
 
 ### Added
 
+- **PowerShell tool route** (`-TrustedPowerShellToolRoute` on the MONITOR
+  hook, `-AssertPowerShellToolRoute` on the setup tool): commands from Claude
+  Code's PowerShell tool are assessed as PowerShell language with the version
+  left unclaimed (interpreter kind `POWERSHELL_LANGUAGE`, store scope
+  `POWERSHELL_COMMAND_V1`), instead of being recorded as UNASSESSABLE. Found
+  in the 2026-11-08 real-machine check: that tool ran pwsh 7, so
+  `-TrustedWindowsPowerShellRoute` would have been a false claim. Refused for
+  `Bash` and when combined with the Windows PowerShell assertion. Lite always
+  states this route and `Status` reports old registrations; running `Install`
+  again updates them. ([docs/45](docs/45-powershell-tool-route.md))
+- **Daily report**: the "could not be checked" count is broken down by reason
+  in plain Japanese.
+
 - **SUMI Guard Lite** (`tools/SumiGuardLite.ps1`): one entry point for the
   MONITOR hook only — `Install` (creates the stores if missing, then registers
   the hook), `Status` (reads only), `Report` (daily report) and `Uninstall`
@@ -59,6 +72,12 @@ measurement records that back its claims; a claim without a record is not made.
   ([docs/42](docs/42-claude-monitor-hook-setup.md))
 - **CI**: `tests/Invoke-ClaudeMonitorHookSetupTests.ps1` (synthetic settings
   and stand-in stores, DPAPI-independent).
+
+### Changed
+
+- Lite no longer says Claude Code must be restarted: in the real-machine check
+  the hook recorded from the same session.
+- `.gitignore`: `.claude/settings.local.json` and `*.sumi-guard-backup-*`.
 
 ## [0.2.0-preview] - 2026-10-28
 

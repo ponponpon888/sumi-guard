@@ -129,6 +129,8 @@ try {
     $freshText = [IO.File]::ReadAllText($freshSettings)
     Assert-Test ($freshText.Contains('Invoke-SumiGuardMonitorHook.ps1')) 'Monitor hook is not registered.'
     Assert-Test (-not $freshText.Contains('EnforcementHook')) 'Lite registered the enforcement hook.'
+    Assert-Test ($freshText.Contains('-TrustedPowerShellToolRoute')) 'Lite did not state the PowerShell tool route.'
+    Assert-Test (-not $freshText.Contains('-TrustedWindowsPowerShellRoute')) 'Lite claimed Windows PowerShell.'
     Assert-Test ($created.text.Contains('コマンドを止めません')) 'Install did not say it only monitors.'
     Add-TestResult -Name $currentCase -Evidence ([ordered]@{ settings_written = $true })
 
@@ -151,7 +153,25 @@ try {
     $currentCase = 'status_after_install'
     $status = Invoke-Lite -Arguments @('Status', '-Scope', 'Project', '-ProjectPath', $existing, '-StoreRoot', $stores)
     Assert-Test ($status.exit_code -eq 0 -and $status.text.Contains('[INSTALLED]') -and $status.text.Contains('[STORES_READY]')) 'Status after install is wrong.'
+    Assert-Test ($status.text.Contains('[TOOL_ROUTE_ASSERTED]')) 'Status does not say commands are assessed.'
     Add-TestResult -Name $currentCase -Evidence ([ordered]@{ installed = $true })
+
+    $currentCase = 'old_registration_is_reported_and_updated'
+    $old = Get-TestProject -Name 'old-registration' -WithClaudeFolder
+    $oldSettings = Join-Path (Join-Path $old '.claude') 'settings.local.json'
+    $setupTool = Join-Path (Join-Path $projectRoot 'tools') 'Invoke-SumiGuardClaudeMonitorHookSetup.ps1'
+    $null = & $hostExecutable -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $setupTool -Action Install -SettingsPath $oldSettings -StoreRoot $stores 2>&1
+    Assert-Test ($LASTEXITCODE -eq 0 -and -not [IO.File]::ReadAllText($oldSettings).Contains('-TrustedPowerShellToolRoute')) 'Old-style registration was not set up.'
+    $oldStatus = Invoke-Lite -Arguments @('Status', '-Scope', 'Project', '-ProjectPath', $old, '-StoreRoot', $stores)
+    Assert-Test ($oldStatus.exit_code -eq 0 -and $oldStatus.text.Contains('[TOOL_ROUTE_NOT_ASSERTED]')) 'Old registration was not reported.'
+    $upgrade = Invoke-Lite -Arguments @('Install', '-Scope', 'Project', '-ProjectPath', $old, '-StoreRoot', $stores)
+    Assert-Test ($upgrade.exit_code -eq 0 -and $upgrade.text.Contains('[UPDATED]')) ('Install did not update the old registration: ' + $upgrade.exit_code)
+    $upgradedText = [IO.File]::ReadAllText($oldSettings)
+    Assert-Test ($upgradedText.Contains('-TrustedPowerShellToolRoute')) 'Upgrade did not add the route.'
+    Assert-Test (([regex]::Matches($upgradedText, 'Invoke-SumiGuardMonitorHook\.ps1')).Count -eq 1) 'Upgrade left two hook entries.'
+    $newStatus = Invoke-Lite -Arguments @('Status', '-Scope', 'Project', '-ProjectPath', $old, '-StoreRoot', $stores)
+    Assert-Test ($newStatus.text.Contains('[TOOL_ROUTE_ASSERTED]')) 'Status after upgrade is wrong.'
+    Add-TestResult -Name $currentCase -Evidence ([ordered]@{ upgraded = $true })
 
     $currentCase = 'status_on_broken_settings_fails'
     $broken = Get-TestProject -Name 'broken' -WithClaudeFolder
