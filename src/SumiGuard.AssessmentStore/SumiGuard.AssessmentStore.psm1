@@ -19,6 +19,10 @@ $script:SumiGuardAssessmentStoreTestForceAtomicWriteFailure = $false
 # establishes about the interpreter.
 $script:EvaluationOrigins = @(
     'SYNTHETIC_TEST', 'MANAGED_EXECUTION', 'CODEX_PRETOOLUSE_HOOK', 'CLAUDE_PRETOOLUSE_HOOK')
+# WINDOWS_POWERSHELL_COMMAND_V1: the host was asserted to be Windows PowerShell.
+# POWERSHELL_COMMAND_V1: the host was asserted to be a PowerShell host of an
+# unestablished version (Claude Code's PowerShell tool); same rules.
+$script:AssessmentScopes = @('WINDOWS_POWERSHELL_COMMAND_V1', 'POWERSHELL_COMMAND_V1')
 $script:EvaluationOriginsRequiringExecutionId = @(
     'MANAGED_EXECUTION', 'CODEX_PRETOOLUSE_HOOK', 'CLAUDE_PRETOOLUSE_HOOK')
 
@@ -463,7 +467,7 @@ function ConvertTo-SumiGuardAssessmentRecordForSave {
         throw (New-SumiGuardAssessmentStoreError -Code 'INVALID_ASSESSMENT')
     }
     if ($EvaluationOrigin -cnotin $script:EvaluationOrigins -or
-        $AssessmentScope -cne 'WINDOWS_POWERSHELL_COMMAND_V1') {
+        $AssessmentScope -cnotin $script:AssessmentScopes) {
         throw (New-SumiGuardAssessmentStoreError -Code 'INVALID_ASSESSMENT')
     }
 

@@ -183,6 +183,31 @@ try {
         unreadable = $oddReport.unreadable_count
     })
 
+    $currentCase = 'unassessed_reasons_are_explained'
+    $why = @(
+        (Get-TestRecord -OccurredAt '2026-11-08T02:00:00Z' -Status 'UNASSESSABLE'),
+        (Get-TestRecord -OccurredAt '2026-11-08T02:01:00Z' -Status 'UNASSESSABLE'),
+        (Get-TestRecord -OccurredAt '2026-11-08T02:02:00Z' -Status 'UNASSESSABLE'),
+        (Get-TestRecord -OccurredAt '2026-11-08T02:03:00Z' -Status 'EVALUATION_FAILED'),
+        (Get-TestRecord -OccurredAt '2026-11-08T02:04:00Z' -Status 'BRAND_NEW'),
+        (Get-TestRecord -OccurredAt '2026-11-08T02:05:00Z' -Status 'UNASSESSABLE')
+    )
+    $why[0].assessment_reason_code = 'UNSUPPORTED_LANGUAGE'
+    $why[1].assessment_reason_code = 'UNSUPPORTED_LANGUAGE'
+    $why[2].assessment_reason_code = 'PARSE_INCOMPLETE'
+    $why[3].assessment_reason_code = 'RULE_ENGINE_ERROR'
+    $why[5].assessment_reason_code = 'SOMETHING_ELSE'
+    $whyReport = SumiGuard.DailyReport\ConvertTo-SumiGuardDailyReport -Records $why -Date '2026-11-08'
+    $whyText = Get-ReportText $whyReport
+    Assert-Test ($whyText.Contains('確認しきれなかったもの: 6件')) 'Unassessed total is wrong.'
+    Assert-Test ($whyText.Contains('  - どのシェルで動くか確かめられないため、判定していません') -and $whyText.Contains('docs/45）: 2件')) 'Unsupported-language reason is missing.'
+    Assert-Test ($whyText.Contains('PowerShell 7 だけの書き方など）: 1件')) 'Parse reason is missing.'
+    Assert-Test ($whyText.Contains('判定の処理でエラーが起きました: 1件')) 'Engine error reason is missing.'
+    Assert-Test ($whyText.Contains('知らない判定 [BRAND_NEW]: 1件')) 'Unknown status is not shown as unknown.'
+    Assert-Test ($whyText.Contains('説明のない理由 [SOMETHING_ELSE]: 1件')) 'Unknown reason is not shown as unknown.'
+    Assert-Test ([int]$whyReport.unassessed_reasons.UNSUPPORTED_LANGUAGE -eq 2) 'unassessed_reasons is wrong.'
+    Add-TestResult -Name $currentCase -Evidence ([ordered]@{ reasons = @($whyReport.unassessed_reasons.PSObject.Properties).Count })
+
     $currentCase = 'datetime_typed_timestamp_is_accepted'
     # PowerShell 7 ConvertFrom-Json turns ISO strings into DateTime (Kind Utc).
     $typed = Get-TestRecord -OccurredAt ([DateTime]::SpecifyKind([DateTime]'2026-11-08T03:00:00', [DateTimeKind]::Utc))

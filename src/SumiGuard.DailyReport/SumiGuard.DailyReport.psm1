@@ -40,6 +40,22 @@ function Get-SumiGuardDailyReportSeverityText {
     }
 }
 
+function Get-SumiGuardDailyReportReasonText {
+    param([AllowNull()]$Code)
+
+    switch ([string]$Code) {
+        'UNSUPPORTED_LANGUAGE' { return 'どのシェルで動くか確かめられないため、判定していません（導入時の設定で変わります。docs/45）' }
+        'PARSE_INCOMPLETE' { return 'コマンドの書き方を最後まで読み取れませんでした（PowerShell 7 だけの書き方など）' }
+        'CONTENT_UNAVAILABLE' { return 'コマンドの中身を受け取れませんでした' }
+        'DYNAMIC_COMMAND_TARGET' { return '実行する対象が、実行するまで決まらない書き方でした' }
+        'ENCODED_PAYLOAD_NOT_INSPECTED' { return '変換（エンコード）された中身は調べていません' }
+        'NOT_EVALUATED_AT_CAPTURE' { return '記録したときに判定していません' }
+        'RULE_ENGINE_ERROR' { return '判定の処理でエラーが起きました' }
+        'NO_REASON' { return '理由の記録がありません' }
+        default { return '説明のない理由 [' + [string]$Code + ']' }
+    }
+}
+
 function ConvertTo-SumiGuardDailyReportTimestamp {
     param([AllowNull()]$Value)
 
@@ -124,6 +140,7 @@ function ConvertTo-SumiGuardDailyReport {
     $unreadable = 0
     $syntheticSkipped = 0
     $byOrigin = [ordered]@{}
+    $unassessedReasons = [ordered]@{}
     $findingRows = New-Object System.Collections.Generic.List[object]
 
     foreach ($record in @($Records)) {
@@ -181,6 +198,20 @@ function ConvertTo-SumiGuardDailyReport {
             'EVALUATION_FAILED' { $evaluationFailed++ }
             default { $unknownStatus++ }
         }
+        if ([string]$record.assessment_status -cnotin @('DETECTED', 'NO_DETECTION')) {
+            $reasonCode = if (Test-SumiGuardDailyReportProperty $record 'assessment_reason_code') {
+                [string]$record.assessment_reason_code
+            }
+            else {
+                ''
+            }
+            if ([string]::IsNullOrEmpty($reasonCode)) { $reasonCode = 'NO_REASON' }
+            if ([string]$record.assessment_status -cnotin @('UNASSESSABLE', 'EVALUATION_FAILED')) {
+                $reasonCode = 'UNKNOWN_STATUS:' + [string]$record.assessment_status
+            }
+            if (-not $unassessedReasons.Contains($reasonCode)) { $unassessedReasons[$reasonCode] = 0 }
+            $unassessedReasons[$reasonCode] = $unassessedReasons[$reasonCode] + 1
+        }
     }
 
     $sortedRows = @($findingRows | Sort-Object at)
@@ -197,6 +228,15 @@ function ConvertTo-SumiGuardDailyReport {
         $lines.Add('- AIが実行しようとしたコマンドのうち、SUMI Guardが確認したもの: ' + $checked + '件')
         $lines.Add('- 注意が必要なもの: ' + $detected + '件')
         $lines.Add('- 確認しきれなかったもの: ' + ($unassessable + $evaluationFailed + $unknownStatus) + '件')
+        foreach ($reasonKey in $unassessedReasons.Keys) {
+            $reasonText = if ($reasonKey.StartsWith('UNKNOWN_STATUS:')) {
+                '知らない判定 [' + $reasonKey.Substring(15) + ']'
+            }
+            else {
+                Get-SumiGuardDailyReportReasonText -Code $reasonKey
+            }
+            $lines.Add('  - ' + $reasonText + ': ' + $unassessedReasons[$reasonKey] + '件')
+        }
         $lines.Add('- 確認した範囲では問題が見つからなかったもの: ' + $noDetection + '件')
         $originParts = @($byOrigin.Keys | ForEach-Object { $_ + ' ' + $byOrigin[$_] + '件' })
         $lines.Add('- 記録元: ' + ($originParts -join '、'))
@@ -245,6 +285,7 @@ function ConvertTo-SumiGuardDailyReport {
         unreadable_count = $unreadable
         synthetic_skipped_count = $syntheticSkipped
         finding_count = $sortedRows.Count
+        unassessed_reasons = [pscustomobject]$unassessedReasons
         content_included = $false
         lines = $lines.ToArray()
     }

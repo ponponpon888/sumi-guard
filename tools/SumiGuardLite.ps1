@@ -77,10 +77,10 @@ function Get-SumiGuardLiteSetupMessage {
     param([AllowEmptyString()][string]$Status)
 
     switch -CaseSensitive ($Status) {
-        'INSTALLED' { return 'SUMI Guard（見守りモード）を入れました。Claude Code を起動し直すと動き始めます。' }
-        'UPDATED' { return 'SUMI Guard（見守りモード）の登録を新しい内容に入れ替えました。Claude Code を起動し直してください。' }
+        'INSTALLED' { return 'SUMI Guard（見守りモード）を入れました。Claude Code の次のコマンドから記録されます（記録が増えないときは Claude Code を起動し直してください）。' }
+        'UPDATED' { return 'SUMI Guard（見守りモード）の登録を新しい内容に入れ替えました。次のコマンドから新しい内容で記録されます。' }
         'ALREADY_INSTALLED' { return 'SUMI Guard（見守りモード）はすでに入っています。何も変えていません。' }
-        'REMOVED' { return 'SUMI Guard の登録を外しました。これまでの記録は残してあります。Claude Code を起動し直してください。' }
+        'REMOVED' { return 'SUMI Guard の登録を外しました。これまでの記録は残してあります。' }
         'NOT_INSTALLED' { return 'SUMI Guard は登録されていませんでした。何も変えていません。' }
         'WHATIF' { return '確認だけ行いました（-WhatIf）。何も書き換えていません。' }
         'STORE_INIT_REQUIRES_WINDOWS' { return '記録の保存先は Windows でしか作れません。' }
@@ -133,6 +133,31 @@ function Get-SumiGuardLiteHookState {
     if (-not $plan.success) { return [string]$plan.status }
     if ([string]$plan.status -ceq 'REMOVE') { return 'INSTALLED' }
     return 'NOT_INSTALLED'
+}
+
+function Test-SumiGuardLiteToolRouteRegistered {
+    param([Parameter(Mandatory = $true)][string]$SettingsFile)
+
+    # Reads only. True when a hook entry that runs the SUMI Guard monitor hook
+    # carries -TrustedPowerShellToolRoute in its args.
+    try {
+        [byte[]]$bytes = [IO.File]::ReadAllBytes($SettingsFile)
+        $offset = 0
+        if ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) { $offset = 3 }
+        $settings = (New-Object System.Text.UTF8Encoding($false, $true)).GetString($bytes, $offset, $bytes.Length - $offset) | ConvertFrom-Json
+        foreach ($group in @($settings.hooks.PreToolUse)) {
+            foreach ($entry in @($group.hooks)) {
+                if ($null -eq $entry -or @($entry.PSObject.Properties.Name) -notcontains 'args') { continue }
+                $entryArgs = @($entry.args | ForEach-Object { [string]$_ })
+                $isMonitor = @($entryArgs | Where-Object { $_.EndsWith('Invoke-SumiGuardMonitorHook.ps1') }).Count -gt 0
+                if ($isMonitor -and $entryArgs -ccontains '-TrustedPowerShellToolRoute') { return $true }
+            }
+        }
+    }
+    catch {
+        return $false
+    }
+    return $false
 }
 
 function Invoke-SumiGuardLiteSetup {
@@ -205,7 +230,15 @@ function Invoke-SumiGuardLite {
         $storesReady = (-not [string]::IsNullOrWhiteSpace($script:LiteResolvedStoreRoot)) -and
             (Test-SumiGuardLiteStoresReady -Root $script:LiteResolvedStoreRoot)
         switch -CaseSensitive ($state) {
-            'INSTALLED' { Write-Output ('見守りモード: 入っています（' + $scopeText + '） [INSTALLED]') }
+            'INSTALLED' {
+                Write-Output ('見守りモード: 入っています（' + $scopeText + '） [INSTALLED]')
+                if (Test-SumiGuardLiteToolRouteRegistered -SettingsFile $settingsFile) {
+                    Write-Output 'コマンドの判定: します（PowerShell として。版は確かめていません） [TOOL_ROUTE_ASSERTED]'
+                }
+                else {
+                    Write-Output 'コマンドの判定: しません（古い登録です。Install をもう一度実行すると更新されます） [TOOL_ROUTE_NOT_ASSERTED]'
+                }
+            }
             'NOT_INSTALLED' { Write-Output ('見守りモード: 入っていません（' + $scopeText + '） [NOT_INSTALLED]') }
             default { Write-Output ('見守りモード: 設定ファイルを読み取れませんでした [' + $state + ']') }
         }
@@ -241,6 +274,10 @@ function Invoke-SumiGuardLite {
             }
         }
         $setupArguments['StoreRoot'] = $script:LiteResolvedStoreRoot
+        # Lite registers the hook for Claude Code's PowerShell tool only, so it
+        # states that route: commands are assessed as PowerShell language with
+        # the version left unclaimed (docs/45).
+        $setupArguments['AssertPowerShellToolRoute'] = $true
         if (-not (Test-SumiGuardLiteStoresReady -Root $script:LiteResolvedStoreRoot)) {
             $setupArguments['InitializeStores'] = $true
         }

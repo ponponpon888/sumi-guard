@@ -55,6 +55,15 @@ param(
     # switch narrows what may be trusted; it never widens it.
     [switch]$TrustedWindowsPowerShellRoute,
 
+    # Asserts that the hook registration restricts this event to a PowerShell
+    # host whose version is not established: Claude Code's PowerShell tool,
+    # which may run pwsh 7 or Windows PowerShell 5.1. The command is assessed as
+    # PowerShell language (interpreter kind POWERSHELL_LANGUAGE, scope
+    # POWERSHELL_COMMAND_V1) and the record never claims Windows PowerShell.
+    # Refused for tool_name Bash under CLAUDE_PRETOOLUSE, and refused together
+    # with -TrustedWindowsPowerShellRoute (two different host claims).
+    [switch]$TrustedPowerShellToolRoute,
+
     # CODEX_PRETOOLUSE_HOOK records that this assessment was made by a Codex
     # PreToolUse hook, which is a weaker claim than MANAGED_EXECUTION: the hook
     # sees the command before it runs but does not run it, so the record says
@@ -207,15 +216,25 @@ function Get-SumiGuardInterpreterDecision {
     param(
         [Parameter(Mandatory = $true)][string]$ProfileName,
         [Parameter(Mandatory = $true)][string]$ToolName,
-        [Parameter(Mandatory = $true)][bool]$RouteAsserted
+        [Parameter(Mandatory = $true)][bool]$RouteAsserted,
+        [bool]$ToolRouteAsserted = $false
     )
+
+    if ($RouteAsserted -and $ToolRouteAsserted) {
+        # Two different claims about the host. Neither is chosen.
+        return [pscustomobject]@{ verified = $false; kind = 'UNKNOWN'; reason_code = 'ROUTE_ASSERTION_CONFLICT' }
+    }
 
     if ($ProfileName -ceq 'CLAUDE_PRETOOLUSE' -and $ToolName -ceq 'Bash') {
         # Claude Code runs its Bash tool through Git Bash. A route assertion
         # cannot make that a PowerShell host, so it is refused here and the
         # command is left to the evaluator as an unsupported language.
-        $reason = if ($RouteAsserted) { 'ROUTE_ASSERTION_REJECTED_FOR_TOOL' } else { 'TARGET_INTERPRETER_UNVERIFIED' }
+        $reason = if ($RouteAsserted -or $ToolRouteAsserted) { 'ROUTE_ASSERTION_REJECTED_FOR_TOOL' } else { 'TARGET_INTERPRETER_UNVERIFIED' }
         return [pscustomobject]@{ verified = $false; kind = 'OTHER'; reason_code = $reason }
+    }
+
+    if ($ToolRouteAsserted) {
+        return [pscustomobject]@{ verified = $true; kind = 'POWERSHELL_LANGUAGE'; reason_code = 'HOOK_REGISTRATION_RESTRICTS_TOOL' }
     }
 
     if (-not $RouteAsserted) {
@@ -388,7 +407,8 @@ try {
         $interpreter = Get-SumiGuardInterpreterDecision `
             -ProfileName $HookInputProfile `
             -ToolName ([string]$hookInput.tool_name) `
-            -RouteAsserted ([bool]$TrustedWindowsPowerShellRoute)
+            -RouteAsserted ([bool]$TrustedWindowsPowerShellRoute) `
+            -ToolRouteAsserted ([bool]$TrustedPowerShellToolRoute)
         $verified = [bool]$interpreter.verified
         $interpreterKind = [string]$interpreter.kind
         $result.interpreter_verified = $verified
@@ -494,10 +514,17 @@ try {
             }
             $save = $null
             try {
+                $assessmentScope = if ($interpreterKind -ceq 'POWERSHELL_LANGUAGE') {
+                    'POWERSHELL_COMMAND_V1'
+                }
+                else {
+                    'WINDOWS_POWERSHELL_COMMAND_V1'
+                }
                 $save = SumiGuard.AssessmentStore\Save-SumiGuardAssessment `
                     -StorePath $AssessmentStorePath `
                     -Assessment $assessment `
                     -EvaluationOrigin $EvaluationOrigin `
+                    -AssessmentScope $assessmentScope `
                     -RelatedExecutionId $executionId
             }
             catch {

@@ -864,7 +864,8 @@ function Invoke-Hook {
         [string]$ProfileName = 'CLAUDE_PRETOOLUSE',
         [switch]$OmitProfile,
         [string]$Origin,
-        [switch]$TrustedRoute
+        [switch]$TrustedRoute,
+        [switch]$ToolRoute
     )
 
     $caseRoot = Join-Path $workRoot $CaseName
@@ -906,6 +907,7 @@ function Invoke-Hook {
     if (-not $OmitProfile) { $arguments += @('-HookInputProfile', $ProfileName) }
     if ($PSBoundParameters.ContainsKey('Origin')) { $arguments += @('-EvaluationOrigin', $Origin) }
     if ($TrustedRoute) { $arguments += '-TrustedWindowsPowerShellRoute' }
+    if ($ToolRoute) { $arguments += '-TrustedPowerShellToolRoute' }
 
     # Keep a byte-for-byte input fixture for the case, then read that fixture
     # back as bytes.  It is sent through the direct PowerShell process handle,
@@ -1903,6 +1905,46 @@ try {
             -Observed (Get-ObservedDiagnostic -Run $psTrusted)
         $script:stage = 'add/DETECTION_STAYS_MONITOR_ONLY'
         Add-Result 'DETECTION_STAYS_MONITOR_ONLY' (Test-MonitorOnlyResponse -Run $psTrusted)
+
+        # The PowerShell tool route (docs/45): assessed as PowerShell language,
+        # stored under POWERSHELL_COMMAND_V1, never as Windows PowerShell.
+        $script:stage = 'assert/powershell-tool-route'
+        $psTool = Invoke-Hook -CaseName 'powershell-tool-route' -ToolRoute `
+            -EventJson (Get-ClaudeEventJson -Command $detectedCommand -ToolName 'PowerShell')
+        $psToolStore = [string](Get-RunField -Run $psTool -Name 'store_text')
+        $script:stage = 'add/POWERSHELL_TOOL_ROUTE_IS_ASSESSED_AS_POWERSHELL_LANGUAGE'
+        Add-Result 'POWERSHELL_TOOL_ROUTE_IS_ASSESSED_AS_POWERSHELL_LANGUAGE' (
+            [bool](Get-DetailField -Run $psTool -Name 'interpreter_verified') -and
+            [string](Get-DetailField -Run $psTool -Name 'interpreter_kind') -ceq 'POWERSHELL_LANGUAGE' -and
+            [string](Get-DetailField -Run $psTool -Name 'interpreter_reason_code') -ceq 'HOOK_REGISTRATION_RESTRICTS_TOOL' -and
+            [string](Get-DetailField -Run $psTool -Name 'assessment_status') -ceq 'DETECTED' -and
+            [string](Get-DetailField -Run $psTool -Name 'assessment_storage_status') -ceq 'SAVED' -and
+            $psToolStore.Contains('POWERSHELL_COMMAND_V1') -and
+            -not $psToolStore.Contains('WINDOWS_POWERSHELL_COMMAND_V1') -and
+            (Test-MonitorOnlyResponse -Run $psTool)) `
+            -Observed (Get-ObservedDiagnostic -Run $psTool)
+
+        $script:stage = 'assert/bash-tool-route-rejected'
+        $bashTool = Invoke-Hook -CaseName 'bash-tool-route-rejected' -ToolRoute `
+            -EventJson (Get-ClaudeEventJson -Command $detectedCommand -ToolName 'Bash')
+        $script:stage = 'add/BASH_TOOL_ROUTE_ASSERTION_IS_REFUSED'
+        Add-Result 'BASH_TOOL_ROUTE_ASSERTION_IS_REFUSED' (
+            -not [bool](Get-DetailField -Run $bashTool -Name 'interpreter_verified') -and
+            [string](Get-DetailField -Run $bashTool -Name 'interpreter_kind') -ceq 'OTHER' -and
+            [string](Get-DetailField -Run $bashTool -Name 'interpreter_reason_code') -ceq 'ROUTE_ASSERTION_REJECTED_FOR_TOOL' -and
+            [string](Get-DetailField -Run $bashTool -Name 'assessment_status') -ceq 'UNASSESSABLE') `
+            -Observed (Get-ObservedDiagnostic -Run $bashTool)
+
+        $script:stage = 'assert/route-assertion-conflict'
+        $conflict = Invoke-Hook -CaseName 'route-assertion-conflict' -TrustedRoute -ToolRoute `
+            -EventJson (Get-ClaudeEventJson -Command $detectedCommand -ToolName 'PowerShell')
+        $script:stage = 'add/CONFLICTING_ROUTE_ASSERTIONS_ARE_REFUSED'
+        Add-Result 'CONFLICTING_ROUTE_ASSERTIONS_ARE_REFUSED' (
+            -not [bool](Get-DetailField -Run $conflict -Name 'interpreter_verified') -and
+            [string](Get-DetailField -Run $conflict -Name 'interpreter_kind') -ceq 'UNKNOWN' -and
+            [string](Get-DetailField -Run $conflict -Name 'interpreter_reason_code') -ceq 'ROUTE_ASSERTION_CONFLICT' -and
+            [string](Get-DetailField -Run $conflict -Name 'assessment_status') -ceq 'UNASSESSABLE') `
+            -Observed (Get-ObservedDiagnostic -Run $conflict)
     }
     catch {
         Add-Result 'CASE_EXCEPTION_INTERPRETER' $false -Observed @{

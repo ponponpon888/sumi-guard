@@ -88,7 +88,7 @@ function Assert-AssessmentCase {
         [string]$ExpectedStatus,
         [AllowNull()][string]$ExpectedReasonCode,
         [string[]]$ExpectedRuleIds = @(),
-        [ValidateSet('WINDOWS_POWERSHELL', 'OTHER', 'UNKNOWN')]
+        [ValidateSet('WINDOWS_POWERSHELL', 'POWERSHELL_LANGUAGE', 'OTHER', 'UNKNOWN')]
         [string]$InterpreterKind = 'WINDOWS_POWERSHELL',
         [bool]$InterpreterVerified = $true
     )
@@ -307,6 +307,26 @@ try {
         -ExpectedStatus 'UNASSESSABLE' `
         -ExpectedReasonCode 'UNSUPPORTED_LANGUAGE' `
         -InterpreterKind 'OTHER'
+    $null = Assert-AssessmentCase `
+        -Name 'POWERSHELL_LANGUAGE_ROUTE_IS_ASSESSED' `
+        -CommandText 'Set-ItemProperty -Path HKCU:\Software\Microsoft\Windows\CurrentVersion\Run -Name Synthetic -Value notepad.exe -WhatIf' `
+        -ExpectedStatus 'DETECTED' `
+        -ExpectedReasonCode $null `
+        -ExpectedRuleIds @('SG-CMD-003') `
+        -InterpreterKind 'POWERSHELL_LANGUAGE'
+    $null = Assert-AssessmentCase `
+        -Name 'POWERSHELL_LANGUAGE_CLEAN_COMMAND' `
+        -CommandText 'Get-ChildItem -Name' `
+        -ExpectedStatus 'NO_DETECTION' `
+        -ExpectedReasonCode $null `
+        -InterpreterKind 'POWERSHELL_LANGUAGE'
+    $null = Assert-AssessmentCase `
+        -Name 'POWERSHELL_LANGUAGE_UNVERIFIED' `
+        -CommandText 'Set-MpPreference -DisableRealtimeMonitoring $true' `
+        -ExpectedStatus 'UNASSESSABLE' `
+        -ExpectedReasonCode 'UNSUPPORTED_LANGUAGE' `
+        -InterpreterKind 'POWERSHELL_LANGUAGE' `
+        -InterpreterVerified $false
     $null = Assert-AssessmentCase `
         -Name 'EMPTY_CONTENT' `
         -CommandText '' `
