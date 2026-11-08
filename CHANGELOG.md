@@ -7,6 +7,16 @@ measurement records that back its claims; a claim without a record is not made.
 
 ### Added
 
+- **SUMI Guard Lite** (`tools/SumiGuardLite.ps1`): one entry point for the
+  MONITOR hook only — `Install` (creates the stores if missing, then registers
+  the hook), `Status` (reads only), `Report` (daily report) and `Uninstall`
+  (records kept). `-Scope User|Project` is required, so the settings file is
+  still chosen every time. Stores default to `%LOCALAPPDATA%\SumiGuard\lite-stores`,
+  outside any project. Settings are changed only through
+  `Invoke-SumiGuardClaudeMonitorHookSetup.ps1`; Lite never registers the
+  enforcement hook and never deletes a record. ([docs/44](docs/44-lite.md))
+- **CI**: `tests/Invoke-SumiGuardLiteTests.ps1` (synthetic settings and
+  marker-only stores; real store creation is not exercised in CI).
 - **Daily report** (`SumiGuard.DailyReport`, `tools/Show-SumiGuardDailyReport.ps1`):
   one local day of assessment records in plain Japanese for readers who are not
   engineers (how many AI commands were checked, which needed attention, which
