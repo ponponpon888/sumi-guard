@@ -15,6 +15,26 @@ SUMI Guard は、AI 開発ツールから渡された実行前入力、ルール
 > SUMI Guard は監査用プロトタイプです。ウイルス対策、侵入防止、実行成功の証明、100% の捕捉を
 > 提供しません。`NO_DETECTION` は「対応ルールに一致しなかった」という意味で、安全判定ではありません。
 
+## まず試す（Lite）
+
+見守りモード（記録して警告するだけ。コマンドは止めない）だけを、1行で入れて1行で外せます。
+
+```powershell
+# このプロジェクトだけに入れる（全プロジェクトなら -Scope User）
+.\tools\SumiGuardLite.ps1 Install -Scope Project -ProjectPath C:\Dev\my-app
+
+# 入っているか確認する（何も書かない）
+.\tools\SumiGuardLite.ps1 Status -Scope Project -ProjectPath C:\Dev\my-app
+
+# 今日の記録を、読める日報で見る
+.\tools\SumiGuardLite.ps1 Report
+
+# 外す（記録は残る）
+.\tools\SumiGuardLite.ps1 Uninstall -Scope Project -ProjectPath C:\Dev\my-app
+```
+
+強制モード（止める機能）は Lite では扱いません。詳しくは [docs/44](docs/44-lite.md)。
+
 ## できること
 
 - Claude Code と Codex の `PreToolUse` 入力をプロファイル別に受け取る
@@ -170,6 +190,9 @@ Windows PowerShell 5.1 へのフック到達、厳密な UTF-8 復号、Executio
 - `src/SumiGuard.DailyReport/`、`tools/Show-SumiGuardDailyReport.ps1`: 評価記録の1日分を、エンジニアでなくても読める日報にする読み取り専用の道具
 - `tests/Invoke-DailyReportTests.ps1`: 合成データで日報を確かめる CI 試験
 - `docs/43-daily-report.md`: 日報の使い方と、日報で分かること・分からないこと
+- `tools/SumiGuardLite.ps1`: 見守りモードだけを入れる・確認する・日報を見る・外す、の入口（強制モードは扱わない）
+- `tests/Invoke-SumiGuardLiteTests.ps1`: 合成の設定ファイルと目印だけの保存先で Lite を確かめる CI 試験
+- `docs/44-lite.md`: Lite の使い方と、Lite がしないこと
 - `tests/Invoke-ClaudeMonitorHookProfileSyntheticTests.ps1`: Claude Code プロファイル、識別子、origin、経路宣言の合成試験
 - `tests/Invoke-MonitorHookStandardInputEncodingTests.ps1`: Codex / Claude 両プロファイルの厳密な UTF-8 stdin 回帰試験
 - `docs/28-claude-code-hook-compatibility.md`: Claude Code 互換性、登録条件、実ホスト接続試験の記録
