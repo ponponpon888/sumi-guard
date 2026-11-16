@@ -9,6 +9,7 @@
 | `Status` | 登録されているか、保存先があるかを表示する。**何も書かない** | `SumiGuard.HookSetup` の計画関数（読むだけ） |
 | `Report` | 今日（日本時間）の日報を表示する | `Show-SumiGuardDailyReport.ps1` |
 | `Uninstall` | 見守りフックの登録を外す。**記録は残す** | `Invoke-SumiGuardClaudeMonitorHookSetup.ps1 -Action Uninstall` |
+| `SelfTest` | 登録されたフックに決まった入力を流し、設定を読み、版を記録する。設定は**何も書き換えない**。permissions の照合と DDL の承認は確かめない（[docs/46](46-selftest.md)） | `Invoke-SumiGuardSelfTest.ps1` |
 
 ## 使い方
 

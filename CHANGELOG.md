@@ -7,6 +7,22 @@ measurement records that back its claims; a claim without a record is not made.
 
 ### Added
 
+- **Self-test** (`tools/Invoke-SumiGuardSelfTest.ps1`, `SumiGuardLite.ps1 SelfTest`,
+  `SumiGuard.SelfTest`): checks in one command whether the guards still work
+  after a Claude Code update or a settings change. It feeds fixed PreToolUse
+  events to the hooks registered in `~\.claude\settings.json` (Bash, PowerShell
+  and `mcp__claude_ai_Supabase__execute_sql`; "should stop" and "should pass"
+  cases together, and a run where everything stops fails), runs a registered
+  SUMI Guard MONITOR hook against throw-away stores, reads the settings without
+  changing them (`defaultMode`, `disable*` placement, matchers, hook files) and
+  records the `claude --version` and PowerShell versions. Hooks that are not
+  registered are named and counted neither way. Claude Code's own permission
+  matching and guard-sql's DDL approval are not measured and are listed as
+  unverified on every run. Calls no model. Exit 0 only when every counted item
+  passed; 1 on any failure or when no hook could be run.
+  ([docs/46](docs/46-selftest.md))
+- **CI**: `tests/Invoke-SumiGuardSelfTestTests.ps1` (fixture `.cmd` hooks and
+  settings samples under `tests/fixtures/selftest`; the real `~\.claude` is not used).
 - **PowerShell tool route** (`-TrustedPowerShellToolRoute` on the MONITOR
   hook, `-AssertPowerShellToolRoute` on the setup tool): commands from Claude
   Code's PowerShell tool are assessed as PowerShell language with the version
