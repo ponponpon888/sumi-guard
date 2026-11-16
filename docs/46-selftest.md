@@ -26,6 +26,7 @@ Claude Code は版が上がると挙動が変わることがあり（2.1.266→2
 - **SUMI Guard 見守りフックの記録の保存（DPAPI）。** 仮の保存先で判定だけを確かめている。
 - **Claude Code が設定ファイルを受理するか。** B の「読める」は PowerShell の `ConvertFrom-Json` で読めたという意味で、
   Claude Code より寛容な場合がある。
+- **matcher の大文字・小文字の扱い。** 公式のページに記載がないため、自己テストは書かれたとおり区別して比べている。
 
 「合格」は、上の「確かめること」を流して、数えた項目がすべて期待どおりだったという意味だけを持つ。
 
@@ -52,6 +53,10 @@ Claude Code は版が上がると挙動が変わることがあり（2.1.266→2
   Supabase の MCP や PowerShell 経由の drop が止まらない）。
 - **すべて止まった場合は不合格**（「通るはず」が止まるため）。記録の `all_hook_cases_blocked` が立つ。
 - 止まった判定は、Claude Code と同じく「終了コード 2」または「deny / block の JSON 応答」。
+- matcher は公式の hooks のページ（「Matcher patterns」）の規則で読む。空・`*`・未指定はすべてに一致。
+  英字・数字・`_`・`-`・空白・`,`・`|` だけなら名前の並びで、`|` と `,` で区切り、前後の空白を除いて完全一致で比べる
+  （`Bash, PowerShell` や `Bash | PowerShell` は Bash と PowerShell の両方に一致、`code-reviewer` は `my-code-reviewer` に一致しない、
+  `mcp__memory` はどのツールにも一致しない）。それ以外は正規表現として読み、先頭・末尾を固定しない（`Edit.*` は `NotebookEdit` にも一致）。
 - A1 では SUMI Guard 自身のフックは流さない（流すと本物の記録に自己テストの分が混ざる）。
 - 強制フックや見守りフックを恒久設定に入れていない状態は異常ではない。「未登録」と出るだけ。
 
@@ -82,7 +87,8 @@ Claude Code は版が上がると挙動が変わることがあり（2.1.266→2
 - `tests/Invoke-SumiGuardSelfTestTests.ps1`（CI の対象。見本の設定は `tests/fixtures/selftest/`、本物の `~\.claude` は使わない）:
   messages.json が Windows PowerShell 5.1 で文字化けせずに読めること／規則どおりのフックで合格・終了コード 0／
   未登録のフックが数えられないこと／何でも通すフック・何でも止めるフックで不合格／
-  guard-sql の matcher が実在のツール名に一致しないと不合格／無効な値の設定で B が不合格／
+  guard-sql の matcher が実在のツール名に一致しないと不合格／matcher の読み方が公式の規則どおり（`,` 区切り・空白入りの `|`・`-` を含む名前・`.*`）／
+  無効な値の設定で B が不合格／
   フックを1件も流せないと「判定なし」で終了コード 1／版の変化の検出／見守りフックの検知と、登録の保存先に触れないこと／
   `SumiGuardLite.ps1 SelfTest` の経路。
 - 見本のフックは `.cmd` で、本物の guard-*.mjs ではない。本物は手元の自己テストで流す。

@@ -261,6 +261,38 @@ try {
     Assert-RecordCount -Record $run.record
     Add-TestResult -Name $currentCase -Evidence ([ordered]@{ failed_cases = 4 })
 
+    $currentCase = 'matcher_follows_the_documented_rule'
+    # code.claude.com/docs/en/hooks, "Matcher patterns": empty, "*" or absent
+    # match all; only letters, digits, "_", "-", spaces, "," and "|" is a list
+    # of exact names split on "|" or ","; anything else is an unanchored
+    # JavaScript regular expression. Case is kept as it is (the page does not
+    # say), so names are compared case-sensitively.
+    $matcherRows = @(
+        @('Bash, PowerShell', 'Bash', $true),
+        @('Bash, PowerShell', 'PowerShell', $true),
+        @('Bash | PowerShell', 'Bash', $true),
+        @('Bash | PowerShell', 'PowerShell', $true),
+        @('Bash,PowerShell', 'Edit', $false),
+        @('code-reviewer', 'my-code-reviewer', $false),
+        @('code-reviewer', 'code-reviewer', $true),
+        @('mcp__memory', 'mcp__memory__read', $false),
+        @('mcp__.*[Ss]upabase', 'mcp__claude_ai_Supabase__execute_sql', $true),
+        @('Edit.*', 'NotebookEdit', $true)
+    )
+    $wrongRows = New-Object System.Collections.Generic.List[string]
+    foreach ($row in $matcherRows) {
+        $answer = SumiGuard.SelfTest\Test-SumiGuardSelfTestMatcher -Matcher $row[0] -ToolName $row[1]
+        if (-not $answer.valid -or [bool]$answer.matches -ne [bool]$row[2]) {
+            $wrongRows.Add(('"' + $row[0] + '" vs ' + $row[1] + ' expected ' + $row[2] + ' got ' + $answer.matches))
+        }
+    }
+    Assert-Test ($wrongRows.Count -eq 0) ('Matcher rows read wrongly: ' + ($wrongRows -join '; '))
+    $settings = Write-TestSettingFile -Template 'settings-matcher-lists.template.json' -OutPath (Join-Path $TestRoot 'matcher-lists\settings.json') -Values @{ '__HOOKS__' = $rulesHooks }
+    $run = Invoke-SelfTestTool -Name 'matcher-lists' -SettingsPath $settings -HooksDirectory $rulesHooks
+    Assert-Test ($run.exit_code -eq 0 -and [string]$run.record.overall -ceq 'PASS') ('A settings file using "," and spaced "|" lists did not pass: overall ' + [string]$run.record.overall + ', exit ' + $run.exit_code)
+    Assert-RecordCount -Record $run.record
+    Add-TestResult -Name $currentCase -Evidence ([ordered]@{ rows = $matcherRows.Count; list_settings_pass = $true })
+
     $currentCase = 'invalid_settings_fail_b'
     $read = SumiGuard.SelfTest\Read-SumiGuardSelfTestSettingsFile -Path (Join-Path $fixtures 'settings-invalid-values.json')
     Assert-Test ([string]$read.status -ceq 'OK') 'The invalid-values sample did not parse.'

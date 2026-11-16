@@ -239,9 +239,12 @@ function Read-SumiGuardSelfTestSettingsFile {
     return [pscustomobject]@{ status = [string]$read.status; settings = $read.value }
 }
 
-# Claude Code's rule: empty, "*" or absent matches every tool; a matcher of
-# letters, digits, "_" and "|" only is an exact name or a "|" list; anything
-# else is a regular expression, unanchored.
+# Claude Code's rule (code.claude.com/docs/en/hooks, "Matcher patterns"):
+# empty, "*" or absent matches every tool; a matcher of only letters, digits,
+# "_", "-", spaces, "," and "|" is a list of exact names, split on "|" or ","
+# with the surrounding spaces ignored; anything else is a JavaScript regular
+# expression, unanchored. The page does not say whether names are compared
+# case-sensitively; they are compared as they are written (docs/46).
 function Test-SumiGuardSelfTestMatcher {
     <#
     .SYNOPSIS
@@ -252,8 +255,9 @@ function Test-SumiGuardSelfTestMatcher {
     if ($null -eq $Matcher) { return [pscustomobject]@{ valid = $true; matches = $true } }
     if ($Matcher -isnot [string]) { return [pscustomobject]@{ valid = $false; matches = $false } }
     if ($Matcher -ceq '' -or $Matcher -ceq '*') { return [pscustomobject]@{ valid = $true; matches = $true } }
-    if ($Matcher -cmatch '^[A-Za-z0-9_|]+$') {
-        return [pscustomobject]@{ valid = $true; matches = (@($Matcher.Split('|')) -ccontains $ToolName) }
+    if ($Matcher -cmatch '^[A-Za-z0-9_| ,-]+$') {
+        $names = @($Matcher -split '[|,]' | ForEach-Object { $_.Trim(' ') } | Where-Object { $_ -ne '' })
+        return [pscustomobject]@{ valid = $true; matches = ($names -ccontains $ToolName) }
     }
     try {
         $regex = New-Object System.Text.RegularExpressions.Regex($Matcher, [System.Text.RegularExpressions.RegexOptions]::CultureInvariant)
