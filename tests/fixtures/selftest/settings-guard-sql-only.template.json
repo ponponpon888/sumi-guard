@@ -1,0 +1,11 @@
+{
+  "permissions": { "defaultMode": "default" },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|mcp__.*[Ss]upabase",
+        "hooks": [ { "type": "command", "command": "\"__HOOKS__\\guard-sql.cmd\"", "timeout": 15 } ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "__PS51__",
+            "args": [
+              "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+              "-File", "__REPO__\\hooks\\Invoke-SumiGuardMonitorHook.ps1",
+              "-HookInputProfile", "CLAUDE_PRETOOLUSE",
+              "-ExecutionStorePath", "__STORES__\\execution-store",
+              "-LocalStorePath", "__STORES__\\body-store",
+              "-AssessmentStorePath", "__STORES__\\assessment-store",
+              "-TrustedPowerShellToolRoute"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
