@@ -1,7 +1,5 @@
 # SUMI Guard
 
-[![Windows PowerShell 5.1 CI](https://github.com/ponponpon888/sumi-guard/actions/workflows/windows-powershell-5.1-check.yml/badge.svg)](https://github.com/ponponpon888/sumi-guard/actions/workflows/windows-powershell-5.1-check.yml)
-
 <img src="docs/assets/sumi-guard-social-preview.png" alt="SUMI Guard — Local-First AI Tool Audit" width="100%">
 
 **A local-first audit prototype for Claude Code and Codex pre-tool events on Windows.**
@@ -84,7 +82,7 @@ A 42-second edited recording in Japanese; JSON is excerpted for readability.
 ## Three-minute isolated demo
 
 ```powershell
-git clone https://github.com/ponponpon888/sumi-guard.git
+git clone https://gitlab.com/shingokumon-group/sumi-guard.git
 Set-Location .\sumi-guard
 
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass `
@@ -116,7 +114,7 @@ See [SECURITY.md](SECURITY.md), [THREAT_MODEL.md](THREAT_MODEL.md), and the deta
 
 **Shingo Kumon**
 
-- [GitHub](https://github.com/ponponpon888)
+- [GitLab](https://gitlab.com/shingokumon-group)
 - [Web](https://www.shingokumon.com)
 - [X](https://x.com/shingo_kumon)
 - [Contact](https://www.shingokumon.com/contact)
