@@ -5,6 +5,8 @@
 この文書の対象は、公開リポジトリ `ponponpon888/sumi-guard` の確認済み
 `master`コミット `3db6ab022548e080c04a4f568f685fe6b37f380b` です。
 
+> 2026-11 に GitLab の `shingokumon-group/sumi-guard` へ移りました。上のコミットは移行前の GitHub で確認したものです。
+
 - Release tag、安定版番号、長期サポート契約は確認できません。
 - 実装・検証対象のホストは Windows PowerShell 5.1 です。既存workflowは5.1の構文、UTF-8 BOM、PSScriptAnalyzer、DPAPIに依存しない合成試験を確認します。
 - `SumiGuard.LocalStore` は Windows DPAPI `CurrentUser` とWindows ACLに依存します。DPAPI依存試験はGitHub CIでは実行されず、運用端末と同じユーザー境界で別途確認が必要です。
