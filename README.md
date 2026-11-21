@@ -1,7 +1,5 @@
 # SUMI Guard
 
-[![Windows PowerShell 5.1 CI](https://github.com/ponponpon888/sumi-guard/actions/workflows/windows-powershell-5.1-check.yml/badge.svg)](https://github.com/ponponpon888/sumi-guard/actions/workflows/windows-powershell-5.1-check.yml)
-
 <img src="docs/assets/sumi-guard-social-preview.png" alt="SUMI Guard — Local-First AI Tool Audit" width="100%">
 
 **Claude Code / Codex が送ったツール実行前イベントを、Windows 上でローカル監査するオープンソース試作です。**
@@ -110,7 +108,7 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass `
 Windows PowerShell 5.1 で、固定の無害な入力だけを使う隔離デモです。
 
 ```powershell
-git clone https://github.com/ponponpon888/sumi-guard.git
+git clone https://gitlab.com/shingokumon-group/sumi-guard.git
 Set-Location .\sumi-guard
 
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass `
@@ -419,6 +417,6 @@ The CLI displays Japanese fixed warnings for detected rules, but never prints th
 
 AI を使った開発で、Web サービスと業務の仕組みを作り、複数のサービスを本番で運用しています。
 
-- ほかの作品: [GitHub プロフィール](https://github.com/ponponpon888)
+- ほかの作品: [GitLab](https://gitlab.com/shingokumon-group)
 - Web: [shingokumon.com](https://www.shingokumon.com) / X: [@shingo_kumon](https://x.com/shingo_kumon)
 - 開発の相談（業務委託・フルリモート）: [お問い合わせ](https://www.shingokumon.com/contact)
