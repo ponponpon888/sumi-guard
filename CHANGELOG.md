@@ -7,6 +7,20 @@ measurement records that back its claims; a claim without a record is not made.
 
 ### Added
 
+- **Secret Scanner, Phase 1** (`SumiGuard.SecretScanner`,
+  `tools/Invoke-SumiGuardSecretScanner.ps1`; GitLab issue #1): scans what the
+  next commit would record (the Git index, not the working tree) for OpenAI,
+  Anthropic, Hugging Face, Supabase service_role / secret, Stripe, GitLab and
+  GitHub keys, private keys, `.env` files and secret values in env-style files
+  (`.env.example` included). Publishable keys and the Supabase anon key are
+  not reported. Exit 0 = PASS, 1 = BLOCK, 2 = ERROR; anything it could not
+  read (git failure, broken HEAD, missing blob, unmerged entry, file over
+  `-MaxFileBytes`) is ERROR, never PASS. Reports file, line, rule ID and kind
+  only, never a matched value. No external tool; not registered as a hook
+  anywhere yet. ([docs/47](docs/47-secret-scanner.md))
+- **CI**: `tests/Invoke-SecretScannerTests.ps1` (disposable repositories and
+  secret-shaped values assembled at run time; the operator's Git configuration
+  is not read).
 - **Self-test** (`tools/Invoke-SumiGuardSelfTest.ps1`, `SumiGuardLite.ps1 SelfTest`,
   `SumiGuard.SelfTest`): checks in one command whether the guards still work
   after a Claude Code update or a settings change. It feeds fixed PreToolUse

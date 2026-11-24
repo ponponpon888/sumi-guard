@@ -191,6 +191,9 @@ Windows PowerShell 5.1 へのフック到達、厳密な UTF-8 復号、Executio
 - `tools/SumiGuardLite.ps1`: 見守りモードだけを入れる・確認する・日報を見る・外す、の入口（強制モードは扱わない）
 - `tests/Invoke-SumiGuardLiteTests.ps1`: 合成の設定ファイルと目印だけの保存先で Lite を確かめる CI 試験
 - `docs/44-lite.md`: Lite の使い方と、Lite がしないこと
+- `src/SumiGuard.SecretScanner/`、`tools/Invoke-SumiGuardSecretScanner.ps1`: 次のコミットに入る内容（Git の index）に API キーや秘密鍵が混ざっていないかを調べる検査器（PASS / BLOCK / ERROR。値は表示しない。まだどこのフックにも登録していない）
+- `tests/Invoke-SecretScannerTests.ps1`: 使い捨てのリポジトリと実行時に作った偽の鍵だけで検査器を確かめる CI 試験
+- `docs/47-secret-scanner.md`: 方式の比較と採用理由、検査の仕様、迂回できる経路、漏れたときの手順、これからの段階
 - `tests/Invoke-ClaudeMonitorHookProfileSyntheticTests.ps1`: Claude Code プロファイル、識別子、origin、経路宣言の合成試験
 - `tests/Invoke-MonitorHookStandardInputEncodingTests.ps1`: Codex / Claude 両プロファイルの厳密な UTF-8 stdin 回帰試験
 - `docs/28-claude-code-hook-compatibility.md`: Claude Code 互換性、登録条件、実ホスト接続試験の記録
