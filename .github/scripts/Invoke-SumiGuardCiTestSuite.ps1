@@ -54,6 +54,7 @@ $includedTests = @(
     [pscustomobject]@{ name = 'Invoke-SumiGuardLiteTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
     [pscustomobject]@{ name = 'Invoke-SumiGuardSelfTestTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
     [pscustomobject]@{ name = 'Invoke-SecretScannerTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
+    [pscustomobject]@{ name = 'Invoke-GitHookSetupTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
     [pscustomobject]@{ name = 'Invoke-PowerShellCommandCliTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
     [pscustomobject]@{ name = 'Invoke-RealHookRunnerSyntheticTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' }
     [pscustomobject]@{ name = 'Invoke-ExecutionAdapterMetadataLogLimitTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' }

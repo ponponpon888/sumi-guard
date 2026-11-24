@@ -199,8 +199,8 @@ push する前（ローカルのコミットだけ）なら、`git reset --soft 
 ## これからの段階
 
 - **Phase 1（今回）**: 設計と Scanner 本体。index の検査、CLI、試験、この文書。
-- **Phase 2: git pre-commit。** この Scanner を pre-commit から呼び、終了コード 0 以外でコミットを止める。
-  登録は運用者が明示して行い、自動では入れない。既存の `core.hooksPath` や他のフックとの共存を設計する。
+- **Phase 2: git pre-commit。** この Scanner を pre-commit から呼び、PASS 以外でコミットを止める。
+  登録は運用者が明示して行い、自動では入れない。→ 実装した（[docs/48](48-git-pre-commit-guard.md)、2026-11-24）。
 - **Phase 3: git pre-push。** stage ではなく、**実際に送るコミット** を検査する。pre-push の標準入力の各行
   （ローカルの ref と SHA、リモートの ref と SHA）から、`<リモートの SHA>..<ローカルの SHA>`（新しいブランチなら
   `<ローカルの SHA> --not --remotes`）のコミットを `git rev-list` で並べ、各コミットの親との違い

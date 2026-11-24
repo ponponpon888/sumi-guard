@@ -7,6 +7,27 @@ measurement records that back its claims; a claim without a record is not made.
 
 ### Added
 
+- **Git pre-commit guard, Phase 2 of issue #1** (`SumiGuard.GitHookSetup`,
+  `tools/Invoke-SumiGuardGitHookSetup.ps1`): `-Action Install|Status|Uninstall`
+  with a required `-RepositoryPath` puts one `#!/bin/sh` pre-commit hook (LF,
+  no BOM) into the hooks directory Git actually uses (`git rev-parse
+  --git-path hooks`, so `core.hooksPath` is followed, never changed). The hook
+  runs the Secret Scanner with `-NoProfile -NonInteractive` and no
+  `-ExecutionPolicy`, passes `GIT_INDEX_FILE` through, and lets a commit
+  through only on exit 0 together with the scanner's PASS line; BLOCK, ERROR,
+  a missing scanner or PowerShell, a policy refusal or any other result stops
+  it. Ownership is by exact content (the hook is regenerated from its own
+  paths), not by a marker: a foreign hook is CONFLICT, an edited one MODIFIED,
+  and neither is overwritten or removed; a hook whose scanner moved is
+  BROKEN. Hooks shared with other worktrees or outside the repository need
+  `-AcceptSharedHooks`; a user/system `core.hooksPath` or a linked hooks
+  directory is always refused. Writes go through a temporary file that is read
+  back first. `git commit --no-verify` still bypasses it.
+  ([docs/48](docs/48-git-pre-commit-guard.md))
+- **CI**: `tests/Invoke-GitHookSetupTests.ps1` (real `git commit` runs in
+  disposable repositories, including `-a`, `<path>`, `--amend`, partial
+  staging, the initial commit, worktrees, `core.hooksPath`, a junction and
+  Japanese paths with spaces).
 - **Secret Scanner, Phase 1** (`SumiGuard.SecretScanner`,
   `tools/Invoke-SumiGuardSecretScanner.ps1`; GitLab issue #1): scans what the
   next commit would record (the Git index, not the working tree) for OpenAI,
