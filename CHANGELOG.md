@@ -7,6 +7,14 @@ measurement records that back its claims; a claim without a record is not made.
 
 ### Added
 
+- **Assessment history** (`SumiGuard.AssessmentHistory`): lists a supplied
+  full-read snapshot by UTC instant descending and ordinal ID ascending, with
+  status, origin and inclusive UTC range filters, a bounded result count and
+  Japanese details. Distinguishes empty, no match and read failure; validates
+  all records before filtering and rejects duplicate IDs. Reuses the existing
+  explanation and view contracts, with no store access or UI integration.
+  ([contract](docs/assessment-history.md),
+  [measurement](measurements/2026-11-29-assessment-history.md))
 - **Japanese assessment explanations** (`SumiGuard.AssessmentExplanation`):
   adds fixed Japanese labels, explanations and review points for the four
   assessment states, three rules and eight assessment reasons. Reuses the
