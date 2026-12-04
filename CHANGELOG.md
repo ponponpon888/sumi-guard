@@ -7,6 +7,13 @@ measurement records that back its claims; a claim without a record is not made.
 
 ### Added
 
+- **Assessment display projection** (`SumiGuard.AssessmentView`): converts one
+  supported metadata-only assessment into a separate display object. Preserves
+  assessment states and keeps policy, approval, execution and authenticity
+  unestablished. Rejects unknown shapes and values without echoing input, and
+  does not read stores, register hooks or execute actions. Includes synthetic
+  tests registered in the existing CI runner. ([contract](docs/assessment-view.md),
+  [measurement](measurements/2026-11-29-assessment-view.md))
 - **Self-test** (`tools/Invoke-SumiGuardSelfTest.ps1`, `SumiGuardLite.ps1 SelfTest`,
   `SumiGuard.SelfTest`): checks in one command whether the guards still work
   after a Claude Code update or a settings change. It feeds fixed PreToolUse

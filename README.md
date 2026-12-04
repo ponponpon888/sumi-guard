@@ -166,6 +166,9 @@ Windows PowerShell 5.1 へのフック到達、厳密な UTF-8 復号、Executio
 
 ## 構成
 
+- `src/SumiGuard.AssessmentView/`: 現行の評価レコードを、評価・操作許可・人の承認・実行結果を混同せず表示用データへ整理する独立モジュール。ストア・フック・外部APIを呼ばず、本文を返さない
+- `tests/Invoke-AssessmentViewTests.ps1`: 架空の評価レコードで形式と意味の保持・入力不変・余分な本文の非出力を確認する試験
+- `docs/assessment-view.md`: 表示用変換の入力・出力・未対応範囲
 - `kit/sumi-guard-prototype/`: 検証済みPowerShell 5.1スクリプトと使用方法
 - `kit/sumi-guard-protected-hook-test/`: 実フックと暗号化保存を結ぶ一回限りの接続試験
 - `demo/`: 固定入力を開始・確認・清掃する手動デモ
