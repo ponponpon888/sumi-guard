@@ -42,6 +42,30 @@ measurement records that back its claims; a claim without a record is not made.
 - **CI**: `tests/Invoke-SecretScannerTests.ps1` (disposable repositories and
   secret-shaped values assembled at run time; the operator's Git configuration
   is not read).
+- **Assessment history** (`SumiGuard.AssessmentHistory`): lists a supplied
+  full-read snapshot by UTC instant descending and ordinal ID ascending, with
+  status, origin and inclusive UTC range filters, a bounded result count and
+  Japanese details. Distinguishes empty, no match and read failure; validates
+  all records before filtering and rejects duplicate IDs. Reuses the existing
+  explanation and view contracts, with no store access or UI integration.
+  ([contract](docs/assessment-history.md),
+  [measurement](measurements/2026-11-29-assessment-history.md))
+- **Japanese assessment explanations** (`SumiGuard.AssessmentExplanation`):
+  adds fixed Japanese labels, explanations and review points for the four
+  assessment states, three rules and eight assessment reasons. Reuses the
+  AssessmentView validator, keeps partial assessments visible, and preserves
+  the distinction from authorization, approval, execution and authenticity.
+  Loads its bundled text as explicit UTF-8 and returns fixed failures for
+  missing dependencies or text resources. No input text interpolation or AI API.
+  ([contract](docs/assessment-explanation.md),
+  [measurement](measurements/2026-11-29-assessment-explanation.md))
+- **Assessment display projection** (`SumiGuard.AssessmentView`): converts one
+  supported metadata-only assessment into a separate display object. Preserves
+  assessment states and keeps policy, approval, execution and authenticity
+  unestablished. Rejects unknown shapes and values without echoing input, and
+  does not read stores, register hooks or execute actions. Includes synthetic
+  tests registered in the existing CI runner. ([contract](docs/assessment-view.md),
+  [measurement](measurements/2026-11-29-assessment-view.md))
 - **Self-test** (`tools/Invoke-SumiGuardSelfTest.ps1`, `SumiGuardLite.ps1 SelfTest`,
   `SumiGuard.SelfTest`): checks in one command whether the guards still work
   after a Claude Code update or a settings change. It feeds fixed PreToolUse
