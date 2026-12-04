@@ -633,6 +633,9 @@ Invoke-TestCase -Name 'extended_array_and_string_getters_are_not_used_or_returne
     $record = Get-TestRecord
     $source = Get-TestReadResult -Records @($record)
     foreach ($property in @('Rank', 'Length', 'Count')) {
+        # Windows PowerShell 5.1 defines Array.Count as a type-level alias of Length that Add-Member -Force cannot replace;
+        # skip it there. The overridden Length getter still covers the same read path on 5.1.
+        if ($property -ceq 'Count' -and $PSVersionTable.PSVersion.Major -lt 6) { continue }
         Add-Member -InputObject $source.records -MemberType ScriptProperty -Name $property -Value {
             $script:HistoryGetterCalls++
             return 1
