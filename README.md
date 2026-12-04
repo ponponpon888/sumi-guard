@@ -166,6 +166,9 @@ Windows PowerShell 5.1 へのフック到達、厳密な UTF-8 復号、Executio
 
 ## 構成
 
+- `src/SumiGuard.AssessmentHistory/`: 読み取り済みの評価結果から、新しい順・状態/評価元/期間で絞り込んだ一覧と日本語の詳細を返すモジュール。空状態・読み取り失敗・不正レコードを区別するデータ処理
+- `tests/Invoke-AssessmentHistoryTests.ps1`: 時刻順、絞り込み、上限、詳細、全件検査、コピーの独立性を架空の入力で確認する試験
+- [評価履歴の契約](docs/assessment-history.md)・[測定記録](measurements/2026-11-29-assessment-history.md)：実ストア・Windows PowerShell 5.1での実行・スマホ画面との接続は別途確認
 - `src/SumiGuard.AssessmentExplanation/`: 検査済みの評価に、固定の日本語で検出理由と確認ポイントを添えるモジュール。文言はUTF-8資源に分離し、本文・AI APIを使わない
 - `tests/Invoke-AssessmentExplanationTests.ps1`: 日本語の状態と理由、入力・返値の独立性、原料欠落時の固定失敗を確認する試験
 - `docs/assessment-explanation.md`: 日本語説明の呼出し、返値、基点MRへの依存と確認範囲
