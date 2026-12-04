@@ -7,6 +7,15 @@ measurement records that back its claims; a claim without a record is not made.
 
 ### Added
 
+- **Japanese assessment explanations** (`SumiGuard.AssessmentExplanation`):
+  adds fixed Japanese labels, explanations and review points for the four
+  assessment states, three rules and eight assessment reasons. Reuses the
+  AssessmentView validator, keeps partial assessments visible, and preserves
+  the distinction from authorization, approval, execution and authenticity.
+  Loads its bundled text as explicit UTF-8 and returns fixed failures for
+  missing dependencies or text resources. No input text interpolation or AI API.
+  ([contract](docs/assessment-explanation.md),
+  [measurement](measurements/2026-11-29-assessment-explanation.md))
 - **Assessment display projection** (`SumiGuard.AssessmentView`): converts one
   supported metadata-only assessment into a separate display object. Preserves
   assessment states and keeps policy, approval, execution and authenticity

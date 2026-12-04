@@ -166,6 +166,9 @@ Windows PowerShell 5.1 へのフック到達、厳密な UTF-8 復号、Executio
 
 ## 構成
 
+- `src/SumiGuard.AssessmentExplanation/`: 検査済みの評価に、固定の日本語で検出理由と確認ポイントを添えるモジュール。文言はUTF-8資源に分離し、本文・AI APIを使わない
+- `tests/Invoke-AssessmentExplanationTests.ps1`: 日本語の状態と理由、入力・返値の独立性、原料欠落時の固定失敗を確認する試験
+- `docs/assessment-explanation.md`: 日本語説明の呼出し、返値、基点MRへの依存と確認範囲
 - `src/SumiGuard.AssessmentView/`: 現行の評価レコードを、評価・操作許可・人の承認・実行結果を混同せず表示用データへ整理する独立モジュール。ストア・フック・外部APIを呼ばず、本文を返さない
 - `tests/Invoke-AssessmentViewTests.ps1`: 架空の評価レコードで形式と意味の保持・入力不変・余分な本文の非出力を確認する試験
 - `docs/assessment-view.md`: 表示用変換の入力・出力・未対応範囲
