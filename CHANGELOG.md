@@ -5,6 +5,11 @@ measurement records that back its claims; a claim without a record is not made.
 
 ## Unreleased
 
+- S1 read-only defense inventory for Claude Code and Codex, with separate
+  source evidence and unverified runtime enforcement. No hooks are executed,
+  no settings or records are written. Existing SelfTest is unchanged. See
+  [specification](docs/49-defense-inventory.md).
+
 ## [0.3.0-preview] - 2026-12-05
 
 Readable records and a pre-commit secret check. Assessment records can now be

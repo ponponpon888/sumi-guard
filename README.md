@@ -35,6 +35,8 @@ SUMI Guard は、AI 開発ツールから渡された実行前入力、ルール
 
 ## できること
 
+- Claude Code・Codex の防御設定を読み取り診断する S1：`powershell.exe -NoProfile -File .\tools\Invoke-SumiGuardDefenseInventory.ps1 -ProjectPath C:\Dev\my-app`。設定の記載と実際の停止を区別し、フックを実行せず、設定・記録を書きません。終了0は診断完了を意味し、防御が有効という保証ではありません。[仕様と使い方](docs/49-defense-inventory.md)
+
 - Claude Code と Codex の `PreToolUse` 入力をプロファイル別に受け取る
 - PowerShell ソースを実行せずにルール評価する
 - 実行イベントと評価結果を分離してローカル保存する
