@@ -77,6 +77,8 @@ Get-SumiGuardAssessmentExplanation -AssessmentRecord $record
 
 日本語は、モジュール直下の `ja-JP.json` に固定のUTF-8文言として置きます。PowerShellのコードはASCIIだけとし、資源をUTF-8で明示的に読みます。BOMなしのPowerShellコードへ日本語を直接書かず、Windows PowerShell 5.1の既定の文字コードに依存させない構成です。
 
+2026-12-04 から、同じ `ja-JP.json` に `history` 節があります。Lite の `History`（`tools/Show-SumiGuardHistory.ps1`、[docs/44](44-lite.md)）が使う画面の文言です。このモジュールは読込み時に、`history` の各値が空でない400文字以内の文字列か、その文字列だけを持つ1段の入れ子であることを確かめ、満たさなければ資源全体を使わず `TEXT_CATALOG_UNAVAILABLE` を返します。説明の返値（`text_version` を含む）は変わりません。
+
 モジュールの読込み時に、同じ `src` 以下のAssessmentViewと、自身の `ja-JP.json` を読み込みます。呼び出し元が指定するファイル、評価ストア、ネットワーク、AI APIは使いません。入力の本文を説明へ補間せず、決められたコードに対応する固定文言だけを選びます。
 
 返す配列・理由・指摘・境界のオブジェクトは呼び出しごとに作り直します。画面側が説明や確認ポイントを変更しても、入力、別の返値、次回に使う固定文言には影響しません。
