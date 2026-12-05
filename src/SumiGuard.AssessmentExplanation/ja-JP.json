@@ -88,5 +88,40 @@
     "approval": "この評価記録からは、人の承認を確認できません。",
     "execution": "この評価記録からは、操作の実行結果を確認できません。",
     "source_authenticity": "記録の形式を確認したもので、出所の真正性は確認していません。"
+  },
+  "history": {
+    "list_title": "SUMI Guard の記録（新しい順）",
+    "date_line": "対象の日（日本時間）: {0}",
+    "status_filter_line": "絞り込み（判定）: {0}",
+    "count_line": "条件に合う記録: {0}件（表示: {1}件、記録全体: {2}件）",
+    "item_line": "- {0} {1}{2}{3}  ID: {4}",
+    "item_reason": "（{0}）",
+    "item_findings": "：{0}",
+    "item_separator": "、",
+    "more_line": "ほかに {0}件あります。-Limit で増やせます（最大200）。",
+    "detail_hint": "1件の詳細は -Id に ID を付けると見られます。",
+    "empty": "記録はまだ1件もありません。",
+    "no_match": "記録はありますが、この条件に合うものはありません。",
+    "detail_title": "SUMI Guard の記録（1件の詳細）",
+    "id_line": "ID: {0}",
+    "time_line": "時刻（日本時間）: {0}",
+    "status_line": "判定: {0}",
+    "reason_line": "理由: {0}",
+    "findings_heading": "検出した内容:",
+    "finding_line": "- {0}（{1}・重大度 {2}）",
+    "check_points_heading": "確認ポイント:",
+    "boundaries_heading": "この表示で分からないこと:",
+    "not_found": "この ID の記録は見つかりませんでした。",
+    "failures": {
+      "READ_FAILED": "記録を読み取れませんでした。記録が無いという意味ではありません。",
+      "INVALID_READ_RESULT": "読み取った結果の形が想定と違うため、表示を止めました。記録が無いという意味ではありません。",
+      "DUPLICATE_ASSESSMENT_ID": "同じ ID の記録が2件以上あるため、表示を止めました。記録が無いという意味ではありません。",
+      "INVALID_RECORD": "形式を確認できない記録が含まれているため、表示を止めました。記録が無いという意味ではありません。",
+      "INVALID_DATE": "-Date は 2026-12-04 のような年-月-日の形で指定してください。",
+      "INVALID_STATUS": "-Status は DETECTED・NO_DETECTION・UNASSESSABLE・EVALUATION_FAILED のどれかを大文字で指定してください。",
+      "INVALID_LIMIT": "-Limit は 1 から 200 までの数で指定してください。",
+      "INVALID_ASSESSMENT_ID": "-Id は英小文字と数字の32文字で指定してください。",
+      "OTHER": "表示の処理が止まりました。記録が無いという意味ではありません。"
+    }
   }
 }

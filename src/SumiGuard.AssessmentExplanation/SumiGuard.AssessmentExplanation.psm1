@@ -47,13 +47,40 @@ function Test-SumiGuardExplanationEntry {
     return $true
 }
 
+function Test-SumiGuardExplanationTextGroup {
+    param([AllowNull()]$Value)
+
+    # A group of fixed display texts read by tools (the history section). Each
+    # value is either one text or one nested group of texts; nothing deeper.
+    if ($null -eq $Value -or $Value -isnot [pscustomobject]) { return $false }
+    $properties = @($Value.PSObject.Properties)
+    if ($properties.Count -lt 1) { return $false }
+    foreach ($property in $properties) {
+        if ($property -isnot [System.Management.Automation.PSNoteProperty]) { return $false }
+        $item = $property.Value
+        if ($item -is [pscustomobject]) {
+            $inner = @($item.PSObject.Properties)
+            if ($inner.Count -lt 1) { return $false }
+            foreach ($innerProperty in $inner) {
+                if ($innerProperty -isnot [System.Management.Automation.PSNoteProperty] -or
+                    -not (Test-SumiGuardExplanationText -Value $innerProperty.Value)) { return $false }
+            }
+        }
+        elseif (-not (Test-SumiGuardExplanationText -Value $item)) {
+            return $false
+        }
+    }
+    return $true
+}
+
 function Test-SumiGuardExplanationCatalog {
     param([AllowNull()]$Value)
 
     if (-not (Test-SumiGuardExplanationPropertySet -Value $Value -Expected @(
-        'schema_version', 'locale', 'text_version', 'statuses', 'reasons', 'rules', 'boundaries'))) {
+        'schema_version', 'locale', 'text_version', 'statuses', 'reasons', 'rules', 'boundaries', 'history'))) {
         return $false
     }
+    if (-not (Test-SumiGuardExplanationTextGroup -Value $Value.history)) { return $false }
     if (($Value.schema_version -isnot [int] -and $Value.schema_version -isnot [long]) -or
         $Value.schema_version -ne 1 -or $Value.locale -isnot [string] -or
         $Value.locale -cne 'ja-JP' -or $Value.text_version -isnot [string] -or

@@ -199,6 +199,7 @@ Windows PowerShell 5.1 へのフック到達、厳密な UTF-8 復号、Executio
 - `docs/43-daily-report.md`: 日報の使い方と、日報で分かること・分からないこと
 - `tools/SumiGuardLite.ps1`: 見守りモードだけを入れる・確認する・日報を見る・外す、の入口（強制モードは扱わない）
 - `tests/Invoke-SumiGuardLiteTests.ps1`: 合成の設定ファイルと目印だけの保存先で Lite を確かめる CI 試験
+- `tools/Show-SumiGuardHistory.ps1`（Lite の `History`）: 評価の記録を読み取りだけで開き、1日分（日本時間）を新しい順に一覧し、1件の理由と確認ポイントを出す道具。CI 試験は `tests/Invoke-SumiGuardHistoryToolTests.ps1`
 - `docs/44-lite.md`: Lite の使い方と、Lite がしないこと
 - `src/SumiGuard.SecretScanner/`、`tools/Invoke-SumiGuardSecretScanner.ps1`: 次のコミットに入る内容（Git の index）に API キーや秘密鍵が混ざっていないかを調べる検査器（PASS / BLOCK / ERROR。値は表示しない。まだどこのフックにも登録していない）
 - `tests/Invoke-SecretScannerTests.ps1`: 使い捨てのリポジトリと実行時に作った偽の鍵だけで検査器を確かめる CI 試験

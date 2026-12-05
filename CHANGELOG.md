@@ -7,6 +7,7 @@ measurement records that back its claims; a claim without a record is not made.
 
 ### Added
 
+- **Lite `History`** (`tools/Show-SumiGuardHistory.ps1`, called by `tools/SumiGuardLite.ps1 History`): reads the assessment store only (through `Get-SumiGuardAssessmentRecord` without an ID) and prints one Japan day newest first (`-Date`, `-Status`, `-Limit` 1-200, default 20) or one record's reasons and check points (`-Id`) from `SumiGuard.AssessmentHistory`; empty, no match, not found and read failures each end with their own fixed code. Its Japanese texts are a new `history` section of the AssessmentExplanation `ja-JP.json`, which that module now validates. CI: `tests/Invoke-SumiGuardHistoryToolTests.ps1`. ([docs/44](docs/44-lite.md), [measurement](measurements/2026-12-04-lite-history.md))
 - **Git pre-commit guard, Phase 2 of issue #1** (`SumiGuard.GitHookSetup`,
   `tools/Invoke-SumiGuardGitHookSetup.ps1`): `-Action Install|Status|Uninstall`
   with a required `-RepositoryPath` puts one `#!/bin/sh` pre-commit hook (LF,
