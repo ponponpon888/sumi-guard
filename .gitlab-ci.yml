@@ -1,0 +1,35 @@
+# SUMI Guard: Windows PowerShell 5.1 checks on GitLab-hosted Windows runners.
+#
+# Runs only when someone starts it (web or API) or for a release tag, so it
+# stays inside the group's 400 compute minutes a month (shared-ideas
+# notes/ai-workforce/2026-11-25-ci-budget.md). Merge requests are checked on
+# the operator's PC and the results, with the full SHA, are written in the MR.
+#
+# One job on one VM runs the same scripts as the GitHub workflow
+# (.github/workflows/windows-powershell-5.1-check.yml): syntax and encoding,
+# PSScriptAnalyzer at Error severity, the DPAPI-independent test suite, and the
+# two managed-process smoke tests. A green run is not a measurement record.
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "api"
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/
+    - when: never
+
+windows-powershell-5.1:
+  tags:
+    - saas-windows-medium-amd64
+  timeout: 45m
+  script:
+    - powershell.exe -NoProfile -Command '$PSVersionTable | Format-List | Out-String | Write-Host'
+    - powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\.github\scripts\Invoke-SumiGuardSyntaxCheck.ps1
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\.github\scripts\Invoke-SumiGuardAnalyzerCheck.ps1 -FailOnSeverity Error
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\.github\scripts\Invoke-SumiGuardCiTestSuite.ps1
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Invoke-ManagedProcessEvidenceRealSmokeTests.ps1 -RunSmoke
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Invoke-ManagedProcessEvidenceFailureSmokeTests.ps1 -RunSmoke
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
