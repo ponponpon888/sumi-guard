@@ -5,6 +5,14 @@ measurement records that back its claims; a claim without a record is not made.
 
 ## Unreleased
 
+## [0.3.0-preview] - 2026-12-05
+
+Readable records and a pre-commit secret check. Assessment records can now be
+listed and explained in Japanese (`SumiGuardLite.ps1 History`), a self-test
+checks the registered guards in one command, and the Secret Scanner can stop a
+commit that carries a key. The default is still MONITOR; nothing here
+registers the enforcement hook or the pre-commit hook for you.
+
 ### Added
 
 - **Lite `History`** (`tools/Show-SumiGuardHistory.ps1`, called by `tools/SumiGuardLite.ps1 History`): reads the assessment store only (through `Get-SumiGuardAssessmentRecord` without an ID) and prints one Japan day newest first (`-Date`, `-Status`, `-Limit` 1-200, default 20) or one record's reasons and check points (`-Id`) from `SumiGuard.AssessmentHistory`; empty, no match, not found and read failures each end with their own fixed code. Its Japanese texts are a new `history` section of the AssessmentExplanation `ja-JP.json`, which that module now validates. CI: `tests/Invoke-SumiGuardHistoryToolTests.ps1`. ([docs/44](docs/44-lite.md), [measurement](measurements/2026-12-04-lite-history.md))
@@ -154,6 +162,30 @@ measurement records that back its claims; a claim without a record is not made.
 - Lite no longer says Claude Code must be restarted: in the real-machine check
   the hook recorded from the same session.
 - `.gitignore`: `.claude/settings.local.json` and `*.sumi-guard-backup-*`.
+- Repository moved to GitLab (`shingokumon-group/sumi-guard`); README and
+  SECURITY links point there.
+
+### Fixed
+
+- `tests/Invoke-AssessmentHistoryTests.ps1`: the extended-getter case skips
+  the `Count` override on Windows PowerShell 5.1, where it cannot be set, and
+  checks the same path through `Length`. The module was unchanged.
+
+### Measured
+
+| What | Result | Record |
+|---|---|---|
+| Merged master (!6, !7, !8, !11), Windows PowerShell 5.1.26100 | Syntax 123/123, test suite 35/35, analyzer Error 0 | [2026-12-04](measurements/2026-12-04-windows-verification.md) |
+| Lite `History` on the operator's real store, read only | LISTED, store files unchanged (SHA-256) | [2026-12-04](measurements/2026-12-04-lite-history.md) |
+
+### Not included
+
+- PowerShell 7: 13 existing test files fail there (store creation, cause A);
+  CI and the registered MONITOR hook use Windows PowerShell 5.1.
+- The pre-commit hook has not been installed on a working repository yet;
+  its tests use disposable repositories.
+- `History -Id` and `-Status` were run on synthetic stores only.
+- Codex enforcement, and routes other than `tool_input.command`.
 
 ## [0.2.0-preview] - 2026-10-28
 
@@ -222,5 +254,6 @@ First public preview: MONITOR-only local audit of Claude Code and Codex
 `PreToolUse` events on Windows, metadata-only by default, with DPAPI-protected
 body storage on explicit opt-in, read-only CLI, and Windows PowerShell 5.1 CI.
 
-[0.2.0-preview]: https://github.com/ponponpon888/sumi-guard/compare/v0.1.0-preview...v0.2.0-preview
-[0.1.0-preview]: https://github.com/ponponpon888/sumi-guard/releases/tag/v0.1.0-preview
+[0.3.0-preview]: https://gitlab.com/shingokumon-group/sumi-guard/-/compare/v0.2.0-preview...v0.3.0-preview
+[0.2.0-preview]: https://gitlab.com/shingokumon-group/sumi-guard/-/compare/v0.1.0-preview...v0.2.0-preview
+[0.1.0-preview]: https://gitlab.com/shingokumon-group/sumi-guard/-/tags/v0.1.0-preview
