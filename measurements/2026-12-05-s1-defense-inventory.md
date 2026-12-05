@@ -82,3 +82,32 @@ powershell.exe -NoLogo -NoProfile -NonInteractive -File .\.github\scripts\Invoke
 2026-12-05 JST。GitLabのmasterは基点SHAのまま。最終全体試験の開始時に保存したファイル一覧・SHA-256と現在のファイルを比較し、差分は仕様・README・本検証記録の文書3ファイルのみ。コードとテストは同一で、上記の構文・全体37本・静的解析の結果を最終コードの結果として使用する。同じコードの重複試験は行わない。
 
 GitLabのCI設定は既定の `.gitlab-ci.yml` で、Auto DevOpsは無効。workflowは手動web/API実行とリリースタグだけを許可し、通常のブランチpush・MRでは起動しない。ローカルのpre-commit／pre-pushフックは未登録。CIは未実行であり、ローカル検証と区別する。コミットの完全SHAとCI状態はDraft MR本文に記載する。
+
+## OutputFormatの大文字・小文字修正後（最新の最終結果）
+
+2026-12-05 JST、執筆・確認：Codex。Draft MR !16の初版コミット `34f17fb6839d47f7f08e64ff0cb6811f3831e0de` に対する修正。
+
+`ValidateSet('Text', 'Json')` は `json`・`JSON` を受理するが、通常時とcatch内で `-ceq 'Json'` を使っていたため、JSON指定でもテキストになっていた。CLIの2か所を `-ieq 'Json'` に修正した。設定診断・終了コードの意味・既存SelfTestは変更していない。仕様の使い方にも大文字・小文字を区別しないことを明記した。
+
+fixtureに以下の4ケースを追加。正常時は実CLIと合成設定で、例外時はCLIだけを使い捨てフォルダへコピーし、モジュール不在でcatchを通す。実ユーザー設定・本体モジュール・フック・権限は変更しない。
+
+| OutputFormat | 経路 | JSONとしての解析 | 終了コード・内容 |
+| --- | --- | --- | --- |
+| `json` | 正常 | 成功 | 0、completed=true、AI 2件 |
+| `JSON` | 正常 | 成功 | 0、completed=true、AI 2件 |
+| `json` | 例外 | 成功 | 2、completed=false、INVENTORY_FAILED |
+| `JSON` | 例外 | 成功 | 2、completed=false、INVENTORY_FAILED |
+
+すべての追加出力を既存の秘密値・パス・サーバー名・URL非出力チェックにも含めた。
+
+修正後の最終コードをWindows PowerShell `5.1.26100.10068`で検証：
+
+- 構文・文字コード：129ファイル、指摘0、exit 0。
+- S1単体：29/29成功、exit 0。
+- 既定の全体テスト：37/37成功、失敗0、除外6本、exit 0。全体試験内でもS1は29/29成功。
+- 前回と実行対象名・順序・除外対象名・理由は完全一致。除外はDPAPI/operator依存4本と別smoke試験2本で、上記の既定除外一覧から変更なし。
+- PSScriptAnalyzer 1.25.0：Error 0、既存Warning 80・Information 97、基準超過0、新規S1指摘0、exit 0。基準値・抑制は変更していない。
+- 全体試験前後のファイル一覧とSHA-256は一致。検証後は本記録だけを追記し、コード・テストは変更していない。
+- Scanner worktreeの未コミット4ファイルは初回からSHA-256一致、変更状態も保持。元のLite作業コピーも変更なし。実ユーザー設定を使う診断は行っていない。
+
+ログ（ローカルのみ）：`sumi-guard-s1-json-case-test-suite-20261205.log`、`sumi-guard-s1-json-case-analyzer-20261205.log`（いずれも `C:\Users\kuron` 配下）。コミット直前のGit indexの秘密情報検査と最終SHAはMR本文にも記載する。CIは未実行。終了0は診断完了であり防御の有効性を保証せず、実ユーザー環境での停止能力は引き続き未確認。

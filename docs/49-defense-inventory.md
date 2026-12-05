@@ -25,7 +25,7 @@ powershell.exe -NoProfile -File .\tools\Invoke-SumiGuardDefenseInventory.ps1 -Pr
 - `CodexHome`: Codex の設定フォルダ。通常は `CODEX_HOME`、未設定ならホームの `.codex`。
 - `ClaudeConfigDirectory`: Claude Code の設定フォルダ。通常は `CLAUDE_CONFIG_DIR`、未設定ならホームの `.claude`。
 - `UserProfilePath` を明示した場合、上の2つの環境変数は参照しない。fixtureから実ホームへ漏れて探索しないため。必要なら設定フォルダも引数で明示する。
-- `OutputFormat Json`: 固定コードと件数をJSONで返す。既定は日本語表示。
+- `OutputFormat Json`: 固定コードと件数をJSONで返す。大文字・小文字を区別せず、`json`・`JSON`も正常時・例外時ともJSONを返す。既定は日本語表示。
 - 終了0は診断完了を意味し、防御が有効という保証ではない。不足・未確認があっても0で、防御合格ではない。内部失敗は終了2。
 
 ## 状態

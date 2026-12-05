@@ -21,13 +21,13 @@ try {
     $manifest = Join-Path (Split-Path -Parent $PSScriptRoot) 'src/SumiGuard.DefenseInventory/SumiGuard.DefenseInventory.psd1'
     Import-Module $manifest -Force -ErrorAction Stop
     $result = Get-SumiGuardDefenseInventory -UserProfilePath $UserProfilePath -ProjectPath $ProjectPath -CodexHome $CodexHome -ClaudeConfigDirectory $ClaudeConfigDirectory
-    if ($OutputFormat -ceq 'Json') { $result | ConvertTo-Json -Depth 12 }
+    if ($OutputFormat -ieq 'Json') { $result | ConvertTo-Json -Depth 12 }
     else { Format-SumiGuardDefenseInventory -Result $result }
     if ($result.completed) { exit 0 }
     exit 2
 }
 catch {
-    if ($OutputFormat -ceq 'Json') { Write-Output '{"completed":false,"reason":"INVENTORY_FAILED","secret_values_included":false}' }
+    if ($OutputFormat -ieq 'Json') { Write-Output '{"completed":false,"reason":"INVENTORY_FAILED","secret_values_included":false}' }
     else { Write-Output 'SUMI Guard S1: UNKNOWN [INVENTORY_FAILED]' }
     exit 2
 }

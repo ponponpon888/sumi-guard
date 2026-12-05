@@ -278,6 +278,37 @@ try {
         Assert-Inventory ($LASTEXITCODE -eq 0 -and ($text -join "`n").Contains('STOPPING_NOT_MEASURED')) 'text_exit'
         $outputs.Add(($json -join "`n")); $outputs.Add(($text -join "`n"))
     }
+    foreach ($formatCase in @(@{ value = 'json'; label = 'lowercase' }, @{ value = 'JSON'; label = 'uppercase' })) {
+        Invoke-FixtureCase ('cli_json_' + $formatCase.label + '_success') {
+            $f = New-Fixture
+            Write-Fixture $f.settings '{}'
+            $hostExecutable = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
+            $tool = Join-Path $repository 'tools/Invoke-SumiGuardDefenseInventory.ps1'
+            $output = & $hostExecutable -NoProfile -NonInteractive -File $tool -UserProfilePath $f.user -ProjectPath $f.project -OutputFormat $formatCase.value
+            $exitCode = $LASTEXITCODE
+            $json = $output -join "`n"
+            $outputs.Add($json)
+            $parsed = $json | ConvertFrom-Json -ErrorAction Stop
+            Assert-Inventory ($exitCode -eq 0) 'json_case_success_exit'
+            Assert-Inventory ($parsed.completed -and $parsed.agents.Count -eq 2 -and -not $parsed.secret_values_included) 'json_case_success_body'
+        }
+        Invoke-FixtureCase ('cli_json_' + $formatCase.label + '_exception') {
+            $f = New-Fixture
+            $hostExecutable = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
+            $tool = Join-Path $repository 'tools/Invoke-SumiGuardDefenseInventory.ps1'
+            # A disposable copy without its module forces the CLI catch path.
+            # Production files and user settings remain untouched.
+            $isolatedTool = Join-Path $f.root 'isolated/tools/Invoke-SumiGuardDefenseInventory.ps1'
+            Write-Fixture $isolatedTool ([IO.File]::ReadAllText($tool, [Text.Encoding]::UTF8))
+            $output = & $hostExecutable -NoProfile -NonInteractive -File $isolatedTool -UserProfilePath $f.user -ProjectPath $f.project -OutputFormat $formatCase.value
+            $exitCode = $LASTEXITCODE
+            $json = $output -join "`n"
+            $outputs.Add($json)
+            $parsed = $json | ConvertFrom-Json -ErrorAction Stop
+            Assert-Inventory ($exitCode -eq 2) 'json_case_exception_exit'
+            Assert-Inventory (-not $parsed.completed -and $parsed.reason -ceq 'INVENTORY_FAILED' -and -not $parsed.secret_values_included) 'json_case_exception_body'
+        }
+    }
     Invoke-FixtureCase 'no_raw_values_paths_or_server_names_in_any_output' {
         foreach ($output in $outputs) {
             Assert-Inventory (-not $output.Contains($sentinel)) 'no_secret'
