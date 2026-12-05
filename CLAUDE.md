@@ -4,3 +4,4 @@
 
 - 今の Claude Code 向けの機能と主張は壊さない。主張は測定記録（measurements/）があるものだけ書く
 - 開発の決まり・脅威の想定は README.md・CONTRIBUTING.md・THREAT_MODEL.md・SECURITY.md に従う
+- **SUMI Guard は「止める」役に専念する**（2026-12-05 決定）。記録の受け口・一覧・日報の新機能は SUMI Orchestrator に置き、ここには足さない。進める順番は [docs/plan-2026-12-05-stop-focus.md](docs/plan-2026-12-05-stop-focus.md)
