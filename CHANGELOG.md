@@ -5,6 +5,13 @@ measurement records that back its claims; a claim without a record is not made.
 
 ## Unreleased
 
+- Outline of the STOP flow (skeleton, unmeasured): one PreToolUse hook for
+  Claude Code and Codex, a common action shape (Issue #3), stop rules that
+  return only none or deny, one-time hash-bound approvals (S3), and
+  append-only decision/human events for SUMI Orchestrator (S5). Synthetic
+  tests pass on Linux PowerShell 7.4.6 only; Windows PowerShell 5.1, real
+  Claude Code and real Codex are not measured. Docker check entry points
+  added. See [docs/51](docs/51-stop-pipeline.md).
 - S1 read-only defense inventory for Claude Code and Codex, with separate
   source evidence and unverified runtime enforcement. No hooks are executed,
   no settings or records are written. Existing SelfTest is unchanged. See
