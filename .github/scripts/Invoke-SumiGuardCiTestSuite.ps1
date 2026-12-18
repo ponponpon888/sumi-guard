@@ -26,6 +26,7 @@ if ([string]::IsNullOrWhiteSpace($RepositoryRoot)) {
 # success_property: the property its JSON summary reports the overall result
 #   in. Most use 'success'; the synthetic runner uses 'synthetic_all_passed'.
 $includedTests = @(
+    [pscustomobject]@{ name = 'Invoke-StopPipelineTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
     [pscustomobject]@{ name = 'Invoke-DefenseInventoryTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
     [pscustomobject]@{ name = 'Invoke-AssessmentStoreTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
     [pscustomobject]@{ name = 'Invoke-AssessmentViewTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
