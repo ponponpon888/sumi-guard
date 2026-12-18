@@ -1,0 +1,6 @@
+{
+  "location": "SUMI Guard の導入先　{0}",
+  "agents": "登録した AI　{0}",
+  "none": "なし。Claude Code または Codex を一度起動してから再実行してください。",
+  "test": "停止判定を試すには PowerShell で次の1行を実行してください。\nsumi test"
+}

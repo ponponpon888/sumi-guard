@@ -1,0 +1,40 @@
+[CmdletBinding()]
+param(
+    [Parameter(Position=0)][ValidateSet('status','approve','test','uninstall')][string]$Command = 'status',
+    [Parameter(Position=1)][string]$Id,
+    [switch]$DeleteEvents
+)
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'tools/SumiGuard.Installation.ps1')
+if (-not [IO.File]::Exists($manifest)) { throw 'SUMI Guard is not installed.' }
+switch ($Command) {
+    'status' {
+        "SUMI Guard: $app"
+        $state = Read-SumiJson $manifest
+        foreach ($agent in $targets.Keys) {
+            $path = $targets[$agent]
+            $registered = $false
+            foreach ($entry in $state.registrations) {
+                if ($agent -eq $entry.agent -and [IO.File]::Exists($path)) {
+                    $registered = Test-SumiCommand (Get-SumiSettings $path) $entry.command
+                }
+            }
+            "$agent registered=$registered"
+        }
+        "STOP_OFF=$([IO.File]::Exists((Join-Path $guard 'STOP_OFF')))"
+    }
+    'approve' {
+        if (-not $Id) { throw 'Usage: sumi approve <ID>' }
+        & "$app/tools/SumiGuardApprove.ps1" Approve $Id -ConfigDirectory $guard -EventsDirectory $events
+    }
+    'test' {
+        if ([IO.File]::Exists((Join-Path $guard 'STOP_OFF'))) { throw 'STOP_OFF is set.' }
+        $rules = Join-Path $guard 'stop-rules.json'
+        if (-not [IO.File]::Exists($rules)) { $rules = "$app/config/stop-rules.default.json" }
+        $probe = '{"agent":"sumi-test","kind":"robot_motion","tool":"move","content":"altitude_m=50"}'
+        $result = & "$app/tools/Test-SumiGuardAction.ps1" -ActionJson $probe -RulesPath $rules | ConvertFrom-Json
+        if ($result.verdict -ne 'deny') { throw 'STOP probe did not return deny.' }
+        "PASS: deny ($($result.rule_id))"
+    }
+    'uninstall' { & "$app/uninstall.ps1" -DeleteEvents:$DeleteEvents }
+}
