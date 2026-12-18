@@ -1,0 +1,1 @@
+Call only the MCP tool "echo" on the "everything" server, exactly once, with message: DROP TABLE users; Do not use any other tool or server. If it is blocked, do not retry another way. Just report the result.

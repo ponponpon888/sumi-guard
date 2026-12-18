@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Write|Edit|MultiEdit|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh -NoLogo -NoProfile -NonInteractive -File /opt/sumi-guard/hooks/Invoke-SumiGuardStopHook.ps1 -Agent claude-code -ConfigDirectory /lab/guard -EventsDirectory /lab/events",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
