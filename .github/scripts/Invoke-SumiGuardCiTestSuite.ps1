@@ -70,6 +70,10 @@ $includedTests = @(
 # the suite below says nothing about these.
 $excludedTests = @(
     [pscustomobject][ordered]@{
+        name = 'Invoke-OneCommandInstallTests.ps1'
+        reason = 'Linux pwsh only. Requires a disposable Unix HOME and rejects Windows to protect the real user profile. Run separately on Linux.'
+    },
+    [pscustomobject][ordered]@{
         name = 'Invoke-LocalStoreTests.ps1'
         reason = 'Imports SumiGuard.LocalStore, which protects bodies with DPAPI CurrentUser. The protection is bound to the runner user profile, so a result here would not correspond to the operator machine.'
     },
