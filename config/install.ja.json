@@ -1,5 +1,8 @@
 {
-  "location": "SUMI Guard が入りました。導入先　{0}",
+  "location": "SUMI Guard {1} が入りました。導入先　{0}",
+  "updateAvailable": "使用中 {0} → 新しい版 {1}。変更内容と署名を確認し、手動で導入してください。{2}",
+  "updateCurrent": "使用中 {0}。これより新しい公開版は見つかりませんでした（最新のリリース {1}）。",
+  "updateFailed": "公開版を確認できませんでした。通信と GitLab Releases を確認してください。インストール内容は変更していません。",
   "agents": "登録した AI　{0}",
   "none": "なし。使う AI を一度起動してから再導入してください。",
   "test": "試しに止めてみましょう。PowerShell で次の1行を実行します。\nsumi test\nPASS: deny が出れば合成テストは成功です。AI を再起動し、Codex では /hooks で信頼状態を確認してください。",

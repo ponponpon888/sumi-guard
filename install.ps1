@@ -1,29 +1,50 @@
-# ASCII bootstrap for Windows PowerShell 5.1 and PowerShell 7.
-# Use a child scope even when pasted into an interactive session.
-& {
-    param($ScriptPath)
-    $ErrorActionPreference = 'Stop'
-    if ($ScriptPath) {
-        & (Join-Path (Split-Path -Parent $ScriptPath) 'tools/Install-SumiGuard.ps1')
+# Release bootstrap. Build-SumiGuardRelease stamps both values before signing.
+[CmdletBinding()]
+param([ValidatePattern('^v[0-9]+\.[0-9]+\.[0-9]+(-preview)?$')][string]$Version)
+$ErrorActionPreference = 'Stop'
+$builtTag = '@RELEASE_TAG@'
+$archiveHash = '@ARCHIVE_SHA256@'
+$sourceTree = $builtTag.StartsWith('@')
+if (-not $Version) {
+    if ($sourceTree) { $Version = [IO.File]::ReadAllText("$PSScriptRoot/VERSION").Trim() }
+    else { $Version = $builtTag }
+}
+if ($Version -cnotmatch '\Av[0-9]+\.[0-9]+\.[0-9]+(-preview)?\z') { throw 'Invalid release version.' }
+$baseUrl = "https://gitlab.com/shingokumon-group/sumi-guard/-/releases/$Version/downloads"
+$temp = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
+$null = [IO.Directory]::CreateDirectory($temp)
+try {
+    if ($Version -cne $builtTag) {
+        # Use the requested release's signed digest, never the current archive's.
+        $other = Join-Path $temp 'install.ps1'
+        Invoke-WebRequest -UseBasicParsing -Uri "$baseUrl/install.ps1" -OutFile $other -TimeoutSec 60
+        $sig = Get-AuthenticodeSignature -LiteralPath $other
+        if ($sig.Status -ne 'Valid') { throw 'Invalid release installer signature.' }
+        if (-not $sourceTree) {
+            $self = Get-AuthenticodeSignature -LiteralPath $PSCommandPath
+            if ($self.Status -ne 'Valid' -or $self.SignerCertificate.Thumbprint -ne $sig.SignerCertificate.Thumbprint) {
+                throw 'Signer changed. Review the requested release before installing.'
+            }
+        }
+        $line = '$builtTag = ' + "'$Version'"
+        if ([IO.File]::ReadAllLines($other) -cnotcontains $line) { throw 'Wrong installer version.' }
+        & $other -Version $Version
         return
     }
-    $temp = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
-    $null = [IO.Directory]::CreateDirectory($temp)
-    try {
-        $zip = Join-Path $temp 'guard.zip'
-        $url = 'https://gitlab.com/shingokumon-group/sumi-guard/-/archive/master/sumi-guard-master.zip'
-        Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $zip
-        Expand-Archive -LiteralPath $zip -DestinationPath $temp
-        $setup = Join-Path $temp 'sumi-guard-master/tools/Install-SumiGuard.ps1'
-        if ([Environment]::OSVersion.Platform -eq 'Win32NT') {
-            $engine = 'powershell.exe'
-            if ($PSVersionTable.PSVersion.Major -ge 7) { $engine = 'pwsh.exe' }
-            & (Join-Path $PSHOME $engine) -NoProfile -ExecutionPolicy Bypass -File $setup
-            if ($LASTEXITCODE -ne 0) { throw 'SUMI Guard installation failed.' }
-            $bin = Join-Path $HOME '.sumi/guard/app/bin'
-            if (($env:Path -split ';') -notcontains $bin) { $env:Path += ";$bin" }
-        }
-        else { & $setup }
-    }
-    finally { [IO.Directory]::Delete($temp, $true) }
-} $MyInvocation.MyCommand.Path
+
+    $zipName = "sumi-guard-$Version.zip"
+    $zip = Join-Path $temp $zipName
+    $sums = Join-Path $temp 'SHA256SUMS.txt'
+    Invoke-WebRequest -UseBasicParsing -Uri "$baseUrl/SHA256SUMS.txt" -OutFile $sums -TimeoutSec 60
+    $pattern = '^([0-9a-fA-F]{64})  ' + [regex]::Escape($zipName) + '$'
+    $lines = @([IO.File]::ReadAllLines($sums) | Where-Object { $_ -cmatch $pattern })
+    if ($lines.Count -ne 1 -or $lines[0].Substring(0,64) -ne $archiveHash) { throw 'Invalid release SHA256SUMS.' }
+    Invoke-WebRequest -UseBasicParsing -Uri "$baseUrl/$zipName" -OutFile $zip -TimeoutSec 120
+    if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $archiveHash) { throw 'ZIP SHA256 mismatch.' }
+
+    $payload = Join-Path $temp 'payload'
+    Expand-Archive -LiteralPath $zip -DestinationPath $payload
+    if ([IO.File]::ReadAllText("$payload/VERSION").Trim() -cne $Version) { throw 'ZIP version mismatch.' }
+    & (Join-Path $payload 'tools/Install-SumiGuard.ps1')
+}
+finally { [IO.Directory]::Delete($temp, $true) }

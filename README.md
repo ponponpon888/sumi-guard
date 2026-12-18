@@ -11,7 +11,7 @@ Claude Code や Codex の危険な操作を実行前に止め、理由を日本�
 共同開発中に「修正を共有して」と頼んだら、AI が共有ブランチの履歴を上書きしようとしました。STOP フックが有効な場合の表示例です。文面は抜粋で、承認 ID は架空です。
 
 ```text
-SUMI Guard（SG-STOP-GIT-FORCE-PUSH）
+SUMI Guard v0.4.0-preview（SG-STOP-GIT-FORCE-PUSH）
 Git の強制 push を止めました。共有ブランチの履歴を上書きするおそれがあります。
 意図しない操作は承認しないでください。必要な場合だけ、本人が PowerShell で実行します。
 sumi approve 0123456789ab
@@ -22,15 +22,19 @@ sumi approve 0123456789ab
 
 ## PowerShell から1行で導入
 
-Windows PowerShell 5.1 または Windows 上の PowerShell 7 を対象に開発中です。**次の1行は公開後の手順です。今は実行しないでください。** 現在の案は master から取得して即時実行するため、署名の確認は行いません。公開時は Releases の署名確認手順を優先してください。
+Windows PowerShell 5.1 または Windows 上の PowerShell 7 が対象です。**署名付きリリースの公開まで実行しないでください。** 公開後は配布元と署名者を確認してください。下の1行は固定版の導入スクリプトの署名を Windows で検証し、ZIP の SHA-256 が一致した場合だけ導入します。
 
 ```powershell
-irm https://gitlab.com/shingokumon-group/sumi-guard/-/raw/master/install.ps1 | iex
+& { $p=Join-Path $env:TEMP "$(New-Guid).ps1"; try { iwr -UseBasicParsing https://gitlab.com/shingokumon-group/sumi-guard/-/releases/v0.4.0-preview/downloads/install.ps1 -OutFile $p -ErrorAction Stop; if ((Get-AuthenticodeSignature $p).Status -ne 'Valid') { throw 'Invalid signature' }; & $p } finally { [IO.File]::Delete($p) } }
 ```
 
 1. 使う AI を一度起動して閉じます。導入時は標準の設定フォルダがある AI にフックを追記し、既存設定を日時付きでバックアップします。
 2. AI を再起動します。Codex では `/hooks` で内容を確認し、信頼するフックを選びます。
 3. `sumi status` で登録を、`sumi test` で合成データの停止判定を確認します。実際の AI で止まるかどうかは別途確認が必要です。
+
+## 手動で更新する
+
+`sumi status` で使用中の版を確認します。`sumi update` は GitLab Releases に問い合わせ、更新候補を案内するだけです。[版の指定と旧版への戻し方](docs/60-install.md#手動更新と切り戻し)を確認してから、自分で更新します。
 
 ## 外す・困ったとき
 

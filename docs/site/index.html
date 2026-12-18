@@ -65,7 +65,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 44px;font-size:14px}
 <div class="bar"><span>30秒で分かる停止例</span><span class="dots" aria-hidden="true">●●●</span></div>
 <div class="inside">
 <p>あなた「修正を共有して」</p>
-<div class="alert"><strong>SUMI Guard（SG-STOP-GIT-FORCE-PUSH）</strong><br>Git の強制 push を止めました。共有ブランチの履歴を上書きするおそれがあります。<br>意図しない操作は承認しないでください。必要な場合だけ、本人が PowerShell で実行します。<br>sumi approve 0123456789ab</div>
+<div class="alert"><strong>SUMI Guard v0.4.0-preview（SG-STOP-GIT-FORCE-PUSH）</strong><br>Git の強制 push を止めました。共有ブランチの履歴を上書きするおそれがあります。<br>意図しない操作は承認しないでください。必要な場合だけ、本人が PowerShell で実行します。<br>sumi approve 0123456789ab</div>
 <p class="answer">あなた「強制 push はせず、差分を見せて」</p>
 </div>
 </div>
@@ -76,8 +76,8 @@ footer{border-top:1px solid var(--line);padding:24px 0 44px;font-size:14px}
 <p class="label">01　/　SETUP</p>
 <h2>PowerShell から1行で導入</h2>
 <p>Windows PowerShell 5.1 と Windows 上の PowerShell 7 が対象です。署名付きの配布物と手動更新の案内は <a href="https://gitlab.com/shingokumon-group/sumi-guard/-/releases">GitLab Releases</a> に掲載します。</p>
-<p><strong>公開前です。次の1行はまだ実行しないでください。</strong> 現在の案は master から取得して即時実行します。署名の確認は行いません。公開時は Releases の署名確認手順を優先してください。</p>
-<pre><code>irm https://gitlab.com/shingokumon-group/sumi-guard/-/raw/master/install.ps1 | iex</code></pre>
+<p><strong>署名付き配布の公開まで実行しないでください。</strong> 公開後は署名者を確認してください。固定版の導入スクリプトの署名と ZIP の SHA-256 を検証します。<code>sumi update</code> は新しい版を案内するだけです。<a href="../60-install.md">版の指定・更新・復元</a></p>
+<pre><code>&amp; { $p=Join-Path $env:TEMP "$(New-Guid).ps1"; try { iwr -UseBasicParsing https://gitlab.com/shingokumon-group/sumi-guard/-/releases/v0.4.0-preview/downloads/install.ps1 -OutFile $p -ErrorAction Stop; if ((Get-AuthenticodeSignature $p).Status -ne 'Valid') { throw 'Invalid signature' }; &amp; $p } finally { [IO.File]::Delete($p) } }</code></pre>
 <div class="two">
 <div><h3>導入したら</h3><p>標準フォルダのある AI の既存設定をバックアップし、フックを追記します。AI を再起動し、Codex では <code>/hooks</code> で信頼状態を確認します。<code>sumi status</code> は登録、<code>sumi test</code> は合成判定の確認です。</p></div>
 <div><h3>止まったら</h3><p>内容を確認し、本当に必要な場合だけ自分で <code>sumi approve &lt;承認ID&gt;</code> を実行します。既定で10分以内に同じ操作を1回だけ再試行できます。鍵の書き込みなど承認できない操作もあります。</p></div>

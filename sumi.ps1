@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [Parameter(Position=0)][ValidateSet('status','doctor','approve','test','uninstall')][string]$Command = 'status',
+    [Parameter(Position=0)][ValidateSet('status','doctor','approve','test','update','uninstall')][string]$Command = 'status',
     [Parameter(Position=1)][string]$Id,
     [switch]$DeleteEvents
 )
@@ -12,8 +12,9 @@ if ($Command -eq 'doctor') {
 }
 if (-not [IO.File]::Exists($manifest)) { throw 'SUMI Guard is not installed.' }
 switch ($Command) {
+    'update' { & "$app/tools/Get-SumiGuardUpdate.ps1" }
     'status' {
-        "SUMI Guard: $app"
+        "SUMI Guard $([IO.File]::ReadAllText("$app/VERSION").Trim()): $app"
         $state = Read-SumiJson $manifest
         foreach ($agent in $targets.Keys) {
             $path = $targets[$agent]

@@ -20,9 +20,9 @@ Write-SumiJson $manifest $state
 foreach ($name in 'Action','Approval','EventExport','SecretScanner','StopPolicy') {
     Copy-Item -LiteralPath "$source/src/SumiGuard.$name" -Destination "$app/src" -Recurse -Force
 }
-foreach ($file in 'sumi.ps1','uninstall.ps1','bin/sumi.cmd','hooks/Invoke-SumiGuardStopHook.ps1',
+foreach ($file in 'VERSION','LICENSE','sumi.ps1','uninstall.ps1','bin/sumi.cmd','hooks/Invoke-SumiGuardStopHook.ps1',
     'config/stop-messages.ja.json','config/stop-rules.default.json','config/install.ja.json',
-    'tools/Invoke-SumiGuardStopHookSetup.ps1','tools/Invoke-SumiGuardDoctor.ps1',
+    'tools/Invoke-SumiGuardStopHookSetup.ps1','tools/Invoke-SumiGuardDoctor.ps1','tools/Get-SumiGuardUpdate.ps1',
     'tools/SumiGuardApprove.ps1','tools/SumiGuard.Installation.ps1','tools/Test-SumiGuardAction.ps1') {
     Copy-Item -LiteralPath (Join-Path $source $file) -Destination (Join-Path $app $file) -Force
 }
@@ -58,7 +58,7 @@ if ($windowsHost) {
 $msg = Read-SumiJson "$app/config/install.ja.json"
 $names = $settings.Keys -join ', '
 if (-not $names) { $names = $msg.none }
-$msg.location -f $app
+$msg.location -f $app, ([IO.File]::ReadAllText("$app/VERSION").Trim())
 $msg.agents -f $names
 $msg.test
 $msg.stopped

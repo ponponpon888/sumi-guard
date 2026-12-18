@@ -95,6 +95,12 @@ function Get-StopMessage {
 
 function ConvertTo-DenyJson {
     param([string]$Reason)
+    # Missing version metadata must never suppress a deny.
+    try {
+        $version = [IO.File]::ReadAllText((Join-Path $script:Root 'VERSION')).Trim()
+        $Reason = $Reason -replace '^SUMI Guard', ('SUMI Guard ' + $version)
+    }
+    catch { Write-StopHookNote 'version metadata unavailable' }
     $response = [ordered]@{
         hookSpecificOutput = [ordered]@{
             hookEventName = 'PreToolUse'

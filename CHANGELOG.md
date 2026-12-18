@@ -3,19 +3,16 @@
 All notable changes to SUMI Guard. Dates are JST. Each release links the
 measurement records that back its claims; a claim without a record is not made.
 
-## Unreleased
+## [0.4.0-preview] - Unreleased
 
-- Outline of the STOP flow (skeleton, unmeasured): one PreToolUse hook for
-  Claude Code and Codex, a common action shape (Issue #3), stop rules that
-  return only none or deny, one-time hash-bound approvals (S3), and
-  append-only decision/human events for SUMI Orchestrator (S5). Synthetic
-  tests pass on Linux PowerShell 7.4.6 only; Windows PowerShell 5.1, real
-  Claude Code and real Codex are not measured. Docker check entry points
-  added. See [docs/51](docs/51-stop-pipeline.md).
-- S1 read-only defense inventory for Claude Code and Codex, with separate
-  source evidence and unverified runtime enforcement. No hooks are executed,
-  no settings or records are written. Existing SelfTest is unchanged. See
-  [specification](docs/49-defense-inventory.md).
+- **Inventory (S1)** — read-only inspection of Claude Code and Codex settings, separate from runtime enforcement. [Windows fixtures](measurements/2026-12-05-s1-defense-inventory.md).
+- **STOP (S2–S5)** — shared action format, rule-based pre-tool denial, expiring one-use approvals tied to content, secret checks on writes, and local decision/human events. [Design](docs/51-stop-pipeline.md) · [Codex container observations](measurements/2026-12-18-s2-codex-stop-docker.md).
+- **Rules** — zero misses and false positives on 455 tuning fixtures. [Limitations](measurements/2026-12-18-stop-rule-precision.md) include complex shell and SQL inputs. This result does not establish real-world accuracy.
+- **Product and support** — [scope](docs/70-scope.md), Japanese onboarding, per-rule stop messages, configuration backups, removal, doctor, [troubleshooting](docs/61-troubleshooting.md), [privacy](docs/80-privacy.md) and issue templates.
+- **Distribution** — versioned ZIP, SHA-256 manifest, Authenticode signing workflow and explicit update checks. [Release guide](docs/90-release.md). Signing and publication pending.
+- **Upgrade note** — the new installer registers STOP hooks for detected standard profiles. Existing Lite and MONITOR setups are not automatically migrated. Review hooks and permissions before use. The inventory CLI is available in the source tree.
+
+Windows installation and the new Claude Code STOP route still require final verification.
 
 ## [0.3.0-preview] - 2026-12-05
 

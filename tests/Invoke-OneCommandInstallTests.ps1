@@ -26,11 +26,11 @@ $codex = "$HOME/.codex/hooks.json"
 $null = [IO.Directory]::CreateDirectory("$HOME/.claude")
 $original = '{"other":42,"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"existing"}]}]}}'
 [IO.File]::WriteAllText($claude, $original)
-& "$root/install.ps1"
+& "$root/tools/Install-SumiGuard.ps1"
 if (Test-Path -LiteralPath $codex) { throw 'Unexpected Codex setup.' }
 $null = [IO.Directory]::CreateDirectory("$HOME/.codex")
-& "$root/install.ps1"
-& "$root/install.ps1"
+& "$root/tools/Install-SumiGuard.ps1"
+& "$root/tools/Install-SumiGuard.ps1"
 $obj = Get-Content -Raw -LiteralPath $claude | ConvertFrom-Json
 if ($obj.hooks.PreToolUse.Count -ne 2 -or $obj.hooks.PreToolUse[0].hooks[0].command -ne 'existing') { throw 'Merge failed.' }
 if (@(Get-ChildItem "$HOME/.sumi/guard/backups").Count -ne 1) { throw 'Backup count.' }
@@ -76,7 +76,7 @@ if ($obj.later -ne 42 -or $obj.hooks.PreToolUse.Count -ne 0) { throw 'Later edit
 if (-not [IO.File]::Exists($eventFile)) { throw 'Event lost.' }
 'PASS restore and preserve later edits'
 
-& "$root/install.ps1"
+& "$root/tools/Install-SumiGuard.ps1"
 & $cli uninstall -DeleteEvents
 if ([IO.Directory]::Exists("$HOME/.sumi/events")) { throw 'Events retained.' }
 'PASS explicit event removal'
