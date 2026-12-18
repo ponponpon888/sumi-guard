@@ -52,6 +52,8 @@ sumi uninstall
 
 ## 困ったとき
 
+まず `sumi doctor` で実行環境、フック、ルール、events の書き込みを確認します。[診断と復旧の手順](61-troubleshooting.md) · [保存内容と削除](80-privacy.md)
+
 - `sumi` が見つからない場合は PowerShell を開き直すか、Windows にサインインし直します。直接 `& "$HOME\.sumi\guard\app\bin\sumi.cmd" status` でも確認できます。最後の status を uninstall にすると外せます。
 - AI が表示されない場合は標準フォルダの有無を確認して再導入します。設定が JSON として読めない場合は、元の設定を確認してから再実行します。
 - 止まりすぎる場合は `~/.sumi/guard/STOP_OFF` という空ファイルを作ると判定を一時停止できます。原因を調べてからそのファイルを削除します。

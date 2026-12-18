@@ -177,7 +177,8 @@ try {
 }
 catch {
     Write-StopHookNote 'approval stage failed; denied (fail closed)'
-    $reason = 'SUMI Guard: denied (' + $decision.rule_id + ', APPROVAL_STAGE_FAILED)'
+    try { $reason = Get-StopMessage 'deny_approval_failed' @($decision.rule_id) }
+    catch { $reason = 'SUMI Guard: denied (' + $decision.rule_id + ', APPROVAL_STAGE_FAILED)' }
 }
 
 try {

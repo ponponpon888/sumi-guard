@@ -1,11 +1,15 @@
 [CmdletBinding()]
 param(
-    [Parameter(Position=0)][ValidateSet('status','approve','test','uninstall')][string]$Command = 'status',
+    [Parameter(Position=0)][ValidateSet('status','doctor','approve','test','uninstall')][string]$Command = 'status',
     [Parameter(Position=1)][string]$Id,
     [switch]$DeleteEvents
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'tools/SumiGuard.Installation.ps1')
+if ($Command -eq 'doctor') {
+    & "$PSScriptRoot/tools/Invoke-SumiGuardDoctor.ps1"
+    return
+}
 if (-not [IO.File]::Exists($manifest)) { throw 'SUMI Guard is not installed.' }
 switch ($Command) {
     'status' {

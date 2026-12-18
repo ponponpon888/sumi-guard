@@ -10,7 +10,13 @@ Claude Code や Codex の危険な操作を実行前に止め、理由を日本�
 
 共同開発中に「修正を共有して」と頼んだら、AI が共有ブランチの履歴を上書きしようとしました。STOP フックが有効な場合の表示例です。文面は抜粋で、承認 ID は架空です。
 
-> SUMI Guard が止めました（SG-STOP-GIT-FORCE-PUSH）：git の強制 push で、リモートの履歴を書き換えます。 人が承認すれば、まったく同じ操作を1回だけ通せます。承認ID：0123456789ab
+```text
+SUMI Guard（SG-STOP-GIT-FORCE-PUSH）
+Git の強制 push を止めました。共有ブランチの履歴を上書きするおそれがあります。
+意図しない操作は承認しないでください。必要な場合だけ、本人が PowerShell で実行します。
+sumi approve 0123456789ab
+承認後10分以内に同じ操作を1回だけ再試行できます。AI は自分で承認したり、別の方法でやり直したりしないでください。
+```
 
 普通に変更を共有したかっただけなら、**承認せずに**「強制 push はせず、差分を見せて」と伝えます。履歴の変更が本当に必要な場合だけ、対象と内容を確認して自分の PowerShell で `sumi approve <承認ID>` を実行します。同じ操作を既定で10分以内に1回だけ再試行できます。鍵の書き込みなど、承認できない操作もあります。
 
@@ -38,7 +44,9 @@ STOP の判定は PC 内で行います。**SUMI Guard は操作内容や診断�
 
 ## 相談先とライセンス
 
-- 使い方や不具合は [GitLab Issues](https://gitlab.com/shingokumon-group/sumi-guard/-/issues) へ。実際のログや鍵は添付しないでください。
+- `sumi doctor` の見方と復旧手順は [困ったとき](docs/61-troubleshooting.md) をご覧ください。
+- 記録の例、外部に送らない情報、消し方は [プライバシー](docs/80-privacy.md) にまとめています。
+- 使い方や不具合は [GitLab Issues](https://gitlab.com/shingokumon-group/sumi-guard/-/issues) へ。「不具合」「誤検知・見逃し」「要望」から選び、実際のログや鍵は添付しないでください。
 - 脆弱性は公開 Issue に書かず、[非公開窓口の案内](SECURITY.md)をご覧ください。連絡先は準備中です。
 - [MIT ライセンス](LICENSE)。初回の本体は無料です。AI サービスの利用料は別です。
 

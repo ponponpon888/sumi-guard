@@ -65,7 +65,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 44px;font-size:14px}
 <div class="bar"><span>30秒で分かる停止例</span><span class="dots" aria-hidden="true">●●●</span></div>
 <div class="inside">
 <p>あなた「修正を共有して」</p>
-<div class="alert"><strong>SUMI Guard が止めました</strong><br>（SG-STOP-GIT-FORCE-PUSH）<br>git の強制 push で、リモートの履歴を書き換えます。 人が承認すれば、まったく同じ操作を1回だけ通せます。承認ID：0123456789ab</div>
+<div class="alert"><strong>SUMI Guard（SG-STOP-GIT-FORCE-PUSH）</strong><br>Git の強制 push を止めました。共有ブランチの履歴を上書きするおそれがあります。<br>意図しない操作は承認しないでください。必要な場合だけ、本人が PowerShell で実行します。<br>sumi approve 0123456789ab</div>
 <p class="answer">あなた「強制 push はせず、差分を見せて」</p>
 </div>
 </div>
@@ -88,7 +88,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 44px;font-size:14px}
 <div><p class="label">03　/　UNINSTALL</p><h2>元に戻すには</h2><p>AI を閉じて <code>sumi uninstall</code> を実行します。設定を復元し、後から編集した場合は SUMI の登録だけを外します。イベント、承認状態、個別ルール、バックアップは残ります。元の設定を含むバックアップは共有しないでください。</p><a href="../60-install.md">削除と復旧の手順</a></div>
 </section>
 <section id="help" class="two">
-<div><p class="label">04　/　SUPPORT</p><h2>困ったときは</h2><p>一般相談は <a href="https://gitlab.com/shingokumon-group/sumi-guard/-/issues">GitLab Issues</a> へ。鍵やログは添付しないでください。脆弱性の詳細は公開せず、<a href="../../SECURITY.md">非公開窓口の案内</a>をご覧ください。連絡先は準備中です。</p></div>
+<div><p class="label">04　/　SUPPORT</p><h2>困ったときは</h2><p><a href="../61-troubleshooting.md">sumi doctor と復旧手順</a> · <a href="../80-privacy.md">保存と削除</a><br>一般相談は <a href="https://gitlab.com/shingokumon-group/sumi-guard/-/issues">GitLab Issues</a> へ。鍵やログは添付しないでください。脆弱性の詳細は公開せず、<a href="../../SECURITY.md">非公開窓口の案内</a>をご覧ください。連絡先は準備中です。</p></div>
 <div lang="en"><p class="label">ENGLISH</p><h2>Pause before a risky action.</h2><p>SUMI Guard checks Claude Code and Codex actions locally on Windows. It sends no automatic diagnostics. The first public preview will be free after a CAFE LAB pilot. Wait for the signed release before installing.</p></div>
 </section>
 </main>

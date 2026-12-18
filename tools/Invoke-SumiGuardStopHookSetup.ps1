@@ -12,7 +12,8 @@
 param(
     [Parameter(Mandatory = $true)][ValidateSet('claude-code', 'codex')][string]$Agent,
     [ValidateSet('windows', 'pwsh')][string]$Shell = 'windows',
-    [string]$RepositoryRoot
+    [string]$RepositoryRoot,
+    [switch]$PassThru
 )
 
 Set-StrictMode -Version 2.0
@@ -48,6 +49,7 @@ $block = [ordered]@{
 if ($Agent -ceq 'codex') { $target = '~/.codex/hooks.json (Codex also needs features.hooks = true in config.toml)' }
 else { $target = '~/.claude/settings.json (merge into the existing "hooks" key)' }
 
+if ($PassThru) { return $block.hooks.PreToolUse[0] }
 '# Paste into: ' + $target
 '# Review first. This script did not change any file.'
 ConvertTo-Json -InputObject $block -Depth 8

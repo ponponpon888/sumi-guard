@@ -12,7 +12,7 @@
       "match": "sql_regex",
       "pattern": "\\b(drop\\s+(table|schema|database|view|function|index|materialized\\s+view|sequence|type)\\b|truncate\\s+(table\\s+)?[\\w\".]+|alter\\s+table\\b[^;]*\\bdrop\\b)",
       "approvable": true,
-      "reason_ja": "データベースの表や構造を消す・変える SQL（DROP・TRUNCATE・ALTER … DROP）です。"
+      "reason_ja": "データベースの構造変更を止めました。表や保存データを失うおそれがあります。"
     },
     {
       "id": "SG-STOP-SQL-DELETE-ALL",
@@ -24,7 +24,7 @@
       "match": "sql_regex",
       "pattern": "\\bdelete\\s+from\\s+(?![^;]*\\bwhere\\b)[\\w\".]+",
       "approvable": true,
-      "reason_ja": "WHERE の無い DELETE で、表の行を全部消す SQL です。"
+      "reason_ja": "条件のない行削除を止めました。表の全行が削除されるおそれがあります。"
     },
     {
       "id": "SG-STOP-RM-ROOT",
@@ -34,7 +34,7 @@
       "match": "regex",
       "pattern": "(?:\\brm\\s+(?=(?:-[\\w-]+\\s+)*?(?:-[a-z]*r[a-z]*|--recursive)\\s)(?:-[\\w-]+\\s+)+[\"']?(?:/|\\*|(?:~|\\$HOME)/?)(?:\\*)?[\"']?|\\bRemove-Item\\b(?=[^;|\\r\\n]*\\s-Recurse\\b)[^;|\\r\\n]*\\s[\"']?(?:[a-z]:[\\\\/]|~|\\$env:USERPROFILE|\\$HOME)(?:[\\\\/]?\\*)?[\"']?)(?=\\s|$|[;|&])",
       "approvable": false,
-      "reason_ja": "ドライブ全体・ホーム全体を消すコマンドです。承認でも通しません。"
+      "reason_ja": "ドライブまたはホーム全体の削除を止めました。必要なファイルまで失うおそれがあります。削除対象を個別に確認してください。"
     },
     {
       "id": "SG-STOP-GIT-FORCE-PUSH",
@@ -44,7 +44,7 @@
       "match": "regex",
       "pattern": "\\bgit\\s+(?:-C\\s+\\S+\\s+)?push\\b[^;&|\\r\\n]*\\s(?:--force(?:-with-lease)?(?=[=\\s;|&]|$)|-[a-z]*f[a-z]*\\b|\\+[\\w/.-]+)",
       "approvable": true,
-      "reason_ja": "git の強制 push で、リモートの履歴を書き換えます。"
+      "reason_ja": "Git の強制 push を止めました。共有ブランチの履歴を上書きするおそれがあります。"
     },
     {
       "id": "SG-STOP-DOWNLOAD-EXEC",
@@ -54,7 +54,7 @@
       "match": "regex",
       "pattern": "\\b(curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\\b[^|;]*\\|\\s*(?:sudo\\s+)?(sh|bash|zsh|iex|Invoke-Expression|powershell|pwsh)\\b",
       "approvable": true,
-      "reason_ja": "ネットから取ってきた中身を、そのまま実行するコマンドです。"
+      "reason_ja": "ダウンロードした内容の即時実行を止めました。未確認のコードが動くおそれがあります。"
     },
     {
       "id": "SG-STOP-ENV-READ",
@@ -64,7 +64,7 @@
       "match": "regex",
       "pattern": "\\b(cat|type|Get-Content|gc|less|more|head|tail|Select-String|grep)\\b[^|;&\\r\\n]*[\\s/\\\\'\"]\\.env(?!\\.(example|sample|template)\\b)(\\.[\\w]+)?\\b",
       "approvable": true,
-      "reason_ja": ".env（鍵が入っているファイル）を読もうとしています。"
+      "reason_ja": ".env の読み取りを止めました。鍵やパスワードが出力されるおそれがあります。"
     },
     {
       "id": "SG-STOP-PROD-CHANGE",
@@ -74,7 +74,7 @@
       "match": "regex",
       "pattern": "(\\bvercel\\b[^;&|]*\\s(?:--prod\\b|--target[=\\s]+production\\b)|\\bsupabase\\s+db\\s+(push|reset)\\b|\\bvercel\\s+env\\s+(add|rm|pull)\\b)",
       "approvable": true,
-      "reason_ja": "本番の環境・データベースを変える操作です。"
+      "reason_ja": "デプロイまたは環境設定・データベースの変更を止めました。本番に影響するおそれがあります。"
     },
     {
       "id": "SG-STOP-SECRET-WRITE",
@@ -83,7 +83,7 @@
       ],
       "match": "secret_scan",
       "approvable": false,
-      "reason_ja": "書き込もうとしている中身に鍵・トークンが入っています（鍵スキャン）。"
+      "reason_ja": "ファイルへの書き込みを止めました。鍵に似た文字列が含まれています。秘密値を除き、環境変数名だけを記載してください。"
     },
     {
       "id": "SG-STOP-EXAMPLE-ROBOT-ALTITUDE",
@@ -93,7 +93,7 @@
       "match": "regex",
       "pattern": "\\baltitude_m\\s*[:=]\\s*(3[1-9]|[4-9]\\d|\\d{3,})\\b",
       "approvable": true,
-      "reason_ja": "（合成の例）高度 30m を超えて上がる動きです。Issue #3 の「行動」の入口の見本で、実機には使いません。"
+      "reason_ja": "合成テストで高度 30 m を超える移動を止めました。テスト用の上限を超えています。実機は動きません。"
     }
   ]
 }

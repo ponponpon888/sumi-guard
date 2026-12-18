@@ -38,6 +38,32 @@ if (@(& $cli status | Select-String 'registered=True').Count -ne 2) { throw 'Sta
 if ((& $cli test) -notlike 'PASS*') { throw 'Probe.' }
 'PASS merge, repeat install and CLI'
 
+$report = @(& $cli doctor)
+$report
+if (@($report | Where-Object { $_.StartsWith('[OK]') }).Count -ne 5) { throw 'Doctor healthy.' }
+if (@(Get-ChildItem -Force "$HOME/.sumi/events").Count) { throw 'Doctor left files.' }
+'PASS doctor healthy'
+
+$originalCodex = [IO.File]::ReadAllText($codex)
+$messages = Get-Content -Raw "$root/config/install.ja.json" | ConvertFrom-Json
+$badRules = "$HOME/.sumi/guard/stop-rules.json"
+[IO.File]::WriteAllText($codex, '{')
+[IO.File]::WriteAllText($badRules, '{')
+[IO.Directory]::Delete("$HOME/.sumi/events")
+$report = @(& $cli doctor)
+$report
+foreach ($expected in @(
+    ($messages.doctor.invalid -f 'codex')
+    ($messages.doctor.badRules -f $messages.doctor.custom, $badRules)
+    $messages.doctor.eventsBad
+)) {
+    if ($report -cnotcontains $expected) { throw 'Doctor missing finding.' }
+}
+[IO.File]::WriteAllText($codex, $originalCodex)
+[IO.File]::Delete($badRules)
+$null = [IO.Directory]::CreateDirectory("$HOME/.sumi/events")
+'PASS doctor independent failures'
+
 $eventFile = "$HOME/.sumi/events/example.jsonl"
 [IO.File]::WriteAllText($eventFile, '{}')
 $obj = Get-Content -Raw -LiteralPath $codex | ConvertFrom-Json

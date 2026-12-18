@@ -22,6 +22,7 @@ foreach ($name in 'Action','Approval','EventExport','SecretScanner','StopPolicy'
 }
 foreach ($file in 'sumi.ps1','uninstall.ps1','bin/sumi.cmd','hooks/Invoke-SumiGuardStopHook.ps1',
     'config/stop-messages.ja.json','config/stop-rules.default.json','config/install.ja.json',
+    'tools/Invoke-SumiGuardStopHookSetup.ps1','tools/Invoke-SumiGuardDoctor.ps1',
     'tools/SumiGuardApprove.ps1','tools/SumiGuard.Installation.ps1','tools/Test-SumiGuardAction.ps1') {
     Copy-Item -LiteralPath (Join-Path $source $file) -Destination (Join-Path $app $file) -Force
 }
@@ -31,8 +32,7 @@ if ($windowsHost) { $shell = 'windows' }
 foreach ($agent in $settings.Keys) {
     $path = $targets[$agent]
     $obj = $settings[$agent]
-    $template = & "$PSScriptRoot/Invoke-SumiGuardStopHookSetup.ps1" -Agent $agent -Shell $shell -RepositoryRoot $app
-    $group = (ConvertFrom-Json (($template | Select-Object -Skip 2) -join [Environment]::NewLine)).hooks.PreToolUse[0]
+    $group = & "$PSScriptRoot/Invoke-SumiGuardStopHookSetup.ps1" -Agent $agent -Shell $shell -RepositoryRoot $app -PassThru
     $command = $group.hooks[0].command
     if (Test-SumiCommand $obj $command) { continue }
     $backup = ''
@@ -61,3 +61,5 @@ if (-not $names) { $names = $msg.none }
 $msg.location -f $app
 $msg.agents -f $names
 $msg.test
+$msg.stopped
+$msg.remove
