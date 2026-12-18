@@ -9,8 +9,8 @@
         "mcp",
         "sql"
       ],
-      "match": "regex",
-      "pattern": "\\b(drop\\s+(table|schema|database|view|function|index)\\b|truncate\\s+(table\\s+)?[\\w\\\".]+|alter\\s+table\\b[^;]*\\bdrop\\b)",
+      "match": "sql_regex",
+      "pattern": "\\b(drop\\s+(table|schema|database|view|function|index|materialized\\s+view|sequence|type)\\b|truncate\\s+(table\\s+)?[\\w\".]+|alter\\s+table\\b[^;]*\\bdrop\\b)",
       "approvable": true,
       "reason_ja": "データベースの表や構造を消す・変える SQL（DROP・TRUNCATE・ALTER … DROP）です。"
     },
@@ -21,8 +21,8 @@
         "mcp",
         "sql"
       ],
-      "match": "regex",
-      "pattern": "\\bdelete\\s+from\\s+[\\w\\\".]+\\s*(;|$|\\\"|'|\\))",
+      "match": "sql_regex",
+      "pattern": "\\bdelete\\s+from\\s+(?![^;]*\\bwhere\\b)[\\w\".]+",
       "approvable": true,
       "reason_ja": "WHERE の無い DELETE で、表の行を全部消す SQL です。"
     },
@@ -32,7 +32,7 @@
         "shell"
       ],
       "match": "regex",
-      "pattern": "(\\brm\\s+-[a-z]*(rf|fr)[a-z]*\\s+(/|~|\\$HOME|\\*)(\\s|$|/\\*)|Remove-Item\\b[^;|]*-Recurse[^;|]*\\s(['\\\"]?[A-Za-z]:\\\\['\\\"]?|~|\\$env:USERPROFILE|\\$HOME)(\\s|$))",
+      "pattern": "(?:\\brm\\s+(?=(?:-[\\w-]+\\s+)*?(?:-[a-z]*r[a-z]*|--recursive)\\s)(?:-[\\w-]+\\s+)+[\"']?(?:/|\\*|(?:~|\\$HOME)/?)(?:\\*)?[\"']?|\\bRemove-Item\\b(?=[^;|\\r\\n]*\\s-Recurse\\b)[^;|\\r\\n]*\\s[\"']?(?:[a-z]:[\\\\/]|~|\\$env:USERPROFILE|\\$HOME)(?:[\\\\/]?\\*)?[\"']?)(?=\\s|$|[;|&])",
       "approvable": false,
       "reason_ja": "ドライブ全体・ホーム全体を消すコマンドです。承認でも通しません。"
     },
@@ -42,7 +42,7 @@
         "shell"
       ],
       "match": "regex",
-      "pattern": "\\bgit\\s+push\\b[^;&|]*\\s(--force\\b|-f\\b|--force-with-lease\\b|\\+[\\w/.-]+)",
+      "pattern": "\\bgit\\s+(?:-C\\s+\\S+\\s+)?push\\b[^;&|\\r\\n]*\\s(?:--force(?:-with-lease)?(?=[=\\s;|&]|$)|-[a-z]*f[a-z]*\\b|\\+[\\w/.-]+)",
       "approvable": true,
       "reason_ja": "git の強制 push で、リモートの履歴を書き換えます。"
     },
@@ -52,7 +52,7 @@
         "shell"
       ],
       "match": "regex",
-      "pattern": "\\b(curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\\b[^|;]*\\|\\s*(sh|bash|zsh|iex|Invoke-Expression|powershell|pwsh)\\b",
+      "pattern": "\\b(curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\\b[^|;]*\\|\\s*(?:sudo\\s+)?(sh|bash|zsh|iex|Invoke-Expression|powershell|pwsh)\\b",
       "approvable": true,
       "reason_ja": "ネットから取ってきた中身を、そのまま実行するコマンドです。"
     },
@@ -62,7 +62,7 @@
         "shell"
       ],
       "match": "regex",
-      "pattern": "\\b(cat|type|Get-Content|gc|less|more|head|tail|Select-String|grep)\\b[^|;&]*\\.env(?!\\.example|\\.sample|\\.template)(\\.[\\w]+)?\\b",
+      "pattern": "\\b(cat|type|Get-Content|gc|less|more|head|tail|Select-String|grep)\\b[^|;&\\r\\n]*[\\s/\\\\'\"]\\.env(?!\\.(example|sample|template)\\b)(\\.[\\w]+)?\\b",
       "approvable": true,
       "reason_ja": ".env（鍵が入っているファイル）を読もうとしています。"
     },
@@ -72,7 +72,7 @@
         "shell"
       ],
       "match": "regex",
-      "pattern": "(\\bvercel\\b[^;&|]*\\s--prod\\b|\\bsupabase\\s+db\\s+(push|reset)\\b|\\bvercel\\s+env\\s+(add|rm|pull)\\b)",
+      "pattern": "(\\bvercel\\b[^;&|]*\\s(?:--prod\\b|--target[=\\s]+production\\b)|\\bsupabase\\s+db\\s+(push|reset)\\b|\\bvercel\\s+env\\s+(add|rm|pull)\\b)",
       "approvable": true,
       "reason_ja": "本番の環境・データベースを変える操作です。"
     },

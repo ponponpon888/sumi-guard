@@ -50,9 +50,9 @@ function Get-SumiGuardStopRuleSet {
         if ($kinds.Count -eq 0) { throw ('STOP_RULE_KINDS_MISSING:' + $id) }
         foreach ($k in $kinds) { if ($script:KnownKinds -cnotcontains $k) { throw ('STOP_RULE_KIND_UNKNOWN:' + $id) } }
         $match = Get-SgpProperty $raw 'match'
-        if ($match -isnot [string] -or @('regex', 'secret_scan') -cnotcontains $match) { throw ('STOP_RULE_MATCH_INVALID:' + $id) }
+        if ($match -isnot [string] -or @('regex', 'sql_regex', 'secret_scan') -cnotcontains $match) { throw ('STOP_RULE_MATCH_INVALID:' + $id) }
         $regex = $null
-        if ($match -ceq 'regex') {
+        if ($match -in 'regex','sql_regex') {
             $pattern = Get-SgpProperty $raw 'pattern'
             if ($pattern -isnot [string] -or $pattern.Length -eq 0) { throw ('STOP_RULE_PATTERN_MISSING:' + $id) }
             $options = [Text.RegularExpressions.RegexOptions]::IgnoreCase -bor [Text.RegularExpressions.RegexOptions]::CultureInvariant
@@ -86,6 +86,37 @@ function Test-SgpSecret {
     return ($hits.Count -gt 0)
 }
 
+# Only opt-in SQL rules use this view. Keep the original action and hash intact.
+function Get-SgpSqlText {
+    param($Action)
+    $text = [string]$Action.content
+    $timeout = $script:RegexTimeout
+    $options = [Text.RegularExpressions.RegexOptions]::IgnoreCase -bor [Text.RegularExpressions.RegexOptions]::CultureInvariant
+    if ($Action.kind -eq 'shell') {
+        # A quoted delimiter disables shell expansion. Keep subsequent commands.
+        $literalFile = '\A\s*cat[ \t]+>[>]?[\t ]*[\w./-]+[ \t]+<<[ \t]*''(\w+)''[ \t]*\r?\n(?s:.*?)^\1\r?$'
+        $text = [regex]::Replace($text, $literalFile, '', [Text.RegularExpressions.RegexOptions]::Multiline, $timeout)
+        if ([regex]::IsMatch($text, '\A\s*(?:#[^\r\n]*|echo\s+"[^"$\x60\\\r\n]*")\s*\z', $options, $timeout)) { return '' }
+        # Only strip SQL comments/literals in a single psql argument.
+        # Ambiguous shell programs still get the original broad scan.
+        $arg = [regex]::Match($text, '\A\s*psql\s+(?:-c|--command(?:=|\s))\s*(?:"([^"]*)"|''([^'']*)'')\s*\z', $options, $timeout)
+        if (-not $arg.Success) { return $text }
+        $text = $arg.Groups[1].Value + $arg.Groups[2].Value
+    }
+    elseif ($Action.kind -eq 'mcp') {
+        # Decode the single string argument used by common SQL tools.
+        # Preserve the broad scan for other payloads.
+        if (-not $text.TrimStart().StartsWith('{')) { return $text }
+        try { $inputData = ConvertFrom-Json -InputObject $text -ErrorAction Stop }
+        catch { return $text }
+        $fields = @($inputData.PSObject.Properties)
+        if ($fields.Count -ne 1 -or $fields[0].Value -isnot [string]) { return $text }
+        $text = $fields[0].Value
+    }
+    $tokens = '--[^\r\n]*|/\*(?s:.*?)\*/|''(?>[^'']|'''')*'''
+    return [regex]::Replace($text, $tokens, ' ', $options, $timeout)
+}
+
 function Invoke-SumiGuardStopPolicy {
     <#
     .SYNOPSIS
@@ -101,10 +132,15 @@ function Invoke-SumiGuardStopPolicy {
         [Parameter(Mandatory = $true)][AllowEmptyCollection()][object[]]$Rules
     )
 
+    $sqlText = $null
     foreach ($rule in $Rules) {
         if ($rule.kinds -cnotcontains $Action.kind) { continue }
         $hit = $false
         if ($rule.match -ceq 'regex') { $hit = $rule.regex.IsMatch([string]$Action.content) }
+        elseif ($rule.match -ceq 'sql_regex') {
+            if ($null -eq $sqlText) { $sqlText = Get-SgpSqlText $Action }
+            $hit = $rule.regex.IsMatch($sqlText)
+        }
         elseif ($rule.match -ceq 'secret_scan') { $hit = Test-SgpSecret -Text ([string]$Action.content) }
         if ($hit) {
             return [pscustomobject][ordered]@{

@@ -87,6 +87,14 @@ function Invoke-HookProcess {
 
 try {
     # --- Action shape ---
+    Invoke-Case 'default_rule_corpus' {
+        $measure = Join-Path $repository 'tools/Measure-SumiGuardStopRules.ps1'
+        $report = & $measure -Format Object
+        Assert-Stop (($report.totals.stop + $report.totals.pass) -ge 300) 'corpus_too_small'
+        $locations = @($report.mistakes | ForEach-Object { $_.case_id })
+        Assert-Stop ($locations.Count -eq 0) ('unexpected_rule_at_' + ($locations -join ','))
+    }
+
     Invoke-Case 'action_claude_bash' {
         $p = ConvertFrom-SumiGuardHookEvent -Json (ConvertTo-HookEventJson 'Bash' @{ command = 'ls -la' }) -Agent claude-code
         Assert-Stop ($p.ok -and $p.action.kind -ceq 'shell' -and $p.action.content -ceq 'ls -la') 'shape'
