@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "deny_approvable": "SUMI Guard が止めました（{0}）：{1} 人が承認すれば、まったく同じ操作を1回だけ通せます。承認ID：{2}（人が PowerShell で： SumiGuardApprove.ps1 Approve {2} ）。AI は別の方法で同じことを試さないでください。",
+  "deny_final": "SUMI Guard が止めました（{0}）：{1} この操作は承認では通しません。AI は別の方法で同じことを試さないでください。",
+  "deny_internal": "SUMI Guard が止めました：ルールの確認中に問題が起きたため、安全側に倒して通しません（{0}）。",
+  "deny_event_write_failed": "SUMI Guard が止めました：承認済みですが、記録（出来事の書き出し）ができなかったため通しません。承認をやり直してください。"
+}

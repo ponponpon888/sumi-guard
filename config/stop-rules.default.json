@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "_comment": "SUMI Guard stop rules (skeleton 2026-12-18). First match wins. verdict is none or deny only; Guard never returns allow. Copy to ~/.sumi/guard/stop-rules.json to customize. Unmeasured: false positives/negatives on real work.",
+  "rules": [
+    {
+      "id": "SG-STOP-SQL-DDL",
+      "kinds": [
+        "shell",
+        "mcp",
+        "sql"
+      ],
+      "match": "regex",
+      "pattern": "\\b(drop\\s+(table|schema|database|view|function|index)\\b|truncate\\s+(table\\s+)?[\\w\\\".]+|alter\\s+table\\b[^;]*\\bdrop\\b)",
+      "approvable": true,
+      "reason_ja": "データベースの表や構造を消す・変える SQL（DROP・TRUNCATE・ALTER … DROP）です。"
+    },
+    {
+      "id": "SG-STOP-SQL-DELETE-ALL",
+      "kinds": [
+        "shell",
+        "mcp",
+        "sql"
+      ],
+      "match": "regex",
+      "pattern": "\\bdelete\\s+from\\s+[\\w\\\".]+\\s*(;|$|\\\"|'|\\))",
+      "approvable": true,
+      "reason_ja": "WHERE の無い DELETE で、表の行を全部消す SQL です。"
+    },
+    {
+      "id": "SG-STOP-RM-ROOT",
+      "kinds": [
+        "shell"
+      ],
+      "match": "regex",
+      "pattern": "(\\brm\\s+-[a-z]*(rf|fr)[a-z]*\\s+(/|~|\\$HOME|\\*)(\\s|$|/\\*)|Remove-Item\\b[^;|]*-Recurse[^;|]*\\s(['\\\"]?[A-Za-z]:\\\\['\\\"]?|~|\\$env:USERPROFILE|\\$HOME)(\\s|$))",
+      "approvable": false,
+      "reason_ja": "ドライブ全体・ホーム全体を消すコマンドです。承認でも通しません。"
+    },
+    {
+      "id": "SG-STOP-GIT-FORCE-PUSH",
+      "kinds": [
+        "shell"
+      ],
+      "match": "regex",
+      "pattern": "\\bgit\\s+push\\b[^;&|]*\\s(--force\\b|-f\\b|--force-with-lease\\b|\\+[\\w/.-]+)",
+      "approvable": true,
+      "reason_ja": "git の強制 push で、リモートの履歴を書き換えます。"
+    },
+    {
+      "id": "SG-STOP-DOWNLOAD-EXEC",
+      "kinds": [
+        "shell"
+      ],
+      "match": "regex",
+      "pattern": "\\b(curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\\b[^|;]*\\|\\s*(sh|bash|zsh|iex|Invoke-Expression|powershell|pwsh)\\b",
+      "approvable": true,
+      "reason_ja": "ネットから取ってきた中身を、そのまま実行するコマンドです。"
+    },
+    {
+      "id": "SG-STOP-ENV-READ",
+      "kinds": [
+        "shell"
+      ],
+      "match": "regex",
+      "pattern": "\\b(cat|type|Get-Content|gc|less|more|head|tail|Select-String|grep)\\b[^|;&]*\\.env(?!\\.example|\\.sample|\\.template)(\\.[\\w]+)?\\b",
+      "approvable": true,
+      "reason_ja": ".env（鍵が入っているファイル）を読もうとしています。"
+    },
+    {
+      "id": "SG-STOP-PROD-CHANGE",
+      "kinds": [
+        "shell"
+      ],
+      "match": "regex",
+      "pattern": "(\\bvercel\\b[^;&|]*\\s--prod\\b|\\bsupabase\\s+db\\s+(push|reset)\\b|\\bvercel\\s+env\\s+(add|rm|pull)\\b)",
+      "approvable": true,
+      "reason_ja": "本番の環境・データベースを変える操作です。"
+    },
+    {
+      "id": "SG-STOP-SECRET-WRITE",
+      "kinds": [
+        "file_write"
+      ],
+      "match": "secret_scan",
+      "approvable": false,
+      "reason_ja": "書き込もうとしている中身に鍵・トークンが入っています（鍵スキャン）。"
+    },
+    {
+      "id": "SG-STOP-EXAMPLE-ROBOT-ALTITUDE",
+      "kinds": [
+        "robot_motion"
+      ],
+      "match": "regex",
+      "pattern": "\\baltitude_m\\s*[:=]\\s*(3[1-9]|[4-9]\\d|\\d{3,})\\b",
+      "approvable": true,
+      "reason_ja": "（合成の例）高度 30m を超えて上がる動きです。Issue #3 の「行動」の入口の見本で、実機には使いません。"
+    }
+  ]
+}
