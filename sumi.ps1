@@ -10,18 +10,18 @@ if ($Command -eq 'doctor') {
     & "$PSScriptRoot/tools/Invoke-SumiGuardDoctor.ps1"
     return
 }
-if (-not [IO.File]::Exists($manifest)) { throw 'SUMI Guard is not installed.' }
+if (-not [IO.File]::Exists($installation.Manifest)) { throw 'SUMI Guard is not installed.' }
 switch ($Command) {
     'update' { & "$app/tools/Get-SumiGuardUpdate.ps1" }
     'status' {
         "SUMI Guard $([IO.File]::ReadAllText("$app/VERSION").Trim()): $app"
-        $state = Read-SumiJson $manifest
-        foreach ($agent in $targets.Keys) {
-            $path = $targets[$agent]
+        $state = Read-SumiJson $installation.Manifest
+        foreach ($agent in $installation.Targets.Keys) {
+            $path = $installation.Targets[$agent]
             $registered = $false
             foreach ($entry in $state.registrations) {
                 if ($agent -eq $entry.agent -and [IO.File]::Exists($path)) {
-                    $registered = Test-SumiCommand (Get-SumiSettings $path) $entry.command
+                    $registered = Test-SumiCommand (Get-SumiConfiguration $path) $entry.command
                 }
             }
             "$agent registered=$registered"
@@ -30,7 +30,7 @@ switch ($Command) {
     }
     'approve' {
         if (-not $Id) { throw 'Usage: sumi approve <ID>' }
-        & "$app/tools/SumiGuardApprove.ps1" Approve $Id -ConfigDirectory $guard -EventsDirectory $events
+        & "$app/tools/SumiGuardApprove.ps1" Approve $Id -ConfigDirectory $guard -EventsDirectory $installation.Events
     }
     'test' {
         if ([IO.File]::Exists((Join-Path $guard 'STOP_OFF'))) { throw 'STOP_OFF is set.' }

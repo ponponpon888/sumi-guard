@@ -137,7 +137,7 @@ function Get-SumiGuardFirstPositionalArgumentAst {
     return $null
 }
 
-function Get-SumiGuardStaticCommandValues {
+function Get-SumiGuardStaticArgumentInfo {
     param([Parameter(Mandatory = $true)]$CommandAst)
 
     $values = New-Object System.Collections.Generic.List[string]
@@ -565,7 +565,7 @@ function Invoke-SumiGuardCommandAssessment {
                 continue
             }
             if ($name -cin @('auditpol', 'auditpol.exe', 'wevtutil', 'wevtutil.exe')) {
-                $argumentInfo = Get-SumiGuardStaticCommandValues -CommandAst $command
+                $argumentInfo = Get-SumiGuardStaticArgumentInfo -CommandAst $command
                 $values = @($argumentInfo.values)
                 if ($name -cin @('auditpol', 'auditpol.exe')) {
                     if ($values -ccontains '/clear' -or
@@ -597,7 +597,7 @@ function Invoke-SumiGuardCommandAssessment {
                 continue
             }
             if ($name -cin @('schtasks', 'schtasks.exe')) {
-                $argumentInfo = Get-SumiGuardStaticCommandValues -CommandAst $command
+                $argumentInfo = Get-SumiGuardStaticArgumentInfo -CommandAst $command
                 if (@($argumentInfo.values) -ccontains '/create') {
                     $sg003Detected = $true
                 }
@@ -629,7 +629,7 @@ function Invoke-SumiGuardCommandAssessment {
                 continue
             }
             if ($name -cin @('reg', 'reg.exe')) {
-                $argumentInfo = Get-SumiGuardStaticCommandValues -CommandAst $command
+                $argumentInfo = Get-SumiGuardStaticArgumentInfo -CommandAst $command
                 $values = @($argumentInfo.values)
                 if ($values -ccontains 'add') {
                     $runPathFound = $false
@@ -664,7 +664,7 @@ function Invoke-SumiGuardCommandAssessment {
                 continue
             }
             if ($name -cin @('sc', 'sc.exe')) {
-                $argumentInfo = Get-SumiGuardStaticCommandValues -CommandAst $command
+                $argumentInfo = Get-SumiGuardStaticArgumentInfo -CommandAst $command
                 $values = @($argumentInfo.values)
                 $operationIsPersistent = $values -ccontains 'create' -or $values -ccontains 'config'
                 $autoStart = $values -ccontains 'auto' -or $values -ccontains 'delayed-auto'

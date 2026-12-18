@@ -2,15 +2,17 @@
 $base = Join-Path $HOME '.sumi'
 $guard = Join-Path $base 'guard'
 $app = Join-Path $guard 'app'
-$bin = Join-Path $app 'bin'
-$events = Join-Path $base 'events'
-$backups = Join-Path $guard 'backups'
-$manifest = Join-Path $guard 'installation.json'
-$targets = [ordered]@{
-    'claude-code' = Join-Path $HOME '.claude/settings.json'
-    'codex' = Join-Path $HOME '.codex/hooks.json'
+$installation = [pscustomobject]@{
+    Bin = Join-Path $app 'bin'
+    Events = Join-Path $base 'events'
+    Backups = Join-Path $guard 'backups'
+    Manifest = Join-Path $guard 'installation.json'
+    Targets = [ordered]@{
+        'claude-code' = Join-Path $HOME '.claude/settings.json'
+        'codex' = Join-Path $HOME '.codex/hooks.json'
+    }
+    WindowsHost = [Environment]::OSVersion.Platform -eq 'Win32NT'
 }
-$windowsHost = [Environment]::OSVersion.Platform -eq 'Win32NT'
 $utf8 = New-Object Text.UTF8Encoding($false, $true)
 
 function Read-SumiJson($Path) {
@@ -33,7 +35,7 @@ function Write-SumiJson($Path, $Value) {
     }
 }
 
-function Get-SumiSettings($Path) {
+function Get-SumiConfiguration($Path) {
     $obj = [pscustomobject]@{}
     if ([IO.File]::Exists($Path)) { $obj = Read-SumiJson $Path }
     if (-not $obj.PSObject.Properties['hooks']) {
@@ -62,7 +64,11 @@ function Get-SumiUserPath {
     finally { $key.Close() }
 }
 
-function Set-SumiUserPath($Value) {
+function Set-SumiUserPath {
+    [CmdletBinding(SupportsShouldProcess = $true)]
+    param([Parameter(Mandatory = $true)][AllowEmptyString()][string]$Value)
+    if (-not $PSCmdlet.ShouldProcess('HKCU\Environment\Path', 'Update user PATH')) { return }
+
     $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
     try {
         $kind = [Microsoft.Win32.RegistryValueKind]::ExpandString
@@ -72,8 +78,8 @@ function Set-SumiUserPath($Value) {
     finally { $key.Close() }
 }
 
-function Backup-SumiSettings($Path, $Agent) {
+function Backup-SumiConfiguration($Path, $Agent) {
     $name = $Agent + '-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fffffff') + '.json'
-    [IO.File]::Copy($Path, (Join-Path $backups $name))
+    [IO.File]::Copy($Path, (Join-Path $installation.Backups $name))
     return $name
 }

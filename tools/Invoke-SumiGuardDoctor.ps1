@@ -5,14 +5,14 @@ $msg = (Read-SumiJson "$PSScriptRoot/../config/install.ja.json").doctor
 $msg.title
 $shell = 'pwsh'
 $engine = 'pwsh'
-if ($windowsHost) { $shell = 'windows'; $engine = 'powershell.exe' }
+if ($installation.WindowsHost) { $shell = 'windows'; $engine = 'powershell.exe' }
 if (Get-Command $engine -CommandType Application -ErrorAction SilentlyContinue) {
     $msg.shell -f $engine
 }
 else { $msg.shellBad -f $engine }
 
 try {
-    $state = Read-SumiJson $manifest
+    $state = Read-SumiJson $installation.Manifest
     if ($state.registrations -isnot [array] -or -not [IO.File]::Exists("$app/hooks/Invoke-SumiGuardStopHook.ps1")) {
         $msg.installBad
     }
@@ -20,14 +20,14 @@ try {
 catch { $msg.installBad }
 if ([IO.File]::Exists("$guard/STOP_OFF")) { $msg.off }
 
-foreach ($agent in $targets.Keys) {
-    $path = $targets[$agent]
+foreach ($agent in $installation.Targets.Keys) {
+    $path = $installation.Targets[$agent]
     if (-not [IO.Directory]::Exists((Split-Path -Parent $path))) {
         $msg.missing -f $agent
         continue
     }
     try {
-        $settings = Get-SumiSettings $path
+        $settings = Get-SumiConfiguration $path
         $expected = & "$PSScriptRoot/Invoke-SumiGuardStopHookSetup.ps1" -Agent $agent -Shell $shell -RepositoryRoot $app -PassThru
         $found = $false
         foreach ($group in $settings.hooks.PreToolUse) {
@@ -58,7 +58,7 @@ catch { $msg.badRules -f $label, $rulesPath }
 
 # Only delete a probe that this process created. Never append to the event chain.
 try {
-    $probe = Join-Path $events ('.doctor-' + [guid]::NewGuid().ToString('N') + '.tmp')
+    $probe = Join-Path $installation.Events ('.doctor-' + [guid]::NewGuid().ToString('N') + '.tmp')
     $stream = [IO.File]::Open($probe, 'CreateNew', 'Write', 'None')
     try {
         $stream.WriteByte(1)
@@ -69,7 +69,7 @@ try {
         [IO.File]::Delete($probe)
     }
     $today = [DateTime]::UtcNow.AddHours(9).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
-    $daily = Join-Path $events ($today + '.jsonl')
+    $daily = Join-Path $installation.Events ($today + '.jsonl')
     if (Test-Path -LiteralPath $daily) {
         $handle = [IO.File]::Open($daily, 'Open', 'ReadWrite', 'Read')
         $handle.Dispose()
