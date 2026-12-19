@@ -20,6 +20,14 @@ foreach ($rule in $rules) {
         false_positive = 0
     }
 }
+# An older rule file may lack a rule the corpus expects: count it as missed.
+# An ID that the shipped rules do not have either is a typo in the corpus.
+$shipped = @(Get-SumiGuardStopRuleSet -Path (Join-Path $PSScriptRoot '../config/stop-rules.default.json') | ForEach-Object { $_.id })
+foreach ($id in $shipped) {
+    if ($counts.Keys -cnotcontains $id) {
+        $counts[$id] = [pscustomobject]@{ rule = $id; correct = 0; missed = 0; false_positive = 0 }
+    }
+}
 $errorsFound = New-Object 'System.Collections.Generic.List[object]'
 $totals = [ordered]@{ stop = 0; pass = 0 }
 $fake = 'ghp_' + ('a1B2c3D4e5F6g7H8i9J0' * 2).Substring(0, 36)
@@ -42,6 +50,10 @@ foreach ($group in 'stop','pass') {
         $json = ConvertTo-Json -InputObject $eventData -Depth 12 -Compress
         $parsed = ConvertFrom-SumiGuardHookEvent -Agent $case.agent -Json ($json.Replace('@FAKE_TOKEN@', $fake))
         if (-not $parsed.ok) { throw "Invalid event at $location" }
+        # Optional: the branch the case assumes. Without it the branch is unknown.
+        if ($null -ne $case.PSObject.Properties['git_branch']) {
+            $parsed.action | Add-Member -NotePropertyName git_branch -NotePropertyValue $case.git_branch
+        }
         $decision = Invoke-SumiGuardStopPolicy -Action $parsed.action -Rules $rules
         $actual = $decision.rule_id
         if ($actual -ceq $expected) {

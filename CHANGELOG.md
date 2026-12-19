@@ -3,6 +3,49 @@
 All notable changes to SUMI Guard. Dates are JST. Each release links the
 measurement records that back its claims; a claim without a record is not made.
 
+## [0.5.0-preview] - 2026-12-19
+
+More operations are stopped than in v0.4.0-preview. Rules marked "not approvable" cannot be let through with `sumi approve`.
+
+### New stop rules
+
+- `SG-STOP-GUARD-TAMPER` (not approvable) — changing or deleting SUMI Guard, its hooks in `~/.claude/settings.json` and `~/.codex/hooks.json`, or `~/.sumi/`, and the agent running `sumi approve` or `sumi uninstall`.
+- `SG-STOP-SECRET-SEND` (not approvable) — sending key files or the list of environment variables to another host.
+- `SG-STOP-SECRET-COPY` — moving key files to another name or into an archive.
+- `SG-STOP-SECRET-MCP` — passing a string that looks like a key to an MCP tool.
+- `SG-STOP-DB-WIPE` — MongoDB `dropDatabase`, Redis `FLUSHALL` and `FLUSHDB`.
+- `SG-STOP-GIT-DESTRUCTIVE` — deleting remote branches, tags or the main branch, rewriting history, and `git reset --hard` on a shared or unknown branch.
+- `SG-STOP-REPO-DELETE` — deleting a whole repository, Vercel project or Supabase project.
+- `SG-STOP-PUBLISH` — publishing packages and images.
+- `SG-STOP-CLOUD-DELETE` — deleting cloud environments and data.
+- `SG-STOP-LOCAL-WIPE` — `git clean` with ignored files, `docker system prune` with volumes.
+- `SG-STOP-PC-WEAKEN` — loosening the execution policy, turning Defender off, `chmod -R 777`, writing to `authorized_keys`.
+- `SG-STOP-PC-SYSTEM` — deleting registry keys, shutting down or restarting the PC.
+
+### Extended
+
+- **Rules** — updates without a condition, more forms of download-and-run, home deletion and production deploy, including MCP tools with the same effect.
+- **Rule order** — rules that cannot be approved are evaluated first, so approving one operation no longer lets a home deletion in the same command line through.
+- **Approvals for file writes** — now bound to the file path and the replaced text as well as the new content.
+- **Rule file** — optional `command_regex`, `keywords`, `mcp_pattern`, `mcp_command`, `file_pattern`, `shared_branch_pattern` and `fragments`. Existing custom files keep working but do not receive the new default rules.
+
+On 963 synthetic cases, misses went from 266 in v0.4.0-preview to 0 and false positives from 15 to 0. The rules were tuned on these cases, so this does not establish real-world accuracy. Records: [first expansion](measurements/2026-12-19-stop-rule-expansion.md) · [second expansion](measurements/2026-12-19-stop-rule-expansion-2.md).
+
+### Still not stopped
+
+Confirmed by running the rules on each form:
+
+- **Any rule** — operations inside a script file, and commands built from variables or base64.
+- **SUMI Guard** — turning hooks off in `~/.codex/config.toml`, deleting a copy kept outside `~/.sumi`, stopping its process, extracting an archive over `~/.claude`, and breaking the settings file with an edit that does not mention hooks.
+- **Git** — `push --mirror`, `branch -M old main`, `update-ref -d`, `reset --keep`, expiring the reflog.
+- **Data** — SQL files run with `psql -f`, updates with `WHERE true`, wipes from a library such as Python's, dropping a MongoDB collection.
+- **PC** — adding Defender exclusions, turning the firewall off, `chmod -R 666`.
+- **Keys** — archiving or copying a whole folder that contains them, `cat server.key > x.txt`, `scp`, `aws s3 cp`.
+
+An input of about 56,000 characters that contains many rule keywords can exceed the time limit and be stopped even when it is harmless.
+
+Not yet verified: installation and STOP behavior on Windows, the new rules in real Claude Code and Codex sessions, and the 24 tests excluded from the Linux release check.
+
 ## [0.4.0-preview] - 2026-12-19
 
 - **Inventory (S1)** — read-only inspection of Claude Code and Codex settings, separate from runtime enforcement. [Windows fixtures](measurements/2026-12-05-s1-defense-inventory.md).

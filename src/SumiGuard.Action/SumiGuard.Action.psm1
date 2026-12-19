@@ -66,7 +66,11 @@ function Get-SgaSuccess {
 }
 
 function ConvertTo-SgaAction {
-    param([string]$Agent, [string]$SessionId, [string]$Tool, [string]$Kind, [string]$Content)
+    param([string]$Agent, [string]$SessionId, [string]$Tool, [string]$Kind, [string]$Content,
+        [string[]]$FilePaths = @(), [string]$ReplacedText = '', [string]$Cwd = '')
+    # A file write is approved for its path and the text it replaces, too.
+    $bound = $Content
+    if ($FilePaths.Count -gt 0) { $bound = ($FilePaths -join "`n") + "`n" + $ReplacedText + "`n" + $Content }
     return [pscustomobject][ordered]@{
         schema_version = 1
         agent = $Agent
@@ -74,7 +78,10 @@ function ConvertTo-SgaAction {
         tool = $Tool
         kind = $Kind
         content = $Content
-        content_hash = (Get-SumiGuardContentHash -Kind $Kind -Tool $Tool -Content $Content)
+        file_paths = $FilePaths
+        replaced_text = $ReplacedText
+        cwd = $Cwd
+        content_hash = (Get-SumiGuardContentHash -Kind $Kind -Tool $Tool -Content $bound)
     }
 }
 
@@ -128,6 +135,8 @@ function ConvertFrom-SumiGuardHookEvent {
 
     $kind = 'other'
     $content = $null
+    $paths = @()
+    $replaced = ''
     if ($script:ShellTools -ccontains $toolName) {
         $kind = 'shell'
         $content = Get-SgaString (Get-SgaProperty $toolInput 'command')
@@ -143,7 +152,17 @@ function ConvertFrom-SumiGuardHookEvent {
             $edits = Get-SgaProperty $toolInput 'edits'
             if ($null -ne $edits) {
                 $content = (@($edits | ForEach-Object { Get-SgaString (Get-SgaProperty $_ 'new_string') }) -join "`n")
+                $replaced = (@($edits | ForEach-Object { Get-SgaString (Get-SgaProperty $_ 'old_string') }) -join "`n")
             }
+        }
+        else { $replaced = Get-SgaString (Get-SgaProperty $toolInput 'old_string') }
+        foreach ($name in @('file_path', 'notebook_path', 'path')) {
+            $path = Get-SgaString (Get-SgaProperty $toolInput $name)
+            if (-not [string]::IsNullOrEmpty($path)) { $paths += $path }
+        }
+        if ($toolName -ceq 'apply_patch' -and $null -ne $content) {
+            $headers = [regex]::Matches($content, '(?m)^\*\*\* (?:(?:Add|Update|Delete) File|Move to): ([^\r\n]+)')
+            $paths += @($headers | ForEach-Object { $_.Groups[1].Value.Trim() })
         }
     }
     elseif ($toolName.StartsWith('mcp__')) {
@@ -157,7 +176,8 @@ function ConvertFrom-SumiGuardHookEvent {
         else { $content = ConvertTo-Json -InputObject $toolInput -Depth 8 -Compress }
     }
 
-    return (Get-SgaSuccess (ConvertTo-SgaAction -Agent $Agent -SessionId $session -Tool $toolName -Kind $kind -Content $content))
+    return (Get-SgaSuccess (ConvertTo-SgaAction -Agent $Agent -SessionId $session -Tool $toolName -Kind $kind -Content $content `
+            -FilePaths $paths -ReplacedText $replaced -Cwd (Get-SgaString (Get-SgaProperty $data 'cwd'))))
 }
 
 Export-ModuleMember -Function ConvertFrom-SumiGuardHookEvent, Get-SumiGuardContentHash

@@ -14,12 +14,52 @@ $script:RegexTimeout = [TimeSpan]::FromMilliseconds(250)
 $script:KnownKinds = @('shell', 'file_write', 'mcp', 'sql', 'http', 'robot_motion', 'other')
 $script:SecretScannerCommand = $null
 
+# command_regex patterns only start where a shell would start a command, so a
+# rule does not fire on the same words inside a message or a search term.
+# Wrappers (sudo, npx, sh -c, ssh host "...") are skipped over.
+$script:CommandStart = '(?:^|[;&|(){}\r\n\x60])[ \t]*(?:' + (@(
+        '(?:sudo|nohup|time|exec|command|then|do|else|!|env|npx|bunx|xargs|wsl|timeout[ \t]+\S+|(?:npm|pnpm|yarn|bun)[ \t]+(?:exec|dlx|x))(?:[ \t]+-\S+)*[ \t]+'
+        '\w+=\S*[ \t]+'
+        '(?:\S*/)?(?:ba|z|da)?sh[ \t]+(?:-\w+[ \t]+)*-\w*c[ \t]+["'']?'
+        'cmd(?:\.exe)?[ \t]+/c[ \t]+["'']?'
+        '(?:pwsh|powershell)(?:\.exe)?[ \t][^;&|\r\n"'']*?-c(?:ommand)?[ \t]+["'']?'
+        '(?:ssh|docker[ \t]+(?:compose[ \t]+)?exec|kubectl[ \t]+exec)[ \t][^;&|\r\n"'']*["'']'
+        '(?:docker|podman)[ \t]+(?:compose[ \t]+)?(?:exec|run)(?:[ \t]+-\S+(?:[ \t]+[^\s-]\S*)?)*[ \t]+[^\s-]\S*[ \t]+'
+        'kubectl[ \t]+exec[ \t][^;&|\r\n]*?[ \t]--[ \t]+'
+    ) -join '|') + ')*(?:[\w.~:/\\-]*[/\\])?'
+
+# The real home directory is written as ~ in the text that rules see, so one
+# pattern covers "~/x", "/home/me/x" and "C:\Users\me\x".
+$script:HomePattern = $null
+$script:HomeDirectory = [Environment]::GetFolderPath('UserProfile')
+if ([string]::IsNullOrEmpty($script:HomeDirectory)) { $script:HomeDirectory = [string]$env:HOME }
+$parts = @($script:HomeDirectory -split '[\\/]+' | Where-Object { $_ } | ForEach-Object { [regex]::Escape($_) })
+if ($parts.Count -gt 0) {
+    $lead = ''
+    if ($script:HomeDirectory.StartsWith('/')) { $lead = '/' }
+    $script:HomePattern = '(?<![\w.~/\\-])' + $lead + ($parts -join '[/\\]+') + '(?![\w.-])'
+}
+
+# git reset --hard is stopped on these branches only (shared_branch_pattern).
+$script:SharedBranch = '^(?:main|master|trunk|develop|development|production|staging|release(?:[/-].*)?)$'
+
 function Get-SgpProperty {
     param($Object, [string]$Name)
     if ($null -eq $Object -or $Object -isnot [pscustomobject]) { return $null }
     $property = $Object.PSObject.Properties[$Name]
     if ($null -eq $property) { return $null }
     return $property.Value
+}
+
+# Optional "fragments" in a rule file: named pieces written {{NAME}} in patterns.
+# A fragment may use the ones above it. An unknown name throws.
+function Expand-SgpFragment {
+    param([string]$Pattern, [Collections.IDictionary]$Fragments)
+    foreach ($name in [regex]::Matches($Pattern, '\{\{([A-Z_]+)\}\}') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique) {
+        if (-not $Fragments.Contains($name)) { throw ('STOP_RULE_FRAGMENT_UNKNOWN:' + $name) }
+        $Pattern = $Pattern.Replace('{{' + $name + '}}', $Fragments[$name])
+    }
+    return $Pattern
 }
 
 function Get-SumiGuardStopRuleSet {
@@ -35,6 +75,16 @@ function Get-SumiGuardStopRuleSet {
     $text = [IO.File]::ReadAllText($Path, (New-Object System.Text.UTF8Encoding($false, $true)))
     $data = ConvertFrom-Json -InputObject $text
     if ((Get-SgpProperty $data 'schema_version') -ne 1) { throw 'STOP_RULES_SCHEMA_UNSUPPORTED' }
+    $fragments = $null
+    $fragmentData = Get-SgpProperty $data 'fragments'
+    if ($null -ne $fragmentData) {
+        if ($fragmentData -isnot [pscustomobject]) { throw 'STOP_RULE_FRAGMENTS_INVALID' }
+        $fragments = [ordered]@{}
+        foreach ($item in $fragmentData.PSObject.Properties) {
+            if ($item.Name -cnotmatch '^[A-Z_]+$' -or $item.Value -isnot [string]) { throw 'STOP_RULE_FRAGMENTS_INVALID' }
+            $fragments[$item.Name] = Expand-SgpFragment -Pattern $item.Value -Fragments $fragments
+        }
+    }
     $rules = New-Object System.Collections.Generic.List[object]
     $ids = @{}
     foreach ($raw in @(Get-SgpProperty $data 'rules')) {
@@ -50,13 +100,54 @@ function Get-SumiGuardStopRuleSet {
         if ($kinds.Count -eq 0) { throw ('STOP_RULE_KINDS_MISSING:' + $id) }
         foreach ($k in $kinds) { if ($script:KnownKinds -cnotcontains $k) { throw ('STOP_RULE_KIND_UNKNOWN:' + $id) } }
         $match = Get-SgpProperty $raw 'match'
-        if ($match -isnot [string] -or @('regex', 'sql_regex', 'secret_scan') -cnotcontains $match) { throw ('STOP_RULE_MATCH_INVALID:' + $id) }
+        if ($match -isnot [string] -or @('regex', 'command_regex', 'sql_regex', 'secret_scan') -cnotcontains $match) { throw ('STOP_RULE_MATCH_INVALID:' + $id) }
         $regex = $null
-        if ($match -in 'regex','sql_regex') {
+        if ($match -in 'regex','command_regex','sql_regex') {
             $pattern = Get-SgpProperty $raw 'pattern'
             if ($pattern -isnot [string] -or $pattern.Length -eq 0) { throw ('STOP_RULE_PATTERN_MISSING:' + $id) }
+            if ($null -ne $fragments) { $pattern = Expand-SgpFragment -Pattern $pattern -Fragments $fragments }
             $options = [Text.RegularExpressions.RegexOptions]::IgnoreCase -bor [Text.RegularExpressions.RegexOptions]::CultureInvariant
+            if ($match -ceq 'command_regex') { $pattern = $script:CommandStart + '(?:' + $pattern + ')' }
             $regex = New-Object Text.RegularExpressions.Regex($pattern, $options, $script:RegexTimeout)
+        }
+        # Optional. Words one of which must appear before the pattern is tried, so
+        # long unrelated input is not scanned and cannot run into the timeout.
+        $keywords = @(Get-SgpProperty $raw 'keywords' | Where-Object { $null -ne $_ })
+        foreach ($word in $keywords) {
+            if ($word -isnot [string] -or $word.Length -eq 0 -or $null -eq $regex) { throw ('STOP_RULE_KEYWORDS_INVALID:' + $id) }
+        }
+        # Optional, for MCP actions only. mcp_pattern sees "<tool>\n<input JSON>".
+        # mcp_command applies the shell pattern to a command passed to the tool.
+        $mcpRegex = $null
+        $mcpPattern = Get-SgpProperty $raw 'mcp_pattern'
+        $mcpCommand = Get-SgpProperty $raw 'mcp_command'
+        if ($null -ne $mcpCommand -and $mcpCommand -isnot [bool]) { throw ('STOP_RULE_MCP_COMMAND_INVALID:' + $id) }
+        if ($null -ne $mcpPattern) {
+            if ($mcpPattern -isnot [string] -or $mcpPattern.Length -eq 0) { throw ('STOP_RULE_MCP_PATTERN_INVALID:' + $id) }
+            $options = [Text.RegularExpressions.RegexOptions]::IgnoreCase -bor [Text.RegularExpressions.RegexOptions]::CultureInvariant
+            if ($null -ne $fragments) { $mcpPattern = Expand-SgpFragment -Pattern $mcpPattern -Fragments $fragments }
+            $mcpRegex = New-Object Text.RegularExpressions.Regex($mcpPattern, $options, $script:RegexTimeout)
+        }
+        # Optional, for file writes. Sees "<tool>\n<path>\n<replaced>\n<new text>".
+        $fileRegex = $null
+        $filePattern = Get-SgpProperty $raw 'file_pattern'
+        if ($null -ne $filePattern) {
+            if ($filePattern -isnot [string] -or $filePattern.Length -eq 0 -or $null -eq $regex -or $kinds -cnotcontains 'file_write') { throw ('STOP_RULE_FILE_PATTERN_INVALID:' + $id) }
+            if ($null -ne $fragments) { $filePattern = Expand-SgpFragment -Pattern $filePattern -Fragments $fragments }
+            $options = [Text.RegularExpressions.RegexOptions]::IgnoreCase -bor [Text.RegularExpressions.RegexOptions]::CultureInvariant
+            $fileRegex = New-Object Text.RegularExpressions.Regex($filePattern, $options, $script:RegexTimeout)
+        }
+        # Optional. Like pattern, but only counts on a shared or unknown branch.
+        $branchRegex = $null
+        $branchPattern = Get-SgpProperty $raw 'shared_branch_pattern'
+        if ($null -ne $branchPattern) {
+            if ($branchPattern -isnot [string] -or $branchPattern.Length -eq 0 -or $match -cne 'command_regex') { throw ('STOP_RULE_SHARED_BRANCH_PATTERN_INVALID:' + $id) }
+            if ($null -ne $fragments) { $branchPattern = Expand-SgpFragment -Pattern $branchPattern -Fragments $fragments }
+            $options = [Text.RegularExpressions.RegexOptions]::IgnoreCase -bor [Text.RegularExpressions.RegexOptions]::CultureInvariant
+            $branchRegex = New-Object Text.RegularExpressions.Regex(($script:CommandStart + '(?:' + $branchPattern + ')'), $options, $script:RegexTimeout)
+        }
+        if (($null -ne $mcpRegex -or $mcpCommand) -and ($match -notin 'regex','command_regex' -or $kinds -cnotcontains 'mcp')) {
+            throw ('STOP_RULE_MCP_FIELDS_UNUSED:' + $id)
         }
         $approvable = Get-SgpProperty $raw 'approvable'
         if ($approvable -isnot [bool]) { $approvable = $false }
@@ -67,6 +158,11 @@ function Get-SumiGuardStopRuleSet {
                 kinds = $kinds
                 match = $match
                 regex = $regex
+                keywords = $keywords
+                mcp_regex = $mcpRegex
+                mcp_command = ($mcpCommand -eq $true)
+                file_regex = $fileRegex
+                branch_regex = $branchRegex
                 approvable = $approvable
                 reason_ja = $reason
             })
@@ -117,6 +213,129 @@ function Get-SgpSqlText {
     return [regex]::Replace($text, $tokens, ' ', $options, $timeout)
 }
 
+# The view command_regex rules match. Text that is only data is dropped: a file
+# written by a quoted here-document, and the value of a message option.
+# Values that the shell would expand ($, backtick) are kept.
+function Get-SgpCommandText {
+    param([string]$Text)
+    $options = [Text.RegularExpressions.RegexOptions]::IgnoreCase -bor [Text.RegularExpressions.RegexOptions]::CultureInvariant
+    $multiline = $options -bor [Text.RegularExpressions.RegexOptions]::Multiline
+    $flag = '(?<=\s(?:-a?m|--message|--title|--body|--description|--notes)[ \t=]+)'
+    $steps = @(
+        @('(?<=\A\s*|[;&|\r\n][ \t]*)(?<c>cat[ \t]+>[>]?[\t ]*["'']?[\w./~:\\-]+["'']?)[ \t]+<<[ \t]*''(\w+)''[ \t]*\r?\n(?s:.*?)^\1\r?$', '${c}', $multiline),
+        @(($flag + '"\$\(cat[ \t]+<<-?[ \t]*''(\w+)''[ \t]*\r?\n(?s:.*?)^[ \t]*\1\r?\n[ \t]*\)"'), 'MESSAGE', $multiline),
+        @(($flag + '(?:"[^"$\x60]*"|''[^'']*'')'), 'MESSAGE', $options),
+        @('[\\\x60]\r?\n', ' ', $options)
+    )
+    foreach ($step in $steps) { $Text = [regex]::Replace($Text, $step[0], $step[1], $step[2], $script:RegexTimeout) }
+    return (Get-SgpHomeText $Text)
+}
+
+function Get-SgpHomeText {
+    param([string]$Text)
+    if ($null -eq $script:HomePattern) { return $Text }
+    return [regex]::Replace($Text, $script:HomePattern, '~', [Text.RegularExpressions.RegexOptions]::IgnoreCase, $script:RegexTimeout)
+}
+
+# The branch that the command would change: one switched to earlier in the same
+# command, or the one checked out in the working directory. $null when unknown.
+function Get-SgpGitBranch {
+    param([string]$Before, $Action)
+    $options = [Text.RegularExpressions.RegexOptions]::IgnoreCase
+    $switches = [regex]::Matches($Before, '\bgit\b[^;&|\r\n]*?\s(?:checkout|switch)\s+(?:-\w+\s+|--[\w-]+\s+)*["'']?(?<b>[^\s"'';&|.-][^\s"'';&|.]*)(?=[\s"'';&|]|$)', $options, $script:RegexTimeout)
+    if ($switches.Count -gt 0) { return $switches[$switches.Count - 1].Groups['b'].Value }
+    $known = Get-SgpProperty $Action 'git_branch'
+    if ($known -is [string]) { return $known }
+    $directory = [string](Get-SgpProperty $Action 'cwd')
+    $moves = [regex]::Matches($Before, '(?:\b(?:cd|pushd|Set-Location)|\bgit\s+-C)\s+(?:"(?<d>[^"]*)"|''(?<d>[^'']*)''|(?<d>[^\s;&|]+))', $options, $script:RegexTimeout)
+    foreach ($move in $moves) {
+        $to = $move.Groups['d'].Value
+        if ($to -match '[$\x60%*]') { return $null }
+        if ($to -match '^~(?=$|[/\\])') { $to = $script:HomeDirectory + $to.Substring(1) }
+        if (-not [IO.Path]::IsPathRooted($to) -and $directory -eq '') { return $null }
+        $directory = [IO.Path]::Combine($directory, $to)
+    }
+    if ($directory -eq '') { return $null }
+    try {
+        $directory = [IO.Path]::GetFullPath($directory)
+        while (-not [string]::IsNullOrEmpty($directory)) {
+            $git = Join-Path $directory '.git'
+            if ([IO.File]::Exists($git)) {
+                # A worktree: ".git" is a file that names the real directory.
+                $target = [IO.File]::ReadAllText($git).Trim() -replace '^gitdir:\s*', ''
+                $git = [IO.Path]::GetFullPath([IO.Path]::Combine($directory, $target))
+            }
+            $head = Join-Path $git 'HEAD'
+            if ([IO.File]::Exists($head)) {
+                return ([IO.File]::ReadAllText($head).Trim() -replace '^ref:\s*refs/heads/', '')
+            }
+            $directory = [IO.Path]::GetDirectoryName($directory)
+        }
+    }
+    catch { return $null }
+    return $null
+}
+
+function Test-SgpSharedBranch {
+    param([string]$Text, $Match, $Action)
+    $branch = Get-SgpGitBranch -Before $Text.Substring(0, $Match.Index + $Match.Length) -Action $Action
+    return ($null -eq $branch -or $branch -match $script:SharedBranch)
+}
+
+# Commands handed to an MCP terminal or cloud CLI tool.
+function Get-SgpMcpCommand {
+    param([string]$Content)
+    if (-not $Content.TrimStart().StartsWith('{')) { return @() }
+    try { $inputData = ConvertFrom-Json -InputObject $Content -ErrorAction Stop }
+    catch { return @() }
+    $commands = @()
+    foreach ($name in 'command', 'cmd', 'cli_command', 'script') {
+        $value = Get-SgpProperty $inputData $name
+        if ($value -isnot [string] -and $value -isnot [array]) { continue }
+        $parts = @($value) + @(Get-SgpProperty $inputData 'args' | Where-Object { $null -ne $_ })
+        $commands += (@($parts | ForEach-Object { [string]$_ }) -join ' ')
+    }
+    return $commands
+}
+
+function Test-SgpKeyword {
+    param([object[]]$Keywords, [string]$Text)
+    if ($Keywords.Count -eq 0) { return $true }
+    foreach ($word in $Keywords) {
+        if ($Text.IndexOf($word, [StringComparison]::OrdinalIgnoreCase) -ge 0) { return $true }
+    }
+    return $false
+}
+
+function Test-SgpPattern {
+    param($Rule, $Action)
+    $content = [string]$Action.content
+    $texts = @($content)
+    if ($Action.kind -ceq 'file_write' -and $null -ne $Rule.file_regex) {
+        foreach ($path in @(Get-SgpProperty $Action 'file_paths')) {
+            $view = @([string]$Action.tool, (Get-SgpHomeText ([string]$path)), [string](Get-SgpProperty $Action 'replaced_text'), $content) -join "`n"
+            if ($Rule.file_regex.IsMatch($view)) { return $true }
+        }
+        return $false
+    }
+    if ($Action.kind -ceq 'mcp' -and ($null -ne $Rule.mcp_regex -or $Rule.mcp_command)) {
+        if ($null -ne $Rule.mcp_regex -and $Rule.mcp_regex.IsMatch([string]$Action.tool + "`n" + (Get-SgpHomeText $content))) { return $true }
+        if (-not $Rule.mcp_command) { return $false }
+        $texts = @(Get-SgpMcpCommand $content)
+    }
+    foreach ($text in $texts) {
+        if (-not (Test-SgpKeyword -Keywords $Rule.keywords -Text $text)) { continue }
+        if ($Rule.match -ceq 'command_regex') { $text = Get-SgpCommandText $text }
+        if ($Rule.regex.IsMatch($text)) { return $true }
+        if ($null -ne $Rule.branch_regex) {
+            foreach ($found in $Rule.branch_regex.Matches($text)) {
+                if (Test-SgpSharedBranch -Text $text -Match $found -Action $Action) { return $true }
+            }
+        }
+    }
+    return $false
+}
+
 function Invoke-SumiGuardStopPolicy {
     <#
     .SYNOPSIS
@@ -136,7 +355,7 @@ function Invoke-SumiGuardStopPolicy {
     foreach ($rule in $Rules) {
         if ($rule.kinds -cnotcontains $Action.kind) { continue }
         $hit = $false
-        if ($rule.match -ceq 'regex') { $hit = $rule.regex.IsMatch([string]$Action.content) }
+        if ($rule.match -in 'regex','command_regex') { $hit = Test-SgpPattern -Rule $rule -Action $Action }
         elseif ($rule.match -ceq 'sql_regex') {
             if ($null -eq $sqlText) { $sqlText = Get-SgpSqlText $Action }
             $hit = $rule.regex.IsMatch($sqlText)

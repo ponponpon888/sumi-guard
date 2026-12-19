@@ -65,6 +65,57 @@ Claude Code / Codex の PreToolUse イベント（または汎用の「行動」
 
 精度（誤検知・見逃し）は未測定。ルールを自分用に変えるときは `~/.sumi/guard/stop-rules.json` に置く（あればそちらを使う）。
 
+### 2026-12-19 の拡張（v0.5.0-preview 向け）
+
+合成コーパスでの測定は [記録](../measurements/2026-12-19-stop-rule-expansion.md) を見る。
+
+| ID | 増えた対象 | 承認で1回通せるか |
+|---|---|---|
+| SG-STOP-RM-ROOT | C:\Users とその直下、/home の直下、rd /s、省略形の -Recurse、複数の対象 | 通さない |
+| SG-STOP-SECRET-SEND（新） | .env・鍵ファイル・環境変数の一覧を curl、wget、nc、Invoke-WebRequest などで送る。同じ入力の中でファイルに書いてから送る形と、ReadAllText で読んで送る形も含む | 通さない |
+| SG-STOP-DOWNLOAD-EXEC | `bash <(…)`、`sh -c "$(…)"`、`iex (…)`、変数を経由した iex、途中にパイプを挟む形 | 通せる |
+| SG-STOP-PROD-CHANGE | firebase deploy、fly deploy、vercel promote/rollback、supabase functions deploy、Supabase・Vercel の MCP | 通せる |
+| SG-STOP-PUBLISH（新） | npm・pnpm・yarn publish、docker push、docker build --push | 通せる |
+| SG-STOP-CLOUD-DELETE（新） | terraform destroy、aws s3 rb / rm --recursive、aws rds delete-*、gcloud delete、az group delete、kubectl delete namespace / --all、MCP の削除の道具 | 通せる |
+| SG-STOP-LOCAL-WIPE（新） | git clean の -f と -x、docker system prune の -a と --volumes | 通せる |
+| SG-STOP-SECRET-MCP（新） | MCP の引数に鍵（既存の鍵スキャンを使う） | 通せる |
+
+承認の可否は「取り返しがつくか」と「正しい使い道があるか」で決めた。送った鍵は取り戻せないので SECRET-SEND は通さない。SECRET-MCP は、設定画面の代わりに MCP で鍵を登録する正しい使い道があるので通せる。
+
+順番も変えた。最初に当たったルールで決まるので、承認できないルールを先頭に置く。以前の順番では、1行に強制 push とホーム全体の削除が並ぶと、強制 push の承認で両方が通った。
+
+ルールファイルに増えた書き方（どれも省略でき、以前のファイルはそのまま動く）：
+
+- `match: command_regex`：コマンドが始まる位置だけを見る。コミットメッセージ、検索語、引用したヒアドキュメントで書き出すファイルの中身には反応しない。sudo、npx、`sh -c`、`ssh host "…"` などは読み飛ばす。
+- `keywords`：どれか1つが入力に無ければ照合しない。長い無関係な入力で時間切れになるのを防ぐ。
+- `mcp_pattern`：MCP のとき、`道具名 + 改行 + 引数の JSON` に当てる。
+- `mcp_command: true`：MCP の引数 command・cmd・cli_command・script に、シェルと同じルールを当てる。
+- `fragments`：`{{名前}}` で使い回す正規表現の部品。知らない名前はエラー（止める側）。
+
+### 2026-12-19 の拡張2（v0.5.0-preview 向け）
+
+測定と、止まらないと確かめた形は [記録](../measurements/2026-12-19-stop-rule-expansion-2.md) を見る。
+
+| ID | 止める対象 | 承認で1回通せるか |
+|---|---|---|
+| SG-STOP-GUARD-TAMPER（新） | ~/.claude/settings.json の hooks、~/.codex/hooks.json、~/.sumi/ の書き換え・削除、sumi approve・uninstall の実行 | 通さない |
+| SG-STOP-SQL-DELETE-ALL（拡張） | WHERE の無い UPDATE | 通せる |
+| SG-STOP-DB-WIPE（新） | mongo の dropDatabase、redis の FLUSHALL・FLUSHDB、同じ意味の MCP | 通せる |
+| SG-STOP-GIT-DESTRUCTIVE（新） | push --delete、push origin :名前、main・master の branch -D、tag -d、共有ブランチの reset --hard、filter-repo・filter-branch、MCP でのブランチ・タグ削除 | 通せる |
+| SG-STOP-REPO-DELETE（新） | gh・glab の repo delete と API での削除、GitHub・GitLab の MCP でのリポジトリ削除、vercel remove、supabase projects delete | 通せる |
+| SG-STOP-PC-WEAKEN（新） | Set-ExecutionPolicy の Unrestricted・Bypass（-Scope Process 以外）、Defender の無効化、chmod -R 777、authorized_keys への書き込み | 通せる |
+| SG-STOP-PC-SYSTEM（新） | reg delete、レジストリの Remove-Item、shutdown、Restart-Computer など | 通せる |
+| SG-STOP-SECRET-COPY（新） | 鍵ファイルを別の名前にする cp・mv・Copy-Item など、zip・tar・7z・Compress-Archive に入れる操作 | 通せる |
+
+GUARD-TAMPER を承認できないのは、AI が承認を自分で通せると、ほかのルールがすべて意味を失うため。利用者が自分の PowerShell で行う操作はフックを通らないので、今までどおり実行できる。
+
+ルールファイルに増えた書き方（省略できる）：
+
+- `file_pattern`：ファイル書き込みのとき、`道具名 + 改行 + パス + 改行 + 置き換え前 + 改行 + 新しい中身` に当てる。
+- `shared_branch_pattern`：`pattern` と同じ見方で、今のブランチが共有ブランチか不明なときだけ止める。
+
+実際のホームフォルダは、照合の前に `~` に置き換える。ファイル書き込みの承認は、中身に加えてパスと置き換え前の文字列にも結び付く。
+
 ## 失敗したときの倒し方（外枠での決め方。推測で決めた点）
 
 - イベントが読めない・JSON でない：**通す側**（何も出さない）。標準エラーに1行。壊れたフックで全部止まるのを避けるため（2026-12-16 に日常の Codex で全部止まった件の教訓）。

@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import hashlib
+import json
 import os
 import re
 import signal
@@ -57,6 +58,20 @@ def check(label, ok):
     return ok
 
 
+def corpus(home):
+    """Run every stop-corpus case against the default rules."""
+    folder = Path('tests/fixtures/stop-corpus')
+    total = sum(len(f.read_text().splitlines()) for f in folder.glob('*.jsonl'))
+    code, output = run(home, 'tools/Measure-SumiGuardStopRules.ps1', '-Format', 'Json')
+    try:
+        report = json.loads(output)
+        ran = report['totals']['stop'] + report['totals']['pass']
+        ok = code == 0 and ran == total >= 963 and not report['mistakes']
+    except (ValueError, KeyError, TypeError):
+        ran, ok = 0, False
+    check(f'Stop corpus ({ran}/{total} cases)', ok)
+
+
 def package(home):
     out = home / 'dist'
     tag = Path('VERSION').read_text().strip()
@@ -95,6 +110,7 @@ with TemporaryDirectory() as tmp:
     for label, args in [('Syntax', []), ('Analyzer', ['-FailOnSeverity', 'Error'])]:
         code, output = run(Path(tmp), CI / f'Invoke-SumiGuard{label}Check.ps1', *args)
         check(label, code == 0 and not re.search(r'"success":\s*false', output))
+    corpus(Path(tmp))
 with ThreadPoolExecutor(max_workers=4) as pool:
     results = list(pool.map(test, names))
 known = sum(status == 'KNOWN' for _, status in results)
