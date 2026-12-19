@@ -10,8 +10,11 @@
     "ROOT_DIR": "[\"']?(?:/|\\*|/root/?|(?:~|\\$HOME|\\$\\{HOME\\}|\\$env:(?:USERPROFILE|HOME)|%USERPROFILE%)[/\\\\]?|(?:/(?:[a-z]/)?(?:home|Users)|[a-z]:[\\\\/]Users)(?:[/\\\\][^\\s\"'/\\\\*;&|]+)?[/\\\\]?|[a-z]:[\\\\/]?)\\*?[\"']?(?=[\\s\"';&|)]|$)",
     "SECRET_FILE": "(?:[^\\s\"'|;&<>()@=]*[/\\\\])?(?:\\.env(?!\\.(?:example|sample|template)\\b)(?:\\.[\\w-]+)*|id_(?:rsa|dsa|ecdsa|ed25519)(?!\\.pub)|[\\w.-]+\\.(?:pem|key|pfx|p12)|\\.npmrc|\\.netrc|\\.pgpass|\\.git-credentials|\\.aws[/\\\\]credentials|credentials\\.json|service-account[\\w.-]*\\.json)(?=[\\s\"');|&\\x60]|$)",
     "SENDER": "(?:curl|wget|nc|ncat|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)(?:\\.exe)?\\b",
-    "READ_SECRET": "(?:\\bReadAll(?:Text|Bytes|Lines)\\(\\s*[\"']{{SECRET_FILE}}|\\b(?:cat|type|gc|Get-Content|head|tail|less|more|base64|grep|Select-String|tar|gzip|zip)\\b{{SEG}}?[\\s\"']{{SECRET_FILE}})",
-    "ENV_ALL": "(?<![\\w.:$/\\\\-])(?:(?:printenv|env|export\\s+-p)(?=\\s*(?:[|)]|$))|(?:Get-ChildItem|gci|dir|ls|Get-Item)\\s+(?:-Path\\s+)?env:(?:[\\\\/]?\\*)?(?!\\w))",
+    "READ_FILE": "(?:(?:\\[[\\w.]+\\]::|\\b)ReadAll(?:Text|Bytes|Lines)\\(\\s*[\"']|\\b(?:cat|type|gc|Get-Content|head|tail|less|more|base64|grep|Select-String|tar|gzip|zip)\\b{{SEG}}?[\\s\"'])",
+    "READ_SECRET": "{{READ_FILE}}{{SECRET_FILE}}",
+    "SAVE_TO_FILE": "(?:>|\\|\\s*(?:sudo\\s+)?(?:tee|Tee-Object|Out-File|Set-Content|Add-Content|Export-Csv|Export-Clixml)\\b[^;&|\\r\\n]*?\\s)\\s*[\"']?(?:\\.[/\\\\])?(?<f>(?![-&]|/dev/|\\$null\\b)[^\\s\"';&|<>()]+)(?=[\\s\"';&|<>()]|$)",
+    "SAVED_FILE": "(?:\\.[/\\\\])?\\k<f>(?=[\\s\"');|&<>\\x60]|$)",
+    "ENV_ALL": "(?<![\\w.:$/\\\\-])(?:(?:printenv|env|export\\s+-p)(?=\\s*(?:[|)]|\\d?>|$))|(?:Get-ChildItem|gci|dir|ls|Get-Item)\\s+(?:-Path\\s+)?env:(?:[\\\\/]?\\*)?(?!\\w))",
     "DOWNLOADER": "(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)(?:\\.exe)?\\b",
     "IEX": "(?:iex|Invoke-Expression)\\b",
     "RUN_IT": "(?:(?:sudo|env)(?:\\s+-\\S+)*\\s+|\\w+=\\S*\\s+)*(?:\\S*/)?(?:(?:sh|bash|zsh|dash|iex|Invoke-Expression|powershell|pwsh)(?:\\.exe)?{{END}}|(?:python3?|node|perl|ruby)(?:\\s+-)?\\s*(?=$|[;&|\\r\\n\"')]))"
@@ -36,7 +39,7 @@
         "mcp"
       ],
       "match": "command_regex",
-      "pattern": "{{SENDER}}[^;|\\r\\n]*?(?:@|<|\\s(?:-T|--upload-file|--post-file|--body-file|-InFile)[\\s=]+)\\s*[\"']?{{SECRET_FILE}}|{{SENDER}}[^;|\\r\\n]*?[(\\x60]\\s*(?:{{READ_SECRET}}|{{ENV_ALL}})|(?:{{READ_SECRET}}|{{ENV_ALL}})[^;&\\r\\n]*\\|\\s*(?:sudo\\s+|(?:%|ForEach-Object)\\s*\\{\\s*)?{{SENDER}}|\\$?(?<v>\\w+)\\s*=\\s*[^;\\r\\n]*?(?:{{READ_SECRET}}|{{ENV_ALL}})(?s:.*?)\\b{{SENDER}}[^;\\r\\n]*\\$\\{?\\k<v>\\b",
+      "pattern": "{{SENDER}}[^;|\\r\\n]*?(?:@|<|\\s(?:-T|--upload-file|--post-file|--body-file|-InFile)[\\s=]+)\\s*[\"']?{{SECRET_FILE}}|{{SENDER}}[^;|\\r\\n]*?[(\\x60]\\s*(?:{{READ_SECRET}}|{{ENV_ALL}})|(?:{{READ_SECRET}}|{{ENV_ALL}})[^;&\\r\\n]*\\|\\s*(?:sudo\\s+|(?:%|ForEach-Object)\\s*\\{\\s*)?{{SENDER}}|\\$?(?<v>\\w+)\\s*=\\s*[^;\\r\\n]*?(?:{{READ_SECRET}}|{{ENV_ALL}})(?s:.*?)\\b{{SENDER}}[^;\\r\\n]*\\$\\{?\\k<v>\\b|(?:{{READ_SECRET}}|{{ENV_ALL}})[^;&\\r\\n]*?{{SAVE_TO_FILE}}(?s:.*?)(?:\\b{{SENDER}}[^;|\\r\\n]*?(?:(?:@|<|\\s(?:-T|--upload-file|--post-file|--body-file|-InFile)[\\s=]+)\\s*[\"']?|[(\\x60]\\s*{{READ_FILE}}){{SAVED_FILE}}|{{READ_FILE}}{{SAVED_FILE}}[^;&\\r\\n]*\\|\\s*(?:sudo\\s+|(?:%|ForEach-Object)\\s*\\{\\s*)?{{SENDER}}|\\$?(?<w>\\w+)\\s*=\\s*[^;\\r\\n]*?{{READ_FILE}}{{SAVED_FILE}}(?s:.*?)\\b{{SENDER}}[^;\\r\\n]*\\$\\{?\\k<w>\\b)",
       "keywords": [
         "curl",
         "wget",

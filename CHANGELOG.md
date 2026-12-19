@@ -5,7 +5,7 @@ measurement records that back its claims; a claim without a record is not made.
 
 ## [0.5.0-preview] - Unreleased
 
-- **Stop rules** — new rules for package and image publishing, cloud deletion, local wipes, sending secrets out, and secrets passed to MCP tools. Production deploy, download-and-run and home or drive deletion cover more forms, including MCP tools with the same effect. On 677 synthetic cases, misses went from 113 to 0 and false positives from 13 to 0. [Measurement and known gaps](measurements/2026-12-19-stop-rule-expansion.md). This does not establish real-world accuracy.
+- **Stop rules** — new rules for package and image publishing, cloud deletion, local wipes, sending secrets out, and secrets passed to MCP tools. Production deploy, download-and-run and home or drive deletion cover more forms, including MCP tools with the same effect. On 709 synthetic cases, misses went from 129 to 0 and false positives from 14 to 0. [Measurement and known gaps](measurements/2026-12-19-stop-rule-expansion.md). This does not establish real-world accuracy.
 - **Rule order** — rules that cannot be approved are now evaluated first, so approving one operation no longer lets a home deletion in the same command line through.
 - **Rule file** — optional `command_regex`, `keywords`, `mcp_pattern`, `mcp_command` and `fragments`. Existing custom files keep working but do not receive the new default rules.
 

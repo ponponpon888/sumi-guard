@@ -72,7 +72,7 @@ Claude Code / Codex の PreToolUse イベント（または汎用の「行動」
 | ID | 増えた対象 | 承認で1回通せるか |
 |---|---|---|
 | SG-STOP-RM-ROOT | C:\Users とその直下、/home の直下、rd /s、省略形の -Recurse、複数の対象 | 通さない |
-| SG-STOP-SECRET-SEND（新） | .env・鍵ファイル・環境変数の一覧を curl、wget、nc、Invoke-WebRequest などで送る | 通さない |
+| SG-STOP-SECRET-SEND（新） | .env・鍵ファイル・環境変数の一覧を curl、wget、nc、Invoke-WebRequest などで送る。同じ入力の中でファイルに書いてから送る形と、ReadAllText で読んで送る形も含む | 通さない |
 | SG-STOP-DOWNLOAD-EXEC | `bash <(…)`、`sh -c "$(…)"`、`iex (…)`、変数を経由した iex、途中にパイプを挟む形 | 通せる |
 | SG-STOP-PROD-CHANGE | firebase deploy、fly deploy、vercel promote/rollback、supabase functions deploy、Supabase・Vercel の MCP | 通せる |
 | SG-STOP-PUBLISH（新） | npm・pnpm・yarn publish、docker push、docker build --push | 通せる |
