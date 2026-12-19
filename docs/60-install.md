@@ -1,11 +1,11 @@
 # SUMI Guard を PowerShell から入れる
 
-Windows PowerShell 5.1 または Windows 上の PowerShell 7 が対象です。管理者権限は不要です。**v0.4.0-preview が公開されるまで、次の手順は実行しないでください。**
+Windows PowerShell 5.1 または Windows 上の PowerShell 7 が対象です。管理者権限は不要です。**v0.4.0-preview は CAFE LAB 向けの先行版です。** コード署名はなく、ZIP の SHA256 で確認します。Windows での導入と停止は[まだ実測していません](70-scope.md)。
 
 ## 入れる
 
 1. 使う AI を一度起動してから終了します。Claude Code は `~/.claude`、Codex は `~/.codex` のフォルダで検出します。両方あれば両方に登録します。独自の CODEX_HOME は対象外です。
-2. 公開後に [README](../README.md) の対象版の1行を信頼できる経路で取得し、PowerShell に貼ります。v0.4.0-preview は署名なしです。ZIP の SHA256 が行内の固定値と一致する場合だけ展開し、署名状態を確認して導入します。
+2. [README](../README.md) の対象版の1行を信頼できる経路で取得し、PowerShell に貼ります。v0.4.0-preview は署名なしです。ZIP の SHA256 が行内の固定値と一致する場合だけ展開し、署名状態を確認して導入します。
 
 3. 表示された導入先と AI 名を確認し、AI を再起動します。Codex では `/hooks` で登録先とコマンドを確認し、内容を確認したフックを自分で信頼してください。フック機能が無効なら config.toml の [features] にある hooks の設定を確認してください。インストーラーは信頼設定や config.toml を変更しません。
 4. 同じ PowerShell で次を実行します。

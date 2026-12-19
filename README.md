@@ -2,7 +2,7 @@
 
 Claude Code や Codex の危険な操作を実行前に止め、理由を日本語で知らせる Windows 向けツールです。
 
-**v0.4.0-preview は準備中です。** CAFE LAB で先行利用した後、初回無料で一般公開します。配布物と手動更新の案内は [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases) に掲載します。
+**v0.4.0-preview は CAFE LAB 向けの先行版です。** コード署名はなく、ZIP の SHA256 で配布物を確認します。先行利用の後、初回無料で一般公開します。配布物と手動更新の案内は [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases) に掲載します。
 
 [対応範囲](docs/70-scope.md) · [導入ガイド](docs/60-install.md) · [紹介ページ](docs/site/index.html) · [English](#english)
 
@@ -22,7 +22,7 @@ sumi approve 0123456789ab
 
 ## PowerShell から1行で導入
 
-Windows PowerShell 5.1 または Windows 上の PowerShell 7 が対象です。**公開まで実行しないでください。** v0.4.0-preview にコード署名はありません。下の1行は ZIP の SHA256 を行内の固定値と照合し、一致した場合だけ展開して中の install.ps1 を実行します。
+Windows PowerShell 5.1 または Windows 上の PowerShell 7 が対象です。**CAFE LAB 向けの先行版で、コード署名はありません。** Windows での導入と停止はまだ実測していないため、[確認済みの範囲](#確認済みの範囲)を読んでから使ってください。下の1行は ZIP の SHA256 を行内の固定値と照合し、一致した場合だけ展開して中の install.ps1 を実行します。
 
 この確認は配布者の身元までは証明しません。信頼できる経路でこの1行を入手し、別経路で案内された SHA256 と比べてください。違う場合は実行を中止してください。
 
@@ -73,6 +73,6 @@ STOP の判定は PC 内で行います。**SUMI Guard は操作内容や診断�
 
 ## English
 
-SUMI Guard is a Windows tool designed to stop risky Claude Code and Codex actions before execution and explain why in Japanese. The unsigned v0.4.0-preview release is in preparation. A CAFE LAB pilot will precede the free initial public release. Check [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases) for installation and manual updates. Do not run the example above before publication.
+SUMI Guard is a Windows tool designed to stop risky Claude Code and Codex actions before execution and explain why in Japanese. v0.4.0-preview is an unsigned early release for the CAFE LAB pilot, which precedes the free general release. STOP was measured with both agents in Linux containers; installation and STOP behavior on Windows are not yet verified. Check [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases) for installation and manual updates. The command above checks the ZIP against a pinned SHA256 before extracting it. Compare that value with one shared through a separate trusted channel.
 
 Decisions stay local. Guard sends no automatic diagnostics. Downloads and AI service traffic are separate. Run `sumi uninstall` to remove Guard and keep events. [MIT](LICENSE) · [General questions](https://gitlab.com/shingokumon-group/sumi-guard/-/issues) · [Private security reporting](SECURITY.md).
