@@ -2,7 +2,8 @@
 param(
     [string]$OutputDirectory,
     [string]$CertificateThumbprint,
-    [uri]$TimestampServer
+    [uri]$TimestampServer,
+    [switch]$UpdateDocuments
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -37,29 +38,65 @@ try {
         $null = [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target))
         [IO.File]::Copy((Join-Path $root $file), $target)
     }
+    [IO.File]::Copy("$root/tools/Install-SumiGuardArchive.ps1", "$payload/install.ps1")
     if ($CertificateThumbprint) {
+        if ($CertificateThumbprint -notmatch '^[0-9A-Fa-f]{40}$') { throw 'Invalid certificate thumbprint.' }
         $scripts = @(Get-ChildItem -LiteralPath $payload -Recurse -File |
             Where-Object { $_.Extension -in '.ps1','.psm1','.psd1' } | Select-Object -ExpandProperty FullName)
         if (-not (& $signer -Path $scripts @sign)) { throw 'Signing requested but unavailable.' }
     }
-    else { Write-Warning 'UNSIGNED candidate for local checks only. Do not publish.' }
+    elseif ($tag -cne 'v0.4.0-preview') { throw 'This release requires a signing certificate.' }
 
+    # Stable entry order, timestamps and paths: README and release notes
+    # are outside the archive so updating their digest cannot change it.
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zipName = "sumi-guard-$tag.zip"
     $zip = Join-Path $out $zipName
-    [IO.Compression.ZipFile]::CreateFromDirectory($payload, $zip)
+    $archive = [IO.Compression.ZipFile]::Open($zip, 'Create')
+    try {
+        foreach ($file in $files + @('install.ps1')) {
+            $entry = $archive.CreateEntry($file, [IO.Compression.CompressionLevel]::NoCompression)
+            $entry.LastWriteTime = [DateTimeOffset]::new(2000,1,1,0,0,0,[TimeSpan]::Zero)
+            $stream = $entry.Open()
+            try {
+                $bytes = [IO.File]::ReadAllBytes((Join-Path $payload $file))
+                $stream.Write($bytes,0,$bytes.Length)
+            } finally { $stream.Dispose() }
+        }
+    } finally { $archive.Dispose() }
     $digest = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
-    # Bind the immutable archive digest into the bootstrap before signing.
-    $bootstrap = Join-Path $out 'install.ps1'
-    $template = [IO.File]::ReadAllText("$root/install.ps1")
-    $rendered = $template.Replace('@RELEASE_TAG@', $tag).Replace('@ARCHIVE_SHA256@', $digest)
-    [IO.File]::WriteAllText($bootstrap, $rendered, [Text.Encoding]::ASCII)
-    if ($CertificateThumbprint -and -not (& $signer -Path $bootstrap @sign)) { throw 'Bootstrap unsigned.' }
-    $scriptHash = (Get-FileHash -LiteralPath $bootstrap -Algorithm SHA256).Hash
-    [IO.File]::WriteAllLines("$out/SHA256SUMS.txt", [string[]]@("$digest  $zipName", "$scriptHash  install.ps1"), [Text.Encoding]::ASCII)
+    $url = "https://gitlab.com/shingokumon-group/sumi-guard/-/releases/$tag/downloads/$zipName"
+    $mode = 'unsigned'
+    $signatureCheck = 'if ($s.Status -ne "NotSigned") { throw "Unexpected signature status" }'
+    if ($CertificateThumbprint) {
+        $mode = 'signed'
+        $signatureCheck = 'if ($s.Status -ne "Valid" -or $s.SignerCertificate.Thumbprint -ne "' + $CertificateThumbprint + '") { throw "Invalid signature" }'
+    }
+    $template = [IO.File]::ReadAllText("$root/tools/release-command.txt").Trim()
+    $command = $template.Replace('@URL@',$url).Replace('@SHA@',$digest).Replace('@TAG@',$tag).Replace('@CHECK@',$signatureCheck)
+    $utf8 = New-Object Text.UTF8Encoding($false)
+    [IO.File]::WriteAllText("$out/SHA256SUMS.txt", "$digest  $zipName" + [Environment]::NewLine, [Text.Encoding]::ASCII)
+    [IO.File]::WriteAllText("$out/install-command.txt", $command, $utf8)
+
+    foreach ($doc in 'README.md','docs/release-notes-template.md') {
+        $text = [IO.File]::ReadAllText("$root/$doc")
+        $start = '<!-- SUMI-RELEASE-BEGIN -->'
+        $end = '<!-- SUMI-RELEASE-END -->'
+        $a = $text.IndexOf($start)
+        $b = $text.IndexOf($end)
+        if ($a -lt 0 -or $b -le $a) { throw "Missing release markers: $doc" }
+        $block = @($start, "$tag / $mode", '', '```powershell', $command, '```', $end) -join [char]10
+        $text = $text.Substring(0, $a) + $block + $text.Substring($b + $end.Length)
+        $name = if ($doc -eq 'README.md') { 'README.md' } else { 'RELEASE-NOTES.md' }
+        [IO.File]::WriteAllText("$out/$name", $text, $utf8)
+    }
     $null = [IO.Directory]::CreateDirectory($dest)
-    foreach ($file in $zipName,'install.ps1','SHA256SUMS.txt') {
+    foreach ($file in $zipName,'SHA256SUMS.txt','install-command.txt','README.md','RELEASE-NOTES.md') {
         [IO.File]::Copy((Join-Path $out $file), (Join-Path $dest $file))
+    }
+    if ($UpdateDocuments) {
+        [IO.File]::Copy("$out/README.md", "$root/README.md", $true)
+        [IO.File]::Copy("$out/RELEASE-NOTES.md", "$root/docs/release-notes-$tag.md", $true)
     }
     "SUMI Guard $tag -> $dest"
 }

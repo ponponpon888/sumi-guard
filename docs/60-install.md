@@ -1,15 +1,11 @@
 # SUMI Guard を PowerShell から入れる
 
-Windows PowerShell 5.1 または Windows 上の PowerShell 7 が対象です。管理者権限は不要です。**署名付き v0.4.0-preview が公開されるまで、次の手順は実行しないでください。**
+Windows PowerShell 5.1 または Windows 上の PowerShell 7 が対象です。管理者権限は不要です。**v0.4.0-preview が公開されるまで、次の手順は実行しないでください。**
 
 ## 入れる
 
 1. 使う AI を一度起動してから終了します。Claude Code は `~/.claude`、Codex は `~/.codex` のフォルダで検出します。両方あれば両方に登録します。独自の CODEX_HOME は対象外です。
-2. [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases) で配布元・タグ・署名者を確認します。以下の1行は一時ファイルに固定版の install.ps1 を取得し、Windows で署名が有効な場合だけ実行します。署名者の個別照合は下記の手順で行ってください。
-
-```powershell
-& { $p=Join-Path $env:TEMP "$(New-Guid).ps1"; try { iwr -UseBasicParsing https://gitlab.com/shingokumon-group/sumi-guard/-/releases/v0.4.0-preview/downloads/install.ps1 -OutFile $p -ErrorAction Stop; if ((Get-AuthenticodeSignature $p).Status -ne 'Valid') { throw 'Invalid signature' }; & $p } finally { [IO.File]::Delete($p) } }
-```
+2. 公開後に [README](../README.md) の対象版の1行を信頼できる経路で取得し、PowerShell に貼ります。v0.4.0-preview は署名なしです。ZIP の SHA256 が行内の固定値と一致する場合だけ展開し、署名状態を確認して導入します。
 
 3. 表示された導入先と AI 名を確認し、AI を再起動します。Codex では `/hooks` で登録先とコマンドを確認し、内容を確認したフックを自分で信頼してください。フック機能が無効なら config.toml の [features] にある hooks の設定を確認してください。インストーラーは信頼設定や config.toml を変更しません。
 4. 同じ PowerShell で次を実行します。
@@ -42,14 +38,14 @@ sumi approve 0123456789ab
 
 1. `sumi status` で現在の版を控えます。`sumi update` は手動で呼んだときだけ GitLab の最新リリースを調べ、タグを比較して案内します。自動インストールはしません。
 2. AI を閉じ、AI の設定、個別ルール、導入情報とバックアップを安全な場所に退避します。保留中の操作と未使用の承認を確認し、更新中は操作を再試行しないでください。
-3. 希望するタグの install.ps1 を専用フォルダに保存します。PowerShell で `Get-AuthenticodeSignature .\install.ps1 | Format-List Status,SignerCertificate` を実行します。Valid であることと、署名者・証明書の拇印が所有者から別途確認した情報に一致することを確かめます。実行ポリシーに拒否されたら管理者に相談します。
-4. 例として `.\install.ps1 -Version v0.4.0-preview` を実行します。省略時はその配布物の版です。別の版を指定した場合、その版の導入スクリプトの署名と版、元の署名者との拇印の一致も確認します。証明書が変わったら新しい配布物を個別に確認します。
-5. ZIP と SHA256SUMS.txt は同じ固定タグから取得します。署名付きスクリプト内の値と一覧、ZIP の SHA-256 が一致しない場合は導入を中止します。再取得しても失敗する場合は作業を中断してください。
+3. 希望するタグのリリースノートから、その版の SHA256 を含む導入コマンドを取得します。
+4. 別経路で確認した値と照合してから実行します。署名付きの版では署名と拇印も確認されます。
+5. 不一致や実行ポリシーによる拒否があれば中断してください。確認を省略せず管理者に相談します。
 6. `sumi status`、`sumi doctor`、`sumi test` を確認し、AI を再起動します。Codex はフックの信頼状態も確認します。
 
-**以前の版へ戻すとき**は、記録しておいた旧版のリリースノートで設定の互換性を確認します。新旧ファイルの混在を避けるため、AI を閉じ、退避後に `sumi uninstall` で本体を外します。events は残します。旧版の署名付き install.ps1 を取得して、上記の手順で旧タグを指定します。必要な個別設定だけを戻し、再診断します。更新途中に失敗した場合も自動復旧しないため、設定とバックアップを比較してください。
+**以前の版へ戻すとき**は、記録しておいた旧版のリリースノートで設定の互換性を確認します。新旧ファイルの混在を避けるため、AI を閉じ、退避後に `sumi uninstall` で本体を外します。events は残します。旧版のリリースノートにある検証付きの手順を使います。必要な個別設定だけを戻し、再診断します。更新途中に失敗した場合も自動復旧しないため、設定とバックアップを比較してください。
 
-v0.3.0-preview はこの導入方式より前の版です。署名付きの旧配布物がない場合は STOP を外し、[従来版の手順](https://gitlab.com/shingokumon-group/sumi-guard/-/blob/v0.3.0-preview/README.md) を確認します。
+v0.3.0-preview はこの導入方式より前の版です。STOP を外し、[従来版の手順](https://gitlab.com/shingokumon-group/sumi-guard/-/blob/v0.3.0-preview/README.md) を確認します。
 
 ## 外す
 

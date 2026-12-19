@@ -2,7 +2,7 @@
 
 Claude Code や Codex の危険な操作を実行前に止め、理由を日本語で知らせる Windows 向けツールです。
 
-**v0.4.0-preview は準備中です。** CAFE LAB で先行利用した後、初回無料で一般公開します。署名付きの配布物と手動更新の案内は [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases) に掲載します。
+**v0.4.0-preview は準備中です。** CAFE LAB で先行利用した後、初回無料で一般公開します。配布物と手動更新の案内は [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases) に掲載します。
 
 [対応範囲](docs/70-scope.md) · [導入ガイド](docs/60-install.md) · [紹介ページ](docs/site/index.html) · [English](#english)
 
@@ -22,11 +22,17 @@ sumi approve 0123456789ab
 
 ## PowerShell から1行で導入
 
-Windows PowerShell 5.1 または Windows 上の PowerShell 7 が対象です。**署名付きリリースの公開まで実行しないでください。** 公開後は配布元と署名者を確認してください。下の1行は固定版の導入スクリプトの署名を Windows で検証し、ZIP の SHA-256 が一致した場合だけ導入します。
+Windows PowerShell 5.1 または Windows 上の PowerShell 7 が対象です。**公開まで実行しないでください。** v0.4.0-preview にコード署名はありません。下の1行は ZIP の SHA256 を行内の固定値と照合し、一致した場合だけ展開して中の install.ps1 を実行します。
+
+この確認は配布者の身元までは証明しません。信頼できる経路でこの1行を入手し、別経路で案内された SHA256 と比べてください。違う場合は実行を中止してください。
+
+<!-- SUMI-RELEASE-BEGIN -->
+v0.4.0-preview / unsigned
 
 ```powershell
-& { $p=Join-Path $env:TEMP "$(New-Guid).ps1"; try { iwr -UseBasicParsing https://gitlab.com/shingokumon-group/sumi-guard/-/releases/v0.4.0-preview/downloads/install.ps1 -OutFile $p -ErrorAction Stop; if ((Get-AuthenticodeSignature $p).Status -ne 'Valid') { throw 'Invalid signature' }; & $p } finally { [IO.File]::Delete($p) } }
+& { $ErrorActionPreference='Stop'; $d=Join-Path ([IO.Path]::GetTempPath()) (New-Guid).ToString(); $null=New-Item -ItemType Directory -Path $d; try { $z=Join-Path $d 'guard.zip'; iwr -UseBasicParsing 'https://gitlab.com/shingokumon-group/sumi-guard/-/releases/v0.4.0-preview/downloads/sumi-guard-v0.4.0-preview.zip' -OutFile $z; if ((Get-FileHash -LiteralPath $z -Algorithm SHA256).Hash -ne '07F4E14CE3A46FB24BAAC369412B92FF8765C0B3EF3580841AA9839BDCCD05A5') { throw 'ZIP SHA256 mismatch' }; Expand-Archive -LiteralPath $z -DestinationPath "$d/app"; $p="$d/app/install.ps1"; $s=Get-AuthenticodeSignature -LiteralPath $p; if ($s.Status -ne "NotSigned") { throw "Unexpected signature status" }; if ($s.Status -eq 'NotSigned') { 'この版は署名なし。SHA256 照合で確認済み' }; & $p -Version 'v0.4.0-preview' } finally { [IO.Directory]::Delete($d,$true) } }
 ```
+<!-- SUMI-RELEASE-END -->
 
 1. 使う AI を一度起動して閉じます。導入時は標準の設定フォルダがある AI にフックを追記し、既存設定を日時付きでバックアップします。
 2. AI を再起動します。Codex では `/hooks` で内容を確認し、信頼するフックを選びます。
@@ -51,13 +57,13 @@ STOP の判定は PC 内で行います。**SUMI Guard は操作内容や診断�
 - `sumi doctor` の見方と復旧手順は [困ったとき](docs/61-troubleshooting.md) をご覧ください。
 - 記録の例、外部に送らない情報、消し方は [プライバシー](docs/80-privacy.md) にまとめています。
 - 使い方や不具合は [GitLab Issues](https://gitlab.com/shingokumon-group/sumi-guard/-/issues) へ。「不具合」「誤検知・見逃し」「要望」から選び、実際のログや鍵は添付しないでください。
-- 脆弱性は公開 Issue に書かず、[非公開窓口の案内](SECURITY.md)をご覧ください。連絡先は準備中です。
+- 脆弱性は公開 Issue に書かず、[shingokumon@gmail.com](mailto:shingokumon@gmail.com) へ。件名に `[SUMI Guard security]` を含めてください。初回返信は7日以内が目安です。[報告時の注意](SECURITY.md)
 - [MIT ライセンス](LICENSE)。初回の本体は無料です。AI サービスの利用料は別です。
 
 既存版をお使いの方へ　[Lite・MONITOR・旧強制モードの手順](https://gitlab.com/shingokumon-group/sumi-guard/-/blob/d97cb06ef3f78f98b09daa98a0d4da8fb63065a0/README.md) · [変更履歴](CHANGELOG.md) · [測定記録](measurements/)
 
 ## English
 
-SUMI Guard is a Windows tool designed to stop risky Claude Code and Codex actions before execution and explain why in Japanese. The signed v0.4.0-preview release is in preparation. A CAFE LAB pilot will precede the free initial public release. Check [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases) for installation and manual updates. Do not run the example above before publication.
+SUMI Guard is a Windows tool designed to stop risky Claude Code and Codex actions before execution and explain why in Japanese. The unsigned v0.4.0-preview release is in preparation. A CAFE LAB pilot will precede the free initial public release. Check [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases) for installation and manual updates. Do not run the example above before publication.
 
-Decisions stay local. Guard sends no automatic diagnostics. Downloads and AI service traffic are separate. Run `sumi uninstall` to remove Guard and keep events. [MIT](LICENSE) · [General questions](https://gitlab.com/shingokumon-group/sumi-guard/-/issues) · [Private security reporting](SECURITY.md) (contact pending).
+Decisions stay local. Guard sends no automatic diagnostics. Downloads and AI service traffic are separate. Run `sumi uninstall` to remove Guard and keep events. [MIT](LICENSE) · [General questions](https://gitlab.com/shingokumon-group/sumi-guard/-/issues) · [Private security reporting](SECURITY.md).
