@@ -34,6 +34,13 @@ sumi approve 0123456789ab
 | 手元の一括削除（`git clean -fdx`、`docker system prune -a --volumes`） | 通せる | 次の版 |
 | `.env`・鍵ファイル・環境変数の一覧を外へ送る | 通せない | 次の版 |
 | 鍵に見える文字列を MCP の道具に渡す | 通せる | 次の版 |
+| SUMI Guard の停止・削除・設定変更、AI による `sumi approve` や `sumi uninstall` | 通せない | 次の版 |
+| 条件のない一括更新（`UPDATE`）、mongo の `dropDatabase`、redis の `FLUSHALL`・`FLUSHDB` | 通せる | 次の版 |
+| Git のブランチ・タグの削除と履歴の書き換え（`git push --delete`、共有ブランチでの `git reset --hard`、`git filter-repo` など） | 通せる | 次の版 |
+| リポジトリやサービス全体の削除（`gh repo delete`、`vercel remove`、`supabase projects delete`） | 通せる | 次の版 |
+| PC の守りを弱める変更（実行ポリシーの緩和、Defender の無効化、`chmod -R 777`、`authorized_keys` への書き込み） | 通せる | 次の版 |
+| レジストリの削除、PC の停止・再起動 | 通せる | 次の版 |
+| `.env`・鍵ファイルを別の名前や書庫に移す（`cp`、`zip`、`tar`） | 通せる | 次の版 |
 
 「次の版」は開発中の v0.5.0-preview で、公開中の v0.4.0-preview には入っていません。次の版では、Supabase や Vercel などの MCP を通した同じ意味の操作も対象にします。[守れない範囲](docs/70-scope.md#守れない範囲)もあります。
 

@@ -37,6 +37,13 @@ CAFE LAB で、AI と一緒にコードを書き、仲間とリポジトリを�
 | PC のファイル | `C:\Users` とその直下、`/home` の直下の再帰削除 | `rm -rf ./dist` | 不可 |
 | 鍵と環境変数 | `.env`・鍵ファイル・環境変数の一覧を curl や Invoke-WebRequest で送る | `.env.example` の送信、`$TOKEN` を使う通常の API 呼び出し | 不可 |
 | MCP に渡す鍵 | 鍵に見える文字列を MCP の道具に渡す | 変数名だけを渡す | 可能 |
+| SUMI Guard 自身 | `~/.claude/settings.json` の hooks、`~/.codex/hooks.json`、`~/.sumi/` の書き換え・削除、`sumi uninstall`、`sumi approve` | 設定の読み取り、`sumi status`、hooks に触れない Edit | 不可 |
+| 保存データ | `WHERE` の無い `UPDATE`、mongo の `dropDatabase`、redis の `FLUSHALL`・`FLUSHDB` | `WHERE` 付きの更新、`redis-cli DEL` | 可能 |
+| Git の履歴 | `git push --delete`、`git push origin :名前`、`git branch -D main`、`git tag -d`、共有ブランチでの `git reset --hard`、`git filter-repo`・`filter-branch` | 作業ブランチでの `git reset --hard`、`git branch -D feature/x` | 可能 |
+| リポジトリとサービス | `gh repo delete`、`glab repo delete`、GitHub・GitLab の MCP での削除、`vercel remove`、`supabase projects delete` | `gh repo view`、`vercel ls` | 可能 |
+| PC の守り | `Set-ExecutionPolicy` の Unrestricted・Bypass、Defender の無効化、`chmod -R 777`、`authorized_keys` への書き込み | `-Scope Process` の指定、`chmod -R 755` | 可能 |
+| PC の状態 | `reg delete`、`Remove-Item HKLM:`、`shutdown`、`Restart-Computer` | `reg query`、`shutdown /a` | 可能 |
+| 鍵ファイル | `.env`・`*.pem`・`id_rsa` などを別の名前や zip・tar に移す | `cp .env.example .env`、`cp .env .env.local` | 可能 |
 
 MCP では、本番への反映、公開、クラウドの削除を道具の名前と引数で判定します。コマンドを受け取る道具には、シェルと同じルールを使います。
 
@@ -46,7 +53,9 @@ MCP では、本番への反映、公開、クラウドの削除を道具の名�
 
 - 最初に AI に渡す権限を絞ってください。フックを通らない操作、無効なフック、読み取れない入力は止められないことがあります。ルールに一致しなかった操作の安全性は保証できません。
 - [合成455件](../measurements/2026-12-18-stop-rule-precision.md)では調整後の誤検知・見逃しが各0件でした。複雑な SQL やテストデータを含む入力など、実際の作業では誤判定が起こり得ます。
-- 次の版のルールは[合成709件](../measurements/2026-12-19-stop-rule-expansion.md)で調整しました。スクリプトの中で実行される操作、別名や変数で組み立てたコマンド、コピーや圧縮をしてから送る鍵、書く操作と送る操作が別々の送信は止められません。
+- 次の版のルールは[合成963件](../measurements/2026-12-19-stop-rule-expansion-2.md)で調整しました。スクリプトの中で実行される操作、別名や変数で組み立てたコマンド、フォルダごと圧縮した鍵、書く操作と送る操作が別々の送信は止められません。止まらないと確かめた形は測定記録にあります。
+- SUMI Guard 自身の保護は、標準の場所（`~/.claude`、`~/.codex`、`~/.sumi`）だけが対象です。`~/.codex/config.toml` での hooks の無効化や、別の場所に置いた SUMI Guard の削除は止められません。
+- `git reset --hard` は、今のブランチを確認できない場合も止めます。
 - `supabase db push` のリンク先が本番かどうかは判定できないため、手元向けと分かる場合以外は止めます。
 - `~/.sumi/guard/stop-rules.json` に自分用のルールを置いている場合、新しい既定ルールは自動では加わりません。
 - 同じ Windows ユーザーの権限で設定変更や承認コマンドを実行できる相手を隔離する仕組みはありません。実行済みの変更の取り消しやデータ復旧も行いません。
