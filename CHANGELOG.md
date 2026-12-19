@@ -3,13 +3,13 @@
 All notable changes to SUMI Guard. Dates are JST. Each release links the
 measurement records that back its claims; a claim without a record is not made.
 
-## [0.4.0-preview] - Unreleased
+## [0.4.0-preview] - 2026-12-19
 
 - **Inventory (S1)** — read-only inspection of Claude Code and Codex settings, separate from runtime enforcement. [Windows fixtures](measurements/2026-12-05-s1-defense-inventory.md).
 - **STOP (S2–S5)** — shared action format, rule-based pre-tool denial, expiring one-use approvals tied to content, secret checks on writes, and local decision/human events. [Design](docs/51-stop-pipeline.md) · Denials confirmed on all three routes (shell, file write, MCP) with both agents in Linux containers: [Codex](measurements/2026-12-18-s2-codex-stop-docker.md) · [Claude Code](measurements/2026-12-19-claude-code-stop-docker.md).
 - **Rules** — zero misses and false positives on 455 tuning fixtures. [Limitations](measurements/2026-12-18-stop-rule-precision.md) include complex shell and SQL inputs. This result does not establish real-world accuracy.
 - **Product and support** — [scope](docs/70-scope.md), Japanese onboarding, per-rule stop messages, configuration backups, removal, doctor, [troubleshooting](docs/61-troubleshooting.md), [privacy](docs/80-privacy.md) and issue templates.
-- **Distribution** — versioned ZIP, SHA-256 manifest, Authenticode signing workflow and explicit update checks. [Release guide](docs/90-release.md). Signing and publication pending.
+- **Distribution** — versioned ZIP, SHA-256 manifest, Authenticode signing workflow and explicit update checks. [Release guide](docs/90-release.md). This preview is unsigned; the install command pins the SHA-256 of the ZIP.
 - **Upgrade note** — the new installer registers STOP hooks for detected standard profiles. Existing Lite and MONITOR setups are not automatically migrated. Review hooks and permissions before use. The inventory CLI is available in the source tree.
 
 Not yet verified: installation and STOP behavior on Windows, and the 24 tests excluded from the Linux release check, including the ClaudeMonitorHookProfile test that previously hung on Windows.
