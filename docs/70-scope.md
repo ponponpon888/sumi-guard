@@ -9,8 +9,8 @@ CAFE LAB で、AI と一緒にコードを書き、仲間とリポジトリを�
 | 対象 | v0.4.0-preview の範囲 | 現在の確認状況 |
 |---|---|---|
 | Windows | Windows PowerShell 5.1、Windows 上の PowerShell 7 | 新しい導入から削除までの実機確認はこれからです。Linux の一時ホームでは合成試験を実施しました。 |
-| Claude Code | 標準の `~/.claude/settings.json` に登録する実行前フック | [旧強制モードの実測](../measurements/2026-10-28-gate4-operator-check.md)があります。新しい STOP フックの実測はこれからです。 |
-| Codex CLI | 標準の `~/.codex/hooks.json` に登録する実行前フック。利用者が信頼状態を確認します。 | [Linux コンテナの 0.179.0](../measurements/2026-12-18-s2-codex-stop-docker.md) で拒否、1回の承認、再拒否を確認しました。Windows での動作は未確認です。 |
+| Claude Code | 標準の `~/.claude/settings.json` に登録する実行前フック | [旧強制モードの実測](../measurements/2026-10-28-gate4-operator-check.md)があります。新しい STOP フックは [Linux コンテナの v2.1.353](../measurements/2026-12-19-claude-code-stop-docker.md) でシェル・ファイル書き込み・MCP の拒否を確認しました。Windows での動作は未確認です。 |
+| Codex CLI | 標準の `~/.codex/hooks.json` に登録する実行前フック。利用者が信頼状態を確認します。 | [Linux コンテナの 0.179.0](../measurements/2026-12-18-s2-codex-stop-docker.md) でシェル・ファイル書き込み・MCP の拒否と、シェルでの1回の承認、再拒否を確認しました。Windows での動作は未確認です。 |
 
 独自の CODEX_HOME は自動登録の対象外です。macOS・Linux への一般配布、クラウドだけで動く AI、ロボットの実機制御は初回の対象に含めません。
 

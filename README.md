@@ -38,6 +38,15 @@ v0.4.0-preview / unsigned
 2. AI を再起動します。Codex では `/hooks` で内容を確認し、信頼するフックを選びます。
 3. `sumi status` で登録を、`sumi test` で合成データの停止判定を確認します。実際の AI で止まるかどうかは別途確認が必要です。
 
+## 確認済みの範囲
+
+| AI | シェル | ファイル書き込み | MCP | 測定記録 |
+|---|---|---|---|---|
+| Claude Code v2.1.353 | 停止を確認 | 停止を確認 | 停止を確認 | [2026-12-19](measurements/2026-12-19-claude-code-stop-docker.md) |
+| Codex CLI 0.179.0 | 停止を確認 | 停止を確認 | 停止を確認 | [2026-12-18](measurements/2026-12-18-s2-codex-stop-docker.md) |
+
+どちらも Linux コンテナでの実測です。**Windows 上での導入と停止、Windows 専用テスト24本は未確認です。**
+
 ## 手動で更新する
 
 `sumi status` で使用中の版を確認します。`sumi update` は GitLab Releases に問い合わせ、更新候補を案内するだけです。[版の指定と旧版への戻し方](docs/60-install.md#手動更新と切り戻し)を確認してから、自分で更新します。
