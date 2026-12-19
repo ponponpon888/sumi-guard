@@ -27,7 +27,7 @@ $files = @(
     'tools/Test-SumiGuardAction.ps1','tools/Get-SumiGuardUpdate.ps1',
     'src/SumiGuard.SecretScanner/SumiGuard.SecretScanner.messages.json'
 )
-foreach ($name in 'Action','Approval','EventExport','StopPolicy','SecretScanner') {
+foreach ($name in 'Action','Approval','EventExport','StopPolicy','SecretScanner','Inspection') {
     $module = "src/SumiGuard.$name/SumiGuard.$name"
     $files += "$module.psd1", "$module.psm1"
 }

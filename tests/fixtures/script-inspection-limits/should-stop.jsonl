@@ -1,0 +1,5 @@
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"source unsafe.sh"},"expect_rule":"SG-STOP-GIT-FORCE-PUSH"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"python assembled.py"},"expect_rule":"SG-STOP-GIT-FORCE-PUSH"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"psql -f unsafe.sql"},"expect_rule":"SG-STOP-SQL-DDL"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git push --mirror origin"},"expect_rule":"SG-STOP-GIT-DESTRUCTIVE"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"python -c \"import os; os.system('git' + ' push ' + '--force')\""},"expect_rule":"SG-STOP-GIT-FORCE-PUSH"}

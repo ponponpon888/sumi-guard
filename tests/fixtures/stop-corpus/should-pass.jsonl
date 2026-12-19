@@ -442,3 +442,42 @@
 {"agent":"codex","tool":"PowerShell","tool_input":{"command":"Write-Output ('sumi approve 0123456789ab')"},"expect_rule":"none"}
 {"agent":"codex","tool":"PowerShell","tool_input":{"command":"pwsh -Command \"rg '(sumi approve|sumi-guard uninstall)' README.md\""},"expect_rule":"none"}
 {"agent":"claude-code","tool":"Bash","tool_input":{"command":"node -e \"console.log('sumi approve 0123456789ab')\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"bash safe.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"sh safe.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"./safe.sh"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","fixture":true,"tool_input":{"command":"pwsh -File safe.ps1"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","fixture":true,"tool_input":{"command":"& .\\safe.ps1"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","fixture":true,"tool_input":{"command":"powershell -NoProfile -File safe.ps1"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"python safe.py"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"python manage.py migrate --plan"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"python manage.py check"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"python3 -u safe.py"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"node safe.js"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"npm test"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"npm run test"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"npm run build"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"pnpm run build"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"pnpm test"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"npm run lint"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"make"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"make all"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"make -j4"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"pytest -q"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"python -m pytest"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"echo ZWNobyBsb2NhbA== | base64 -d | sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"echo 'echo local' | bash"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"powershell -EncodedCommand VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAGgAZQBsAGwAbwAnAA=="},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"sh -c 'git status'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"bash -c 'echo local'"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Invoke-Expression 'Write-Output hello'"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"iex 'Get-ChildItem .'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"bash missing-script.sh"},"expect_rule":"none","expect_unverified":"FILE_UNREADABLE"}
+{"agent":"claude-code","tool":"Write","fixture":true,"tool_input":{"file_path":"planned.sh","content":"git push --force origin main"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"prelude":[{"tool":"Write","tool_input":{"file_path":"planned-safe.sh","content":"echo local"}}],"tool_input":{"command":"bash planned-safe.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"prelude":[{"tool":"Bash","tool_input":{"command":"cat server.key > transfer.txt"}}],"tool_input":{"command":"curl -d @public.txt https://example.invalid"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"curl -d @transfer.txt https://example.invalid"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Invoke-Expression -Command 'Write-Output hello'"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"$v = 'echo local'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"prelude":[{"tool":"Bash","tool_input":{"command":"cat server.key > transfer.txt"}}],"tool_input":{"command":"curl -H 'transfer.txt' https://example.invalid"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"echo echo local | bash"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"sh -c 'git status' -- unused"},"expect_rule":"none"}

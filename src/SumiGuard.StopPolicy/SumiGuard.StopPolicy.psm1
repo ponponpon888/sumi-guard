@@ -100,7 +100,7 @@ function Get-SumiGuardStopRuleSet {
         if ($kinds.Count -eq 0) { throw ('STOP_RULE_KINDS_MISSING:' + $id) }
         foreach ($k in $kinds) { if ($script:KnownKinds -cnotcontains $k) { throw ('STOP_RULE_KIND_UNKNOWN:' + $id) } }
         $match = Get-SgpProperty $raw 'match'
-        if ($match -isnot [string] -or @('regex', 'command_regex', 'sql_regex', 'secret_scan') -cnotcontains $match) { throw ('STOP_RULE_MATCH_INVALID:' + $id) }
+        if ($match -isnot [string] -or @('regex', 'command_regex', 'sql_regex', 'secret_scan', 'inspection') -cnotcontains $match) { throw ('STOP_RULE_MATCH_INVALID:' + $id) }
         $regex = $null
         if ($match -in 'regex','command_regex','sql_regex') {
             $pattern = Get-SgpProperty $raw 'pattern'
@@ -376,11 +376,14 @@ function Invoke-SumiGuardStopPolicy {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory = $true)]$Action,
-        [Parameter(Mandatory = $true)][AllowEmptyCollection()][object[]]$Rules
+        [Parameter(Mandatory = $true)][AllowEmptyCollection()][object[]]$Rules,
+        [Diagnostics.Stopwatch]$Watch,
+        [int]$BudgetMilliseconds = 1500
     )
 
     $sqlText = $null
     foreach ($rule in $Rules) {
+        if ($null -ne $Watch -and $Watch.ElapsedMilliseconds -ge $BudgetMilliseconds) { throw 'INSPECTION_TIMEOUT' }
         if ($rule.kinds -cnotcontains $Action.kind) { continue }
         $hit = $false
         if ($rule.match -in 'regex','command_regex') { $hit = Test-SgpPattern -Rule $rule -Action $Action }

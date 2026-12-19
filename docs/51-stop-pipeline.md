@@ -23,6 +23,7 @@ Claude Code / Codex の PreToolUse イベント（または汎用の「行動」
   │
   ▼ SumiGuard.Action        … 共通の「行動」の形にする（agent・tool・kind・content_hash）
   ▼ SumiGuard.StopPolicy    … 止めるルール（config/stop-rules.default.json）。結果は none か deny だけ
+  ▼ SumiGuard.Inspection    … ローカルのスクリプト、固定の実行文字列、セッション内の観測も同じルールで確認（未公開）
   ├─ none → 何も出さない。AI 側のいつもの許可の流れに任せる（Guard は allow を返さない）
   └─ deny
        ├─ 承認できるルールで、人が同じ中身を承認済み → 1回だけ通す（SumiGuard.Approval）
@@ -39,6 +40,7 @@ Claude Code / Codex の PreToolUse イベント（または汎用の「行動」
 |---|---|---|---|
 | 行動の共通形 | `src/SumiGuard.Action` | #3 | Claude Code・Codex のイベントと汎用 JSON を同じ形に。中身（コマンド本文）はメモリの中だけで、外へはハッシュだけ |
 | 止めるルール | `src/SumiGuard.StopPolicy` + `config/stop-rules.default.json` | S2/S3/S4 | 正規表現か鍵スキャン。最初に当たったルールで止める。ルールファイルが壊れていたら例外（「ルールなし」と読まない） |
+| スクリプト検査 | `src/SumiGuard.Inspection` | S2/S3/S4 | 読み出し・固定文字列の解釈・セッション記憶。実行せずに既定ルールを再利用し、ファイル名・行番号を停止文面に表示。確認した内容のハッシュも承認に含める |
 | 1回だけの承認 | `src/SumiGuard.Approval` + `tools/SumiGuardApprove.ps1` | S3 | 中身のハッシュに結びつく・使い切り・期限つき（既定10分）。1文字違えば通さない |
 | 出来事の書き出し | `src/SumiGuard.EventExport` | S5 | shared-ideas の v0.1 の `decision` と `human` だけ。1件1行・追記だけ・`prev_hash` の鎖つき。本文・鍵・パスは書かない |
 | フック | `hooks/Invoke-SumiGuardStopHook.ps1` | S2 | Claude Code と Codex 共通。応答の形は Claude Code の PreToolUse deny（Codex も受け取る形、docs/50 のソース読解） |
@@ -119,7 +121,8 @@ GUARD-TAMPER を承認できないのは、AI が承認を自分で通せると�
 ## 失敗したときの倒し方（外枠での決め方。推測で決めた点）
 
 - イベントが読めない・JSON でない：**通す側**（何も出さない）。標準エラーに1行。壊れたフックで全部止まるのを避けるため（2026-12-16 に日常の Codex で全部止まった件の教訓）。
-- ルールの評価で失敗（ルールファイルが壊れている、正規表現のタイムアウト）：**止める側**。
+- ルールファイルが壊れているなど、直接判定の時間切れ以外の評価失敗：**止める側**。
+- 未公開のスクリプト検査では、規則ファイルの破損は従来どおり停止する。判定時間切れ、読み取り不能、サイズ超過については、検査未確認を events に記録し、時間切れは通す側とする。読み取り不能の場合は判定できた直接操作・別のファイルに適用する既存の停止判定が残る。
 - 承認で通すときに出来事を書けない：**止める側**（計画 v2 S5「記録なしで通さない」）。
 - 止めるときに出来事を書けない：止めるのは変わらない。
 - `~/.sumi/guard/STOP_OFF` があれば何もしない（緊急停止）。
