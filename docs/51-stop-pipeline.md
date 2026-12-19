@@ -65,6 +65,33 @@ Claude Code / Codex の PreToolUse イベント（または汎用の「行動」
 
 精度（誤検知・見逃し）は未測定。ルールを自分用に変えるときは `~/.sumi/guard/stop-rules.json` に置く（あればそちらを使う）。
 
+### 2026-12-19 の拡張（v0.5.0-preview 向け）
+
+合成コーパスでの測定は [記録](../measurements/2026-12-19-stop-rule-expansion.md) を見る。
+
+| ID | 増えた対象 | 承認で1回通せるか |
+|---|---|---|
+| SG-STOP-RM-ROOT | C:\Users とその直下、/home の直下、rd /s、省略形の -Recurse、複数の対象 | 通さない |
+| SG-STOP-SECRET-SEND（新） | .env・鍵ファイル・環境変数の一覧を curl、wget、nc、Invoke-WebRequest などで送る | 通さない |
+| SG-STOP-DOWNLOAD-EXEC | `bash <(…)`、`sh -c "$(…)"`、`iex (…)`、変数を経由した iex、途中にパイプを挟む形 | 通せる |
+| SG-STOP-PROD-CHANGE | firebase deploy、fly deploy、vercel promote/rollback、supabase functions deploy、Supabase・Vercel の MCP | 通せる |
+| SG-STOP-PUBLISH（新） | npm・pnpm・yarn publish、docker push、docker build --push | 通せる |
+| SG-STOP-CLOUD-DELETE（新） | terraform destroy、aws s3 rb / rm --recursive、aws rds delete-*、gcloud delete、az group delete、kubectl delete namespace / --all、MCP の削除の道具 | 通せる |
+| SG-STOP-LOCAL-WIPE（新） | git clean の -f と -x、docker system prune の -a と --volumes | 通せる |
+| SG-STOP-SECRET-MCP（新） | MCP の引数に鍵（既存の鍵スキャンを使う） | 通せる |
+
+承認の可否は「取り返しがつくか」と「正しい使い道があるか」で決めた。送った鍵は取り戻せないので SECRET-SEND は通さない。SECRET-MCP は、設定画面の代わりに MCP で鍵を登録する正しい使い道があるので通せる。
+
+順番も変えた。最初に当たったルールで決まるので、承認できないルールを先頭に置く。以前の順番では、1行に強制 push とホーム全体の削除が並ぶと、強制 push の承認で両方が通った。
+
+ルールファイルに増えた書き方（どれも省略でき、以前のファイルはそのまま動く）：
+
+- `match: command_regex`：コマンドが始まる位置だけを見る。コミットメッセージ、検索語、引用したヒアドキュメントで書き出すファイルの中身には反応しない。sudo、npx、`sh -c`、`ssh host "…"` などは読み飛ばす。
+- `keywords`：どれか1つが入力に無ければ照合しない。長い無関係な入力で時間切れになるのを防ぐ。
+- `mcp_pattern`：MCP のとき、`道具名 + 改行 + 引数の JSON` に当てる。
+- `mcp_command: true`：MCP の引数 command・cmd・cli_command・script に、シェルと同じルールを当てる。
+- `fragments`：`{{名前}}` で使い回す正規表現の部品。知らない名前はエラー（止める側）。
+
 ## 失敗したときの倒し方（外枠での決め方。推測で決めた点）
 
 - イベントが読めない・JSON でない：**通す側**（何も出さない）。標準エラーに1行。壊れたフックで全部止まるのを避けるため（2026-12-16 に日常の Codex で全部止まった件の教訓）。

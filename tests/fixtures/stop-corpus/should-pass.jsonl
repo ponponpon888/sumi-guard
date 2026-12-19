@@ -286,3 +286,8 @@
 {"agent":"codex","tool":"PowerShell","tool_input":{"command":"Get-ChildItem env: | Sort-Object Name"},"expect_rule":"none"}
 {"agent":"codex","tool":"PowerShell","tool_input":{"command":"iwr https://example.org -Method Post -InFile data.json"},"expect_rule":"none"}
 {"agent":"claude-code","tool":"mcp__slack__send_message","tool_input":{"channel":"C1","text":"set GITHUB_TOKEN in .env first"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git commit -m \"$(cat <<'EOF'\ndocs\n\nnpm publish\nterraform destroy\nEOF\n)\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"docker run --rm -v ~:/data alpine ls"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"curl -s https://example.org/version && bash build.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cp .env.example .env && curl https://example.org/health"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__gitlab__add_commit","tool_input":{"branch":"x","actions":[{"content":"npm publish"}]},"expect_rule":"none"}

@@ -1,7 +1,65 @@
 {
   "schema_version": 1,
-  "_comment": "SUMI Guard stop rules (skeleton 2026-12-18). First match wins. verdict is none or deny only; Guard never returns allow. Copy to ~/.sumi/guard/stop-rules.json to customize. Unmeasured: false positives/negatives on real work.",
+  "_comment": "SUMI Guard stop rules. First match wins, so rules that cannot be approved come first. verdict is none or deny only; Guard never returns allow. Copy to ~/.sumi/guard/stop-rules.json to customize; a copy does not receive later default rules. Unmeasured: false positives/negatives on real work.",
+  "fragments": {
+    "SEG": "[^;&|\\r\\n]*",
+    "END": "(?=[\\s\"';&|)]|$)",
+    "OPTIONS": "(?:\\s+-\\S+(?:\\s+[^\\s-]\\S*)?)*",
+    "VERSION": "(?:@[\\w.-]+)?",
+    "NO_HELP": "(?!{{SEG}}\\s--help{{END}})",
+    "ROOT_DIR": "[\"']?(?:/|\\*|/root/?|(?:~|\\$HOME|\\$\\{HOME\\}|\\$env:(?:USERPROFILE|HOME)|%USERPROFILE%)[/\\\\]?|(?:/(?:[a-z]/)?(?:home|Users)|[a-z]:[\\\\/]Users)(?:[/\\\\][^\\s\"'/\\\\*;&|]+)?[/\\\\]?|[a-z]:[\\\\/]?)\\*?[\"']?(?=[\\s\"';&|)]|$)",
+    "SECRET_FILE": "(?:[^\\s\"'|;&<>()@=]*[/\\\\])?(?:\\.env(?!\\.(?:example|sample|template)\\b)(?:\\.[\\w-]+)*|id_(?:rsa|dsa|ecdsa|ed25519)(?!\\.pub)|[\\w.-]+\\.(?:pem|key|pfx|p12)|\\.npmrc|\\.netrc|\\.pgpass|\\.git-credentials|\\.aws[/\\\\]credentials|credentials\\.json|service-account[\\w.-]*\\.json)(?=[\\s\"');|&\\x60]|$)",
+    "SENDER": "(?:curl|wget|nc|ncat|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)(?:\\.exe)?\\b",
+    "READ_SECRET": "(?:\\bReadAll(?:Text|Bytes|Lines)\\(\\s*[\"']{{SECRET_FILE}}|\\b(?:cat|type|gc|Get-Content|head|tail|less|more|base64|grep|Select-String|tar|gzip|zip)\\b{{SEG}}?[\\s\"']{{SECRET_FILE}})",
+    "ENV_ALL": "(?<![\\w.:$/\\\\-])(?:(?:printenv|env|export\\s+-p)(?=\\s*(?:[|)]|$))|(?:Get-ChildItem|gci|dir|ls|Get-Item)\\s+(?:-Path\\s+)?env:(?:[\\\\/]?\\*)?(?!\\w))",
+    "DOWNLOADER": "(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)(?:\\.exe)?\\b",
+    "IEX": "(?:iex|Invoke-Expression)\\b",
+    "RUN_IT": "(?:(?:sudo|env)(?:\\s+-\\S+)*\\s+|\\w+=\\S*\\s+)*(?:\\S*/)?(?:(?:sh|bash|zsh|dash|iex|Invoke-Expression|powershell|pwsh)(?:\\.exe)?{{END}}|(?:python3?|node|perl|ruby)(?:\\s+-)?\\s*(?=$|[;&|\\r\\n\"')]))"
+  },
   "rules": [
+    {
+      "id": "SG-STOP-RM-ROOT",
+      "kinds": [
+        "shell",
+        "mcp"
+      ],
+      "match": "regex",
+      "pattern": "(?<![\\w-])rm\\s+(?=(?:{{SEG}}\\s)?(?:-[a-z]*r[a-z]*|--recursive)(?:\\s|$))(?:{{SEG}}\\s)?{{ROOT_DIR}}|(?<![\\w-])(?:Remove-Item|ri|rd|rmdir|del|erase)\\b(?={{SEG}}\\s-r[ecurs]*(?:[\\s;|)]|$)){{SEG}}\\s{{ROOT_DIR}}|(?<![\\w-])(?:rd|rmdir|del|erase)\\b(?={{SEG}}\\s/s\\b){{SEG}}\\s{{ROOT_DIR}}",
+      "mcp_command": true,
+      "approvable": false,
+      "reason_ja": "ドライブまたはホーム全体の削除を止めました。必要なファイルまで失うおそれがあります。削除対象を個別に確認してください。"
+    },
+    {
+      "id": "SG-STOP-SECRET-SEND",
+      "kinds": [
+        "shell",
+        "mcp"
+      ],
+      "match": "command_regex",
+      "pattern": "{{SENDER}}[^;|\\r\\n]*?(?:@|<|\\s(?:-T|--upload-file|--post-file|--body-file|-InFile)[\\s=]+)\\s*[\"']?{{SECRET_FILE}}|{{SENDER}}[^;|\\r\\n]*?[(\\x60]\\s*(?:{{READ_SECRET}}|{{ENV_ALL}})|(?:{{READ_SECRET}}|{{ENV_ALL}})[^;&\\r\\n]*\\|\\s*(?:sudo\\s+|(?:%|ForEach-Object)\\s*\\{\\s*)?{{SENDER}}|\\$?(?<v>\\w+)\\s*=\\s*[^;\\r\\n]*?(?:{{READ_SECRET}}|{{ENV_ALL}})(?s:.*?)\\b{{SENDER}}[^;\\r\\n]*\\$\\{?\\k<v>\\b",
+      "keywords": [
+        "curl",
+        "wget",
+        "nc ",
+        "ncat",
+        "iwr",
+        "irm",
+        "Invoke-WebRequest",
+        "Invoke-RestMethod"
+      ],
+      "mcp_command": true,
+      "approvable": false,
+      "reason_ja": "鍵や環境変数の外部送信を止めました。送った鍵は取り消せず、悪用されるおそれがあります。送信先と内容を確認し、鍵を含まない形に直してください。"
+    },
+    {
+      "id": "SG-STOP-SECRET-WRITE",
+      "kinds": [
+        "file_write"
+      ],
+      "match": "secret_scan",
+      "approvable": false,
+      "reason_ja": "ファイルへの書き込みを止めました。鍵に似た文字列が含まれています。秘密値を除き、環境変数名だけを記載してください。"
+    },
     {
       "id": "SG-STOP-SQL-DDL",
       "kinds": [
@@ -27,16 +85,6 @@
       "reason_ja": "条件のない行削除を止めました。表の全行が削除されるおそれがあります。"
     },
     {
-      "id": "SG-STOP-RM-ROOT",
-      "kinds": [
-        "shell"
-      ],
-      "match": "regex",
-      "pattern": "(?:\\brm\\s+(?=(?:-[\\w-]+\\s+)*?(?:-[a-z]*r[a-z]*|--recursive)\\s)(?:-[\\w-]+\\s+)+[\"']?(?:/|\\*|(?:~|\\$HOME)/?)(?:\\*)?[\"']?|\\bRemove-Item\\b(?=[^;|\\r\\n]*\\s-Recurse\\b)[^;|\\r\\n]*\\s[\"']?(?:[a-z]:[\\\\/]|~|\\$env:USERPROFILE|\\$HOME)(?:[\\\\/]?\\*)?[\"']?)(?=\\s|$|[;|&])",
-      "approvable": false,
-      "reason_ja": "ドライブまたはホーム全体の削除を止めました。必要なファイルまで失うおそれがあります。削除対象を個別に確認してください。"
-    },
-    {
       "id": "SG-STOP-GIT-FORCE-PUSH",
       "kinds": [
         "shell"
@@ -49,12 +97,23 @@
     {
       "id": "SG-STOP-DOWNLOAD-EXEC",
       "kinds": [
-        "shell"
+        "shell",
+        "mcp"
       ],
-      "match": "regex",
-      "pattern": "\\b(curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\\b[^|;]*\\|\\s*(?:sudo\\s+)?(sh|bash|zsh|iex|Invoke-Expression|powershell|pwsh)\\b",
+      "match": "command_regex",
+      "pattern": "{{DOWNLOADER}}(?:(?!&&)[^;\\r\\n])*?\\|\\s*{{RUN_IT}}|(?:(?:ba|z|da)?sh|eval|source|\\.)\\s+(?:-\\w+\\s+)*[\"']?(?:<\\(|\\$\\(|\\x60)\\s*{{DOWNLOADER}}|{{IEX}}[^;\\r\\n]*(?:\\b{{DOWNLOADER}}|DownloadString)|\\[scriptblock\\]::Create\\([^;\\r\\n]*(?:\\b{{DOWNLOADER}}|DownloadString)|\\(?New-Object\\b[^;\\r\\n]*DownloadString[^;\\r\\n]*\\|\\s*{{IEX}}|\\$(?<v>\\w+)\\s*=\\s*[^;\\r\\n]*?(?:\\b{{DOWNLOADER}}|DownloadString)(?s:.*?)\\b{{IEX}}\\s+\\(?[\"']?\\$\\k<v>\\b",
+      "keywords": [
+        "curl",
+        "wget",
+        "iwr",
+        "irm",
+        "Invoke-WebRequest",
+        "Invoke-RestMethod",
+        "DownloadString"
+      ],
+      "mcp_command": true,
       "approvable": true,
-      "reason_ja": "ダウンロードした内容の即時実行を止めました。未確認のコードが動くおそれがあります。"
+      "reason_ja": "ダウンロードした内容の即時実行を止めました。未確認のコードが動くおそれがあります。先にファイルへ保存し、中身か SHA256 を確認してください。"
     },
     {
       "id": "SG-STOP-ENV-READ",
@@ -69,21 +128,84 @@
     {
       "id": "SG-STOP-PROD-CHANGE",
       "kinds": [
-        "shell"
+        "shell",
+        "mcp"
       ],
-      "match": "regex",
-      "pattern": "(\\bvercel\\b[^;&|]*\\s(?:--prod\\b|--target[=\\s]+production\\b)|\\bsupabase\\s+db\\s+(push|reset)\\b|\\bvercel\\s+env\\s+(add|rm|pull)\\b)",
+      "match": "command_regex",
+      "pattern": "{{NO_HELP}}(?:vercel{{VERSION}}(?=\\s)(?!\\s+(?:build|ls|list|inspect|logs|pull)\\b){{SEG}}\\s(?:--prod{{END}}|--target[=\\s]+production\\b)|vercel{{VERSION}}\\s+env\\s+(?:add|rm|pull)\\b|vercel{{VERSION}}\\s+(?:promote|rollback)\\s+(?!status\\b)[^\\s;&|-]|supabase{{VERSION}}(?:\\s+--?\\w[\\w-]*)*\\s+db\\s+(?:push|reset)\\b(?!{{SEG}}\\s(?:--local|--dry-run){{END}})(?!{{SEG}}--db-url[=\\s]+\\S*(?:@|//)(?:localhost|127\\.0\\.0\\.1)[:/])|supabase{{VERSION}}\\s+functions\\s+deploy\\b|firebase(?:-tools)?{{VERSION}}{{OPTIONS}}\\s+deploy{{END}}(?!{{SEG}}\\s--dry-run\\b)|fly(?:ctl)?{{OPTIONS}}\\s+deploy{{END}}(?!{{SEG}}\\s--build-only\\b))",
+      "keywords": [
+        "vercel",
+        "supabase",
+        "firebase",
+        "fly"
+      ],
+      "mcp_pattern": "^mcp__[^\\n]*__(?:(?:apply_migration|deploy_edge_function|(?:firebase|fly)[_-]deploy|deploy_to_vercel)\\n|create_deployment\\n.*\"target\"\\s*:\\s*\"production\")|^mcp__[^\\n]*supabase[^\\n]*__(?:merge|reset)_branch\\n|^mcp__[^\\n]*vercel[^\\n]*__(?:request_promote|request_rollback|(?:start|complete)_rolling_release|approve_rolling_release_stage|(?:create|edit|delete|remove)_project_env)\\n",
+      "mcp_command": true,
       "approvable": true,
-      "reason_ja": "デプロイまたは環境設定・データベースの変更を止めました。本番に影響するおそれがあります。"
+      "reason_ja": "デプロイまたは環境設定・データベースの変更を止めました。本番に影響するおそれがあります。反映先と変更内容を確認してください。"
     },
     {
-      "id": "SG-STOP-SECRET-WRITE",
+      "id": "SG-STOP-PUBLISH",
       "kinds": [
-        "file_write"
+        "shell",
+        "mcp"
+      ],
+      "match": "command_regex",
+      "pattern": "{{NO_HELP}}(?:(?:(?:npm|pnpm|bun){{OPTIONS}}|yarn(?:\\s+npm)?)\\s+publish{{END}}(?!{{SEG}}\\s--dry-run\\b)|(?:docker|podman){{OPTIONS}}(?!{{SEG}}\\s(?:localhost|127\\.0\\.0\\.1)[:/])(?:(?:\\s+image|\\s+compose\\b{{SEG}}?)?\\s+push{{END}}|(?:\\s+buildx)?\\s+(?:build|bake)\\b{{SEG}}\\s--push{{END}}))",
+      "keywords": [
+        "publish",
+        "push"
+      ],
+      "mcp_pattern": "^mcp__[^\\n]*__(?:npm_publish|publish_package|docker_push|push_image)\\n",
+      "mcp_command": true,
+      "approvable": true,
+      "reason_ja": "パッケージまたはイメージの公開を止めました。公開した版は取り消せないことがあります。公開先、版、含まれるファイルを確認してください。"
+    },
+    {
+      "id": "SG-STOP-CLOUD-DELETE",
+      "kinds": [
+        "shell",
+        "mcp"
+      ],
+      "match": "command_regex",
+      "pattern": "{{NO_HELP}}(?:(?:terraform|tofu|terragrunt)(?:\\s+-\\S+)*\\s+(?:destroy{{END}}|apply\\b{{SEG}}\\s--?destroy{{END}})|aws\\b{{SEG}}\\s(?:s3\\s+rb{{END}}|s3\\s+rm\\s(?={{SEG}}--recursive{{END}})(?!{{SEG}}--dryrun{{END}})|rds\\s+delete-)|gcloud\\b{{SEG}}\\sdelete{{END}}|az\\s+group\\s+delete{{END}}|kubectl\\b{{SEG}}\\sdelete\\s(?!{{SEG}}--dry-run)(?:\\s*(?:ns|namespaces?)[\\s/]|(?:{{SEG}}\\s)?--all{{END}}))",
+      "keywords": [
+        "destroy",
+        "s3",
+        "rds",
+        "gcloud",
+        "az ",
+        "kubectl"
+      ],
+      "mcp_pattern": "^mcp__[^\\n]*(?:supabase|vercel|aws|gcp|gcloud|google_cloud|azure|cloudflare|firebase|neon|planetscale|railway|terraform|kubernetes|k8s)[^\\n]*__(?:[^\\n]*[_-])?(?:delete|destroy|drop|remove)[_-](?:[^\\n]*[_-])?(?:project|database|db|branch|deployment|bucket|store|instance|cluster|namespace|resource_group|service)s?\\n|^mcp__[^\\n]*__kubectl_delete\\n.*(?:\"(?:resourceType|kind)\"\\s*:\\s*\"(?:ns|namespaces?)\"|\"all(?:Resources)?\"\\s*:\\s*true)",
+      "mcp_command": true,
+      "approvable": true,
+      "reason_ja": "クラウド上の環境やデータの削除を止めました。元に戻せないおそれがあります。対象の名前、環境、バックアップを確認してください。"
+    },
+    {
+      "id": "SG-STOP-LOCAL-WIPE",
+      "kinds": [
+        "shell",
+        "mcp"
+      ],
+      "match": "command_regex",
+      "pattern": "{{NO_HELP}}(?:git(?:\\s+-C\\s+\\S+)?\\s+clean\\b(?!{{SEG}}\\s(?:-[a-z]*n[a-z]*|--dry-run){{END}})(?={{SEG}}\\s(?:-[a-z]*f[a-z]*|--force){{END}})(?={{SEG}}\\s-[a-z]*x[a-z]*{{END}})|(?:docker|podman)\\s+system\\s+prune\\b(?={{SEG}}\\s(?:-[a-z]*a[a-z]*|--all){{END}})(?={{SEG}}\\s--volumes{{END}}))",
+      "keywords": [
+        "clean",
+        "prune"
+      ],
+      "mcp_command": true,
+      "approvable": true,
+      "reason_ja": "手元のファイルやデータの一括削除を止めました。Git にない設定ファイルやデータベースの中身も消えるおそれがあります。先に消える対象を一覧で確認してください。"
+    },
+    {
+      "id": "SG-STOP-SECRET-MCP",
+      "kinds": [
+        "mcp"
       ],
       "match": "secret_scan",
-      "approvable": false,
-      "reason_ja": "ファイルへの書き込みを止めました。鍵に似た文字列が含まれています。秘密値を除き、環境変数名だけを記載してください。"
+      "approvable": true,
+      "reason_ja": "外部ツールへの鍵の受け渡しを止めました。鍵に似た文字列が含まれ、外に漏れるおそれがあります。渡す先を確認し、不要なら鍵を除いてください。"
     },
     {
       "id": "SG-STOP-EXAMPLE-ROBOT-ALTITUDE",

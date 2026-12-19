@@ -26,12 +26,29 @@ CAFE LAB で、AI と一緒にコードを書き、仲間とリポジトリを�
 | 鍵やトークン | 鍵に見える文字列のファイルへの書き込み | 不可 |
 | PC のファイル | ドライブやホーム全体の再帰削除 | 不可 |
 
+次の版（開発中の v0.5.0-preview）で増えるもの。公開中の v0.4.0-preview には入っていません。
+
+| 守りたいもの | 止める操作の例 | 通す例 | 承認 |
+|---|---|---|---|
+| 本番環境 | `firebase deploy`、`fly deploy`、`vercel promote`、`supabase functions deploy` | `vercel`（`--prod` なし）、`supabase db push --local` | 可能 |
+| 公開するパッケージ | `npm publish`、`docker push` | `npm publish --dry-run`、`localhost` への push | 可能 |
+| クラウドの環境とデータ | `terraform destroy`、`aws s3 rb`、`aws s3 rm --recursive`、`aws rds delete-*`、`gcloud … delete`、`az group delete`、`kubectl delete namespace`・`--all` | `terraform plan`、`aws s3 rm --dryrun` | 可能 |
+| 手元の設定とデータ | `git clean -fdx`、`docker system prune -a --volumes` | `git clean -n`、`git clean -fd` | 可能 |
+| PC のファイル | `C:\Users` とその直下、`/home` の直下の再帰削除 | `rm -rf ./dist` | 不可 |
+| 鍵と環境変数 | `.env`・鍵ファイル・環境変数の一覧を curl や Invoke-WebRequest で送る | `.env.example` の送信、`$TOKEN` を使う通常の API 呼び出し | 不可 |
+| MCP に渡す鍵 | 鍵に見える文字列を MCP の道具に渡す | 変数名だけを渡す | 可能 |
+
+MCP では、本番への反映、公開、クラウドの削除を道具の名前と引数で判定します。コマンドを受け取る道具には、シェルと同じルールを使います。
+
 停止したら理由と実際の対象を照合します。意図しない操作や誤検知は承認しないでください。承認できる操作だけ、利用者が同じ内容の再試行を既定10分以内に1回通せます。ほかの権限確認は引き続き適用されます。
 
 ## 守れない範囲
 
 - 最初に AI に渡す権限を絞ってください。フックを通らない操作、無効なフック、読み取れない入力は止められないことがあります。ルールに一致しなかった操作の安全性は保証できません。
 - [合成455件](../measurements/2026-12-18-stop-rule-precision.md)では調整後の誤検知・見逃しが各0件でした。複雑な SQL やテストデータを含む入力など、実際の作業では誤判定が起こり得ます。
+- 次の版のルールは[合成677件](../measurements/2026-12-19-stop-rule-expansion.md)で調整しました。スクリプトの中で実行される操作、別名や変数で組み立てたコマンド、いったん別のファイルに移した鍵の送信は止められません。
+- `supabase db push` のリンク先が本番かどうかは判定できないため、手元向けと分かる場合以外は止めます。
+- `~/.sumi/guard/stop-rules.json` に自分用のルールを置いている場合、新しい既定ルールは自動では加わりません。
 - 同じ Windows ユーザーの権限で設定変更や承認コマンドを実行できる相手を隔離する仕組みはありません。実行済みの変更の取り消しやデータ復旧も行いません。
 - `sumi status` は登録状況、`sumi test` は合成の高度制限の判定を示します。どちらも実際の AI でフックが動いた証明にはなりません。
 
