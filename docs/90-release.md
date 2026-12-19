@@ -1,66 +1,32 @@
 # SUMI Guard の配布手順
 
-対象は Windows 向けの署名付き v0.4.0-preview。CAFE LAB で先行利用した後、GitLab Releases で初回無料公開する。更新は手動。ここでは配布の手順を定める。証明書の取得、Windows 実機の確認、タグ作成、一般公開は未実施。
+v0.4.0-preview は署名なしで配布し、導入用の1行に ZIP の SHA256 を固定します。一般公開時にコード署名証明書の取得を検討します。
 
-## 1. 版を決める
+## 候補を作る
 
-[VERSION](../VERSION) の1行を本体の版とする。形式は `vX.Y.Z-preview` または `vX.Y.Z`。タグと一致させる。モジュール固有のバージョンとは別に管理する。導入案内、sumi status、停止文面は同梱の VERSION を使う。導入スクリプトの既定版はビルド時に埋め込む。
+1. VERSION と変更履歴を確認し、改行を変換していないクリーンな作業ツリーで Linux PowerShell 7.4 を使います。
+2. `pwsh -NoProfile -File tools/Build-SumiGuardRelease.ps1 -UpdateDocuments` を実行します。既存の出力を上書きしないため、再生成には新しい `-OutputDirectory` を指定します。
+3. dist/v0.4.0-preview の ZIP、SHA256SUMS.txt、install-command.txt、README.md、RELEASE-NOTES.md を確認します。スイッチを付けるとリポジトリの README と [版別ノート](release-notes-v0.4.0-preview.md) にも反映されます。これらは ZIP の外に置きます。配布内容を変更したら再生成してください。
 
-CHANGELOG、README、紹介ページ、導入ガイドの版と配布先を確認し、[リリースノートのひな形](release-notes-template.md) を埋める。公開済みタグの差し替えはせず、修正版は新しい版にする。
+## Linux でまとめて検査する
 
-## 2. 証明書を選ぶ
-
-| 選択肢 | 用途と条件 |
-|---|---|
-| 自己署名 | 管理できる隔離環境で署名手順を試す場合。検証端末側で信頼設定の管理が必要。一般利用者にルート証明書の追加を求めない。 |
-| 信頼された認証局のコード署名証明書 | **一般公開に推奨。** 発行者名、費用、更新期限、Windows の署名ツールと秘密鍵の保管方式の互換性を確認する。 |
-
-所有者が署名担当と代理担当、タイムスタンプサービス、鍵の紛失・失効時の連絡先を決める。秘密鍵は署名端末または対応トークン内で管理する。リポジトリ、共有ランナー、ZIP、Issue に秘密鍵、PFX、PIN を置かない。公開するのは署名者名と公開証明書の拇印。配布元とは別の信頼できる経路でも利用者に伝える。
-
-## 3. 配布物を作る
-
-リポジトリ直下で実行する。ビルドは一時ディレクトリに明示したファイルだけをコピーする。既存の出力先は上書きしない。
-
-### 未署名の確認用
+リポジトリ直下の PowerShell で Linux コンテナを使います。
 
 ```powershell
-.\tools\Build-SumiGuardRelease.ps1 -OutputDirectory .\dist\candidate
+docker build -t sumi-guard-release-check -f docker/release-check/Dockerfile .; if ($LASTEXITCODE -eq 0) { docker run --rm --network none sumi-guard-release-check }
 ```
 
-テスト、測定記録、開発キット、CI 設定、利用者の設定やイベントは含めない。確認用ファイルは配布禁止。証明書なしで `Sign-SumiGuardRelease.ps1` を単独実行すると、案内だけを出して終了する。
+構文、静的解析、CI の合成試験と Linux 導入試験、ZIP と文書の照合、仮の HOME への導入から削除までを検査します。各試験の上限は300秒です。[既知の24本](../docker/release-check/known-linux.txt) は終了値1の場合だけ別枠にします。同じファイル内で失敗理由が変わると区別できません。時間切れや一覧外の失敗は不合格です。Windows 実機での署名状態、実行ポリシー、実際の AI フックは別途確認します。
 
-### 公開用
+## 公開前に確認すること
 
-承認済みのコミットをクリーンな Windows 作業先に取得する。署名者の CurrentUser の My ストアでコード署名証明書を選ぶ。以下の変数には選択した公開証明書の拇印と、発行元が案内する対応タイムスタンプ URL を設定する。
+- タグと VERSION を合わせます。タグ CI は候補の作成だけを行います。公開担当者が対象コミット、日付、確認結果、既知の制限をノートに記入します。
+- 検査済み ZIP と SHA256SUMS.txt を同じタグの GitLab Release に登録します。ZIP の direct_asset_path は `/sumi-guard-v0.4.0-preview.zip` とし、生成行の URL から取得した実物を再照合します。公開済みの ZIP の差し替えは禁止し、変更には新しい版を使います。
+- 信頼できる別経路でも導入行とハッシュを共有します。行自体も改ざんされた場合、照合だけでは配布者の身元を確認できません。サーバーの一覧は補助資料です。導入行は不一致なら展開前に中止し、一時ファイルを片付けます。
+- ZIP 内の install.ps1 は tools/Install-SumiGuardArchive.ps1 から作ります。リポジトリ直下の旧署名必須の install.ps1 はこの導入には使いません。更新と復旧は [導入手順](60-install.md) を参照してください。
 
-```powershell
-Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Select-Object Subject, Thumbprint, NotAfter
-$thumbprint = Read-Host 'Certificate thumbprint'
-$timestamp = Read-Host 'Timestamp server URL'
-if (-not $thumbprint -or -not $timestamp) { throw 'Signing parameters required' }
-.\tools\Build-SumiGuardRelease.ps1 -CertificateThumbprint $thumbprint -TimestampServer $timestamp
-```
+## 署名する場合
 
-ビルドは [署名ツール](../tools/Sign-SumiGuardRelease.ps1) を呼び、一時コピーの ps1、psm1、psd1 に SHA-256 で Authenticode 署名する。ZIP の生成後、版と ZIP のハッシュを外側の install.ps1 に埋め込み、最後にこのファイルにも署名する。署名を指定したのに利用できない場合や検証に失敗した場合はビルドを中止する。指定時はタイムスタンプの有無も検査する。[Microsoft の署名コマンドの説明](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/set-authenticodesignature)を参照。
+自己署名は信頼を管理できる検証環境に限定し、一般配布には信頼された認証局のコード署名証明書を推奨します。Windows でビルドに `-CertificateThumbprint` と `-TimestampServer` を渡します。Sign-SumiGuardRelease.ps1 が同梱スクリプトを署名してから ZIP を作ります。署名後の実物から生成した導入行を使い、秘密鍵は配布しません。
 
-出力は `dist/<タグ>/` の次の3点。ZIP 自体に Authenticode 署名を付ける方式ではない。署名された導入スクリプトが ZIP 全体のハッシュを固定する。
-
-| ファイル | 用途 |
-|---|---|
-| install.ps1 | 署名を確認して最初に実行する。リポジトリ内のテンプレートを配布しない。 |
-| sumi-guard-v0.4.0-preview.zip | STOP 本体、導入・削除、CLI、モジュール、既定設定、VERSION、MIT の LICENSE。 |
-| SHA256SUMS.txt | 最終版の ZIP と install.ps1 の SHA-256。ファイル名との間は半角空白2つ。 |
-
-## 4. 公開手順と担当者の確認
-
-1. ⑥で Docker と Windows 実機の確認を完了する。対象 SHA、OS、両 AI の版、署名とタイムスタンプ、更新・切り戻し結果を記録する。一般公開する3ファイルは確認したものをそのまま使い、再圧縮や署名の追加をしない。
-2. 承認された SHA と VERSION に合わせて保護されたタグを作る。タグ用の release-package ジョブは Linux で未署名の候補だけを作成し、7日間保管する。Windows ジョブはタグ時に手動で必要な場合だけ起動する。月400分枠の残量を先に確認する。CI は署名も公開も行わない。
-3. 署名済み3ファイルをバージョン別の永続ストレージ（GitLab Generic Package Registry など）へアップロードする。GitLab Releases に同じタグで各ファイルをリンクし、[直接ダウンロードのパス](https://docs.gitlab.com/user/project/releases/release_fields/) をそれぞれ `/install.ps1`、`/sumi-guard-v0.4.0-preview.zip`、`/SHA256SUMS.txt` とする。期限付きのジョブ成果物は使わない。
-4. `https://gitlab.com/shingokumon-group/sumi-guard/-/releases/v0.4.0-preview/downloads/` に各ファイル名を足した URL を、未ログインの端末から確認する。署名者、拇印、SHA-256、対応範囲、既知の制限、撤回時の案内先をノートに掲載する。非公開の脆弱性窓口が記入済みかも確認する。
-5. 利用者へ [1行導入・版の指定・復元手順](60-install.md) を案内する。1行導入は Authenticode の Valid 判定までを自動化する。署名者の個別照合には手動手順を使う。証明書更新で拇印が変わった場合は新しい署名者を改めて案内する。
-
-## 更新と撤回
-
-`sumi update` は [GitLab の最新リリース API](https://docs.gitlab.com/api/releases/#get-the-latest-release) が返すタグをローカルの版と比較する。公開日時が最新の1件が対象。同じ番号では正式版を preview より新しく扱う。バックグラウンドでの問い合わせや自動導入は行わない。診断情報を送信しない。
-
-重大な不具合があれば担当者が配布リンクを停止し、対象版、症状、利用停止と復元の手順を Releases と README で告知する。鍵の漏えいが疑われる場合は署名も止め、発行元に失効を依頼する。旧版に同じ問題がないことを確認してから切り戻し先を案内する。
+導入時は Get-AuthenticodeSignature で ZIP 内の install.ps1 を調べます。署名版は Valid と指定した拇印の一致を要求します。署名なしの preview では NotSigned の場合だけ「この版は署名なし。SHA256 照合で確認済み」と表示します。署名エラー時に未署名扱いで続行しません。

@@ -75,9 +75,8 @@ footer{border-top:1px solid var(--line);padding:24px 0 44px;font-size:14px}
 <section id="install">
 <p class="label">01　/　SETUP</p>
 <h2>PowerShell から1行で導入</h2>
-<p>Windows PowerShell 5.1 と Windows 上の PowerShell 7 が対象です。署名付きの配布物と手動更新の案内は <a href="https://gitlab.com/shingokumon-group/sumi-guard/-/releases">GitLab Releases</a> に掲載します。</p>
-<p><strong>署名付き配布の公開まで実行しないでください。</strong> 公開後は署名者を確認してください。固定版の導入スクリプトの署名と ZIP の SHA-256 を検証します。<code>sumi update</code> は新しい版を案内するだけです。<a href="../60-install.md">版の指定・更新・復元</a></p>
-<pre><code>&amp; { $p=Join-Path $env:TEMP "$(New-Guid).ps1"; try { iwr -UseBasicParsing https://gitlab.com/shingokumon-group/sumi-guard/-/releases/v0.4.0-preview/downloads/install.ps1 -OutFile $p -ErrorAction Stop; if ((Get-AuthenticodeSignature $p).Status -ne 'Valid') { throw 'Invalid signature' }; &amp; $p } finally { [IO.File]::Delete($p) } }</code></pre>
+<p>Windows PowerShell 5.1 と Windows 上の PowerShell 7 が対象です。配布物と手動更新の案内は <a href="https://gitlab.com/shingokumon-group/sumi-guard/-/releases">GitLab Releases</a> に掲載します。</p>
+<p><strong>公開まで実行しないでください。</strong> v0.4.0-preview は署名なしです。公開後に信頼できる経路で <a href="../../README.md">ZIP の SHA256 を固定した導入コマンド</a> を取得してください。</p>
 <div class="two">
 <div><h3>導入したら</h3><p>標準フォルダのある AI の既存設定をバックアップし、フックを追記します。AI を再起動し、Codex では <code>/hooks</code> で信頼状態を確認します。<code>sumi status</code> は登録、<code>sumi test</code> は合成判定の確認です。</p></div>
 <div><h3>止まったら</h3><p>内容を確認し、本当に必要な場合だけ自分で <code>sumi approve &lt;承認ID&gt;</code> を実行します。既定で10分以内に同じ操作を1回だけ再試行できます。鍵の書き込みなど承認できない操作もあります。</p></div>
@@ -88,8 +87,8 @@ footer{border-top:1px solid var(--line);padding:24px 0 44px;font-size:14px}
 <div><p class="label">03　/　UNINSTALL</p><h2>元に戻すには</h2><p>AI を閉じて <code>sumi uninstall</code> を実行します。設定を復元し、後から編集した場合は SUMI の登録だけを外します。イベント、承認状態、個別ルール、バックアップは残ります。元の設定を含むバックアップは共有しないでください。</p><a href="../60-install.md">削除と復旧の手順</a></div>
 </section>
 <section id="help" class="two">
-<div><p class="label">04　/　SUPPORT</p><h2>困ったときは</h2><p><a href="../61-troubleshooting.md">sumi doctor と復旧手順</a> · <a href="../80-privacy.md">保存と削除</a><br>一般相談は <a href="https://gitlab.com/shingokumon-group/sumi-guard/-/issues">GitLab Issues</a> へ。鍵やログは添付しないでください。脆弱性の詳細は公開せず、<a href="../../SECURITY.md">非公開窓口の案内</a>をご覧ください。連絡先は準備中です。</p></div>
-<div lang="en"><p class="label">ENGLISH</p><h2>Pause before a risky action.</h2><p>SUMI Guard checks Claude Code and Codex actions locally on Windows. It sends no automatic diagnostics. The first public preview will be free after a CAFE LAB pilot. Wait for the signed release before installing.</p></div>
+<div><p class="label">04　/　SUPPORT</p><h2>困ったときは</h2><p><a href="../61-troubleshooting.md">sumi doctor と復旧手順</a> · <a href="../80-privacy.md">保存と削除</a><br>一般相談は <a href="https://gitlab.com/shingokumon-group/sumi-guard/-/issues">GitLab Issues</a> へ。鍵やログは添付しないでください。脆弱性の詳細は公開せず、<a href="../../SECURITY.md">非公開窓口の案内</a>をご覧ください。</p></div>
+<div lang="en"><p class="label">ENGLISH</p><h2>Pause before a risky action.</h2><p>SUMI Guard checks Claude Code and Codex actions locally on Windows. It sends no automatic diagnostics. The first public preview will be free after a CAFE LAB pilot. Wait for the unsigned preview release before installing.</p></div>
 </section>
 </main>
 <footer><strong>SUMI Guard</strong><a href="../../README.md">README</a><a href="../../LICENSE">MIT License</a></footer>

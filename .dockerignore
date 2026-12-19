@@ -1,2 +1,4 @@
 .git
 **/*.tmp
+dist
+**/__pycache__
