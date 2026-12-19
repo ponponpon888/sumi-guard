@@ -4,6 +4,8 @@ Claude Code や Codex の危険な操作を実行前に止め、理由を日本�
 
 **v0.5.0-preview は CAFE LAB 向けの先行版です。** コード署名はなく、ZIP の SHA256 で配布物を確認します。先行利用の後、初回無料で一般公開します。配布物と手動更新の案内は [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases) に掲載します。
 
+この開発ブランチでは、次の版に向けてコマンド名を `sumi-guard` に変更しています。公開済みの v0.5.0-preview の導入コマンドと ZIP は従来の版です。
+
 [対応範囲](docs/70-scope.md) · [導入ガイド](docs/60-install.md) · [紹介ページ](docs/site/index.html) · [English](#english)
 
 ## 30秒で分かる停止例
@@ -14,11 +16,12 @@ Claude Code や Codex の危険な操作を実行前に止め、理由を日本�
 SUMI Guard v0.5.0-preview（SG-STOP-GIT-FORCE-PUSH）
 Git の強制 push を止めました。共有ブランチの履歴を上書きするおそれがあります。
 意図しない操作は承認しないでください。必要な場合だけ、本人が PowerShell で実行します。
-sumi approve 0123456789ab
+sumi-guard approve 0123456789ab
+コマンドが見つからない場合: & 'C:\Users\example\.sumi\guard\app\bin\sumi-guard.cmd' approve 0123456789ab
 承認後10分以内に同じ操作を1回だけ再試行できます。AI は自分で承認したり、別の方法でやり直したりしないでください。
 ```
 
-普通に変更を共有したかっただけなら、**承認せずに**「強制 push はせず、差分を見せて」と伝えます。履歴の変更が本当に必要な場合だけ、対象と内容を確認して自分の PowerShell で `sumi approve <承認ID>` を実行します。同じ操作を既定で10分以内に1回だけ再試行できます。鍵の書き込みなど、承認できない操作もあります。
+普通に変更を共有したかっただけなら、**承認せずに**「強制 push はせず、差分を見せて」と伝えます。履歴の変更が本当に必要な場合だけ、対象と内容を確認して自分の PowerShell で `sumi-guard approve <承認ID>` を実行します。同じ操作を既定で10分以内に1回だけ再試行できます。鍵の書き込みなど、承認できない操作もあります。
 
 ## 止めるもの
 
@@ -34,7 +37,7 @@ sumi approve 0123456789ab
 | 手元の一括削除（`git clean -fdx`、`docker system prune -a --volumes`） | 通せる | v0.5.0 |
 | `.env`・鍵ファイル・環境変数の一覧を外へ送る | 通せない | v0.5.0 |
 | 鍵に見える文字列を MCP の道具に渡す | 通せる | v0.5.0 |
-| SUMI Guard の停止・削除・設定変更、AI による `sumi approve` や `sumi uninstall` | 通せない | v0.5.0 |
+| SUMI Guard の停止・削除・設定変更、AI による `sumi-guard approve` や `sumi-guard uninstall` | 通せない | v0.5.0 |
 | 条件のない一括更新（`UPDATE`）、mongo の `dropDatabase`、redis の `FLUSHALL`・`FLUSHDB` | 通せる | v0.5.0 |
 | Git のブランチ・タグの削除と履歴の書き換え（`git push --delete`、共有ブランチでの `git reset --hard`、`git filter-repo` など） | 通せる | v0.5.0 |
 | リポジトリやサービス全体の削除（`gh repo delete`、`vercel remove`、`supabase projects delete`） | 通せる | v0.5.0 |
@@ -46,7 +49,7 @@ v0.5.0 からは、Supabase や Vercel などの MCP を通した同じ意味の
 
 ## PowerShell から1行で導入
 
-Windows PowerShell 5.1 または Windows 上の PowerShell 7 が対象です。**CAFE LAB 向けの先行版で、コード署名はありません。** Windows での導入と停止はまだ実測していないため、[確認済みの範囲](#確認済みの範囲)を読んでから使ってください。下の1行は ZIP の SHA256 を行内の固定値と照合し、一致した場合だけ展開して中の install.ps1 を実行します。
+Windows PowerShell 5.1 または Windows 上の PowerShell 7 が対象です。**CAFE LAB 向けの先行版で、コード署名はありません。** [確認済みの範囲](#確認済みの範囲)を読んでから使ってください。下の1行は ZIP の SHA256 を行内の固定値と照合し、一致した場合だけ展開して中の install.ps1 を実行します。
 
 この確認は配布者の身元までは証明しません。信頼できる経路でこの1行を入手し、別経路で案内された SHA256 と比べてください。違う場合は実行を中止してください。
 
@@ -60,7 +63,9 @@ v0.5.0-preview / unsigned
 
 1. 使う AI を一度起動して閉じます。導入時は標準の設定フォルダがある AI にフックを追記し、既存設定を日時付きでバックアップします。
 2. AI を再起動します。Codex では `/hooks` で内容を確認し、信頼するフックを選びます。
-3. `sumi status` で登録を、`sumi test` で合成データの停止判定を確認します。実際の AI で止まるかどうかは別途確認が必要です。
+3. `sumi-guard status` で登録を、`sumi-guard test` で合成データの停止判定を確認します。実際の AI で止まるかどうかは別途確認が必要です。
+
+`sumi-guard` が標準名です。PATH に別ツールの `sumi` があれば別名は作成せず、導入時と診断時に案内します。
 
 ## 確認済みの範囲
 
@@ -69,25 +74,25 @@ v0.5.0-preview / unsigned
 | Claude Code v2.1.353 | 停止を確認 | 停止を確認 | 停止を確認 | [2026-12-19](measurements/2026-12-19-claude-code-stop-docker.md) |
 | Codex CLI 0.179.0 | 停止を確認 | 停止を確認 | 停止を確認 | [2026-12-18](measurements/2026-12-18-s2-codex-stop-docker.md) |
 
-どちらも v0.4.0-preview を Linux コンテナで実測した結果です。**v0.5.0 で増えたルールは合成テストだけで、実際の AI では確認していません。Windows 上での導入と停止、Windows 専用テスト24本も未確認です。**
+上の2件は v0.4.0-preview を Linux コンテナで実測した結果です。v0.5.0-preview は [普段の Windows](measurements/2026-12-19-windows-daily.md) でも1行導入、Claude Code と Codex の登録、両 AI の強制 push の停止が本人により確認されました。Windows でのファイル書き込みと MCP、新しいコマンド名での実機再検証、Windows 専用テスト24本は未確認です。
 
 ## 手動で更新する
 
-`sumi status` で使用中の版を確認します。`sumi update` は GitLab Releases に問い合わせ、更新候補を案内するだけです。[版の指定と旧版への戻し方](docs/60-install.md#手動更新と切り戻し)を確認してから、自分で更新します。
+`sumi-guard status` で使用中の版を確認します。`sumi-guard update` は GitLab Releases に問い合わせ、更新候補を案内するだけです。[版の指定と旧版への戻し方](docs/60-install.md#手動更新と切り戻し)を確認してから、自分で更新します。
 
 ## 外す・困ったとき
 
-AI を閉じて PowerShell で **`sumi uninstall`** を実行します。変更のない設定はバックアップから復元し、後で編集した設定からは SUMI の登録だけを外します。イベント、承認状態、個別ルール、バックアップは残ります。[イベントも削除する場合と復旧手順](docs/60-install.md#外す)を確認してください。
+AI を閉じて PowerShell で **`sumi-guard uninstall`** を実行します。変更のない設定はバックアップから復元し、後で編集した設定からは SUMI の登録だけを外します。イベント、承認状態、個別ルール、バックアップは残ります。[イベントも削除する場合と復旧手順](docs/60-install.md#外す)を確認してください。
 
 ## プライバシー
 
-STOP の判定は PC 内で行います。**SUMI Guard は操作内容や診断情報を外部に自動送信しません。** 判定や承認の記録は `~/.sumi/events` に保存し、操作本文や鍵をイベントに書かない設計です。設定のバックアップには元の内容が含まれるため、共有しないでください。
+STOP の判定は PC 内で行います。**SUMI Guard は操作内容や診断情報を外部に自動送信しません。** 判定や承認の記録は `~/.sumi/guard/events` に保存し、操作本文や鍵をイベントに書かない設計です。設定のバックアップには元の内容が含まれるため、共有しないでください。
 
 導入・更新時には配布元の GitLab に接続します。Claude Code、Codex、連携先サービスが行う通信はそれぞれの設定に従います。
 
 ## 相談先とライセンス
 
-- `sumi doctor` の見方と復旧手順は [困ったとき](docs/61-troubleshooting.md) をご覧ください。
+- `sumi-guard doctor` の見方と復旧手順は [困ったとき](docs/61-troubleshooting.md) をご覧ください。
 - 記録の例、外部に送らない情報、消し方は [プライバシー](docs/80-privacy.md) にまとめています。
 - 使い方や不具合は [GitLab Issues](https://gitlab.com/shingokumon-group/sumi-guard/-/issues) へ。「不具合」「誤検知・見逃し」「要望」から選び、実際のログや鍵は添付しないでください。
 - 脆弱性は公開 Issue に書かず、[shingokumon@gmail.com](mailto:shingokumon@gmail.com) へ。件名に `[SUMI Guard security]` を含めてください。初回返信は7日以内が目安です。[報告時の注意](SECURITY.md)
@@ -97,6 +102,6 @@ STOP の判定は PC 内で行います。**SUMI Guard は操作内容や診断�
 
 ## English
 
-SUMI Guard is a Windows tool designed to stop risky Claude Code and Codex actions before execution and explain why in Japanese. v0.5.0-preview is an unsigned early release for the CAFE LAB pilot, which precedes the free general release. STOP was measured with both agents in Linux containers on v0.4.0-preview; the rules added in v0.5.0 have only been tested on synthetic cases. Installation and STOP behavior on Windows are not yet verified. Check [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases) for installation and manual updates. The command above checks the ZIP against a pinned SHA256 before extracting it. Compare that value with one shared through a separate trusted channel.
+SUMI Guard is a Windows tool designed to stop risky Claude Code and Codex actions before execution and explain why in Japanese. v0.5.0-preview is an unsigned early release for the CAFE LAB pilot, which precedes the free general release. STOP was measured with both agents in Linux containers on v0.4.0-preview. On December 19, the operator verified installation and blocking a force push with both agents on daily Windows using v0.5.0-preview. Windows file-write and MCP cases and the new command name remain to be verified on the daily PC. Check [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases) for installation and manual updates. The command above checks the ZIP against a pinned SHA256 before extracting it. Compare that value with one shared through a separate trusted channel.
 
-Decisions stay local. Guard sends no automatic diagnostics. Downloads and AI service traffic are separate. Run `sumi uninstall` to remove Guard and keep events. [MIT](LICENSE) · [General questions](https://gitlab.com/shingokumon-group/sumi-guard/-/issues) · [Private security reporting](SECURITY.md).
+Decisions stay local. Guard sends no automatic diagnostics. Downloads and AI service traffic are separate. Run `sumi-guard uninstall` to remove Guard and keep events. [MIT](LICENSE) · [General questions](https://gitlab.com/shingokumon-group/sumi-guard/-/issues) · [Private security reporting](SECURITY.md).

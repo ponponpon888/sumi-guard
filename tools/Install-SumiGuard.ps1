@@ -2,7 +2,8 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'SumiGuard.Installation.ps1')
 $source = Split-Path -Parent $PSScriptRoot
 $state = [pscustomobject]@{ registrations = @(); pathAdded = $false }
-if ([IO.File]::Exists($installation.Manifest)) { $state = Read-SumiJson $installation.Manifest }
+$updating = [IO.File]::Exists($installation.Manifest)
+if ($updating) { $state = Read-SumiJson $installation.Manifest }
 elseif (Test-Path -LiteralPath $app) { throw "Unmanaged directory: $app" }
 
 # Validate both targets before changing either one.
@@ -20,11 +21,36 @@ Write-SumiJson $installation.Manifest $state
 foreach ($name in 'Action','Approval','EventExport','SecretScanner','StopPolicy') {
     Copy-Item -LiteralPath "$source/src/SumiGuard.$name" -Destination "$app/src" -Recurse -Force
 }
-foreach ($file in 'VERSION','LICENSE','sumi.ps1','uninstall.ps1','bin/sumi.cmd','hooks/Invoke-SumiGuardStopHook.ps1',
+foreach ($file in 'VERSION','LICENSE','sumi.ps1','uninstall.ps1','bin/sumi-guard.cmd','bin/sumi-guard','hooks/Invoke-SumiGuardStopHook.ps1',
     'config/stop-messages.ja.json','config/stop-rules.default.json','config/install.ja.json',
     'tools/Invoke-SumiGuardStopHookSetup.ps1','tools/Invoke-SumiGuardDoctor.ps1','tools/Get-SumiGuardUpdate.ps1',
     'tools/SumiGuardApprove.ps1','tools/SumiGuard.Installation.ps1','tools/Test-SumiGuardAction.ps1') {
     Copy-Item -LiteralPath (Join-Path $source $file) -Destination (Join-Path $app $file) -Force
+}
+
+if ($updating) { Move-SumiLegacyEvent }
+$conflict = Test-SumiCommandConflict
+if ($installation.WindowsHost) {
+    $primary = Join-Path $installation.Bin 'sumi-guard.cmd'
+    $aliasPath = Join-Path $installation.Bin 'sumi.cmd'
+}
+else {
+    $primary = Join-Path $installation.Bin 'sumi-guard'
+    $aliasPath = Join-Path $installation.Bin 'sumi'
+    & chmod +x $primary
+    if ($LASTEXITCODE) { throw 'Could not make launcher executable.' }
+}
+if ($conflict) {
+    # This directory is managed by Guard; the conflicting PATH entry is not.
+    [IO.File]::Delete($aliasPath)
+    [IO.File]::Delete((Join-Path $installation.Bin 'sumi.cmd'))
+}
+else {
+    [IO.File]::Copy($primary, $aliasPath, $true)
+    if (-not $installation.WindowsHost) {
+        & chmod +x $aliasPath
+        if ($LASTEXITCODE) { throw 'Could not make alias executable.' }
+    }
 }
 
 $shell = 'pwsh'
@@ -53,13 +79,15 @@ if ($installation.WindowsHost) {
         $state.pathAdded = $true
         Write-SumiJson $installation.Manifest $state
     }
-    if (($env:Path -split ';') -notcontains $installation.Bin) { $env:Path += ";$($installation.Bin)" }
 }
+$separator = [IO.Path]::PathSeparator
+if (($env:PATH -split [regex]::Escape([string]$separator)) -notcontains $installation.Bin) { $env:PATH += "$separator$($installation.Bin)" }
 $msg = Read-SumiJson "$app/config/install.ja.json"
 $names = $settings.Keys -join ', '
 if (-not $names) { $names = $msg.none }
 $msg.location -f $app, ([IO.File]::ReadAllText("$app/VERSION").Trim())
 $msg.agents -f $names
+if ($conflict) { $msg.conflict }
 $msg.test
 $msg.stopped
 $msg.remove

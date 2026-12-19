@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "deny_approvable": "SUMI Guard（{0}）\n{1}\n意図しない操作は承認しないでください。必要な場合だけ、本人が PowerShell で実行します。\nsumi approve {2}\n承認後10分以内に同じ操作を1回だけ再試行できます。AI は自分で承認したり、別の方法でやり直したりしないでください。",
+  "deny_approvable": "SUMI Guard（{0}）\n{1}\n意図しない操作は承認しないでください。必要な場合だけ、本人が PowerShell で実行します。\nsumi-guard approve {2}\nコマンドが見つからない場合: & {3} approve {2}\n承認後10分以内に同じ操作を1回だけ再試行できます。AI は自分で承認したり、別の方法でやり直したりしないでください。",
   "deny_final": "SUMI Guard（{0}）\n{1}\nこの操作は承認できません。AI は作業を止め、利用者に確認してください。",
-  "deny_internal": "SUMI Guard（{0}）\nルールを確認できず、操作を止めました。sumi doctor でルールの状態を確認してください。",
-  "deny_event_write_failed": "SUMI Guard（EVENT_WRITE_FAILED）\n承認の使用を記録できず、操作を止めました。sumi doctor で events を確認し、復旧後に新しい ID で承認し直してください。",
+  "deny_internal": "SUMI Guard（{0}）\nルールを確認できず、操作を止めました。sumi-guard doctor でルールの状態を確認してください。",
+  "deny_event_write_failed": "SUMI Guard（EVENT_WRITE_FAILED）\n承認の使用を記録できず、操作を止めました。sumi-guard doctor で events を確認し、復旧後に新しい ID で承認し直してください。",
   "deny_approval_failed": "SUMI Guard（{0}）\n承認情報を処理できず、操作を止めました。~/.sumi/guard/approvals の権限と空き容量を確認してください。"
 }

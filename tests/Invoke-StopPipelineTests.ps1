@@ -336,6 +336,11 @@ try {
         Assert-Stop ($r1.denied -and $r1.reason.Contains('SG-STOP-GIT-FORCE-PUSH')) 'first_denied'
         $pending = @(Get-SumiGuardApprovalRequest -StateDirectory $cfg)
         Assert-Stop ($pending.Count -eq 1 -and $r1.reason.Contains($pending[0].request_id)) 'request_id_in_reason'
+        Assert-Stop ($r1.reason.Contains('sumi-guard approve ' + $pending[0].request_id)) 'primary_command_in_reason'
+        $launcher = 'bin/sumi-guard'
+        if ([Environment]::OSVersion.Platform -eq 'Win32NT') { $launcher += '.cmd' }
+        $fallback = [Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent((Join-Path $repository $launcher))
+        Assert-Stop ($r1.reason.Contains("& '$fallback' approve " + $pending[0].request_id)) 'full_path_in_reason'
         $null = Grant-SumiGuardApproval -StateDirectory $cfg -RequestId $pending[0].request_id
         $r2 = Invoke-HookProcess -Agent 'claude-code' -Json $json -Config $cfg -Events $ev
         Assert-Stop (-not $r2.denied -and $r2.stdout.Trim().Length -eq 0) 'approved_once_passes'

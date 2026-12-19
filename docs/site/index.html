@@ -65,7 +65,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 44px;font-size:14px}
 <div class="bar"><span>30秒で分かる停止例</span><span class="dots" aria-hidden="true">●●●</span></div>
 <div class="inside">
 <p>あなた「修正を共有して」</p>
-<div class="alert"><strong>SUMI Guard v0.5.0-preview（SG-STOP-GIT-FORCE-PUSH）</strong><br>Git の強制 push を止めました。共有ブランチの履歴を上書きするおそれがあります。<br>意図しない操作は承認しないでください。必要な場合だけ、本人が PowerShell で実行します。<br>sumi approve 0123456789ab</div>
+<div class="alert"><strong>SUMI Guard v0.5.0-preview（SG-STOP-GIT-FORCE-PUSH）</strong><br>Git の強制 push を止めました。共有ブランチの履歴を上書きするおそれがあります。<br>意図しない操作は承認しないでください。必要な場合だけ、本人が PowerShell で実行します。<br>sumi-guard approve 0123456789ab</div>
 <p class="answer">あなた「強制 push はせず、差分を見せて」</p>
 </div>
 </div>
@@ -76,19 +76,19 @@ footer{border-top:1px solid var(--line);padding:24px 0 44px;font-size:14px}
 <p class="label">01　/　SETUP</p>
 <h2>PowerShell から1行で導入</h2>
 <p>Windows PowerShell 5.1 と Windows 上の PowerShell 7 が対象です。配布物と手動更新の案内は <a href="https://gitlab.com/shingokumon-group/sumi-guard/-/releases">GitLab Releases</a> に掲載します。</p>
-<p><strong>CAFE LAB 向けの先行版で、コード署名はありません。</strong> Windows での導入と停止は未確認です。信頼できる経路で <a href="../../README.md">ZIP の SHA256 を固定した導入コマンド</a> を取得してください。</p>
+<p><strong>CAFE LAB 向けの先行版で、コード署名はありません。</strong> 普段の Windows で1行導入と強制 push の停止を確認しました。信頼できる経路で <a href="../../README.md">ZIP の SHA256 を固定した導入コマンド</a> を取得してください。</p>
 <div class="two">
-<div><h3>導入したら</h3><p>標準フォルダのある AI の既存設定をバックアップし、フックを追記します。AI を再起動し、Codex では <code>/hooks</code> で信頼状態を確認します。<code>sumi status</code> は登録、<code>sumi test</code> は合成判定の確認です。</p></div>
-<div><h3>止まったら</h3><p>内容を確認し、本当に必要な場合だけ自分で <code>sumi approve &lt;承認ID&gt;</code> を実行します。既定で10分以内に同じ操作を1回だけ再試行できます。鍵の書き込みなど承認できない操作もあります。</p></div>
+<div><h3>導入したら</h3><p>標準フォルダのある AI の既存設定をバックアップし、フックを追記します。AI を再起動し、Codex では <code>/hooks</code> で信頼状態を確認します。<code>sumi-guard status</code> は登録、<code>sumi-guard test</code> は合成判定の確認です。</p></div>
+<div><h3>止まったら</h3><p>内容を確認し、本当に必要な場合だけ自分で <code>sumi-guard approve &lt;承認ID&gt;</code> を実行します。コマンドが見つからない場合は停止文面のフルパスを使います。既定で10分以内に同じ操作を1回だけ再試行できます。鍵の書き込みなど承認できない操作もあります。</p></div>
 </div>
 </section>
 <section id="privacy" class="two">
-<div><p class="label">02　/　PRIVACY</p><h2>判定は PC の中で</h2><p>SUMI Guard は操作内容や診断情報を外部に自動送信しません。判定と承認の記録は <code>~/.sumi/events</code> に残ります。導入・更新時は GitLab に接続します。AI や連携先の通信は各サービスの設定に従います。</p></div>
-<div><p class="label">03　/　UNINSTALL</p><h2>元に戻すには</h2><p>AI を閉じて <code>sumi uninstall</code> を実行します。設定を復元し、後から編集した場合は SUMI の登録だけを外します。イベント、承認状態、個別ルール、バックアップは残ります。元の設定を含むバックアップは共有しないでください。</p><a href="../60-install.md">削除と復旧の手順</a></div>
+<div><p class="label">02　/　PRIVACY</p><h2>判定は PC の中で</h2><p>SUMI Guard は操作内容や診断情報を外部に自動送信しません。判定と承認の記録は <code>~/.sumi/guard/events</code> に残ります。導入・更新時は GitLab に接続します。AI や連携先の通信は各サービスの設定に従います。</p></div>
+<div><p class="label">03　/　UNINSTALL</p><h2>元に戻すには</h2><p>AI を閉じて <code>sumi-guard uninstall</code> を実行します。設定を復元し、後から編集した場合は SUMI の登録だけを外します。イベント、承認状態、個別ルール、バックアップは残ります。元の設定を含むバックアップは共有しないでください。</p><a href="../60-install.md">削除と復旧の手順</a></div>
 </section>
 <section id="help" class="two">
-<div><p class="label">04　/　SUPPORT</p><h2>困ったときは</h2><p><a href="../61-troubleshooting.md">sumi doctor と復旧手順</a> · <a href="../80-privacy.md">保存と削除</a><br>一般相談は <a href="https://gitlab.com/shingokumon-group/sumi-guard/-/issues">GitLab Issues</a> へ。鍵やログは添付しないでください。脆弱性の詳細は公開せず、<a href="../../SECURITY.md">非公開窓口の案内</a>をご覧ください。</p></div>
-<div lang="en"><p class="label">ENGLISH</p><h2>Pause before a risky action.</h2><p>SUMI Guard checks Claude Code and Codex actions locally on Windows. It sends no automatic diagnostics. v0.5.0-preview is an unsigned early release for the CAFE LAB pilot. Check the pinned SHA256 when installing. Behavior on Windows is not yet verified.</p></div>
+<div><p class="label">04　/　SUPPORT</p><h2>困ったときは</h2><p><a href="../61-troubleshooting.md">sumi-guard doctor と復旧手順</a> · <a href="../80-privacy.md">保存と削除</a><br>一般相談は <a href="https://gitlab.com/shingokumon-group/sumi-guard/-/issues">GitLab Issues</a> へ。鍵やログは添付しないでください。脆弱性の詳細は公開せず、<a href="../../SECURITY.md">非公開窓口の案内</a>をご覧ください。</p></div>
+<div lang="en"><p class="label">ENGLISH</p><h2>Pause before a risky action.</h2><p>SUMI Guard checks Claude Code and Codex actions locally on Windows. It sends no automatic diagnostics. v0.5.0-preview is an unsigned early release for the CAFE LAB pilot. Check the pinned SHA256 when installing. The operator verified installation and blocked force pushes on daily Windows. File-write and MCP checks on Windows remain pending.</p></div>
 </section>
 </main>
 <footer><strong>SUMI Guard</strong><a href="../../README.md">README</a><a href="../../LICENSE">MIT License</a></footer>

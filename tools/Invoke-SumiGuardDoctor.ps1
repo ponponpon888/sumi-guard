@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'SumiGuard.Installation.ps1')
 $msg = (Read-SumiJson "$PSScriptRoot/../config/install.ja.json").doctor
 $msg.title
+if (Test-SumiCommandConflict) { $msg.conflict }
 $shell = 'pwsh'
 $engine = 'pwsh'
 if ($installation.WindowsHost) { $shell = 'windows'; $engine = 'powershell.exe' }

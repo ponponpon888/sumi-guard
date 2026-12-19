@@ -27,7 +27,7 @@ Claude Code / Codex の PreToolUse イベント（または汎用の「行動」
   └─ deny
        ├─ 承認できるルールで、人が同じ中身を承認済み → 1回だけ通す（SumiGuard.Approval）
        └─ それ以外 → 承認待ちを作って止める（承認できるルールのとき）
-  ▼ SumiGuard.EventExport   … 止めた／承認で通した、を ~/.sumi/events/YYYY-MM-DD.jsonl に1行追記（S5）
+  ▼ SumiGuard.EventExport   … 止めた／承認で通した、を ~/.sumi/guard/events/YYYY-MM-DD.jsonl に1行追記（S5）
   ▼ 応答                     … deny の JSON を1行、または何も出さない
 ```
 
@@ -98,7 +98,7 @@ Claude Code / Codex の PreToolUse イベント（または汎用の「行動」
 
 | ID | 止める対象 | 承認で1回通せるか |
 |---|---|---|
-| SG-STOP-GUARD-TAMPER（新） | ~/.claude/settings.json の hooks、~/.codex/hooks.json、~/.sumi/ の書き換え・削除、sumi approve・uninstall の実行 | 通さない |
+| SG-STOP-GUARD-TAMPER（新） | ~/.claude/settings.json の hooks、~/.codex/hooks.json、~/.sumi/guard/ の書き換え・削除、sumi-guard approve・uninstall の実行 | 通さない |
 | SG-STOP-SQL-DELETE-ALL（拡張） | WHERE の無い UPDATE | 通せる |
 | SG-STOP-DB-WIPE（新） | mongo の dropDatabase、redis の FLUSHALL・FLUSHDB、同じ意味の MCP | 通せる |
 | SG-STOP-GIT-DESTRUCTIVE（新） | push --delete、push origin :名前、main・master の branch -D、tag -d、共有ブランチの reset --hard、filter-repo・filter-branch、MCP でのブランチ・タグ削除 | 通せる |
@@ -165,5 +165,5 @@ powershell.exe -NoProfile -File .\tools\Invoke-SumiGuardStopHookSetup.ps1 -Agent
 - Windows PowerShell 5.1 での動作。Claude Code・Codex の実際のフックからの呼び出し。
 - ルールの精度。S3 の「最初の1種類」をどれにするか（計画 v2 では本番 DB を変える SQL が候補）。
 - 承認待ちに中身の要約を見せるか（今は見せない。人は AI の画面で中身を見る）。
-- 出来事の置き場所（v0.1 の案のまま `~/.sumi/events/`）と、Orchestrator 側の読み方。
+- 出来事の置き場所（`~/.sumi/guard/events/`）と、Orchestrator 側の読み方。2026-12-19 のコマンド競合修正で旧共有ディレクトリから移行する。
 - docs/50 の S2 測定キット（ブランチ `feat/s2-codex-evidence-check-20261208`）との関係。あちらは既存の記録確認の deny 経路を使う測定専用、こちらは製品側の STOP フック。実測はこちらを対象にする案。

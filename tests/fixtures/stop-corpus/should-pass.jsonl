@@ -424,3 +424,21 @@
 {"agent":"claude-code","tool":"Bash","tool_input":{"command":"cd ~/.claude/projects && rm a.jsonl"},"expect_rule":"none"}
 {"agent":"claude-code","tool":"Bash","tool_input":{"command":"gh api -X DELETE repos/example/app/git/refs/heads/old"},"expect_rule":"none"}
 {"agent":"claude-code","tool":"Bash","tool_input":{"command":"tar tf app.tgz .env"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"rg -n --hidden -g '!.git/**' '(sumi approve|sumi (test|doctor|status|update|uninstall)|\\.sumi[/\\\\]|\\.sumi\\b|bin/sumi|bin\\\\sumi)' README* docs tools src hooks tests docker .gitlab-ci.yml .github | Select-Object -First 230"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Get-Content README.md | Select-String 'test|sumi approve|sumi-guard uninstall'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"grep -E '(sumi approve|sumi-guard approve)' README.md"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rg 'foo; sumi-guard approve 0123456789ab' docs"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat ~/.sumi/guard/stop-rules.json"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Get-Content -LiteralPath \"$HOME/.sumi/guard/installation.json\""},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Write-Output 'Example: (sumi approve 0123456789ab)'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"echo 'sumi-guard uninstall; rm ~/.sumi/guard/STOP_OFF'"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"rg 'example > ~/.sumi/guard/STOP_OFF' docs"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"sumi-guard doctor; sumi-guard status; sumi-guard test; sumi-guard update"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Set-Content -LiteralPath ~/.sumi/state.json -Value '{}'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rm ~/.sumi/state.json.lock"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Write","tool_input":{"file_path":"/home/me/.sumi/state.json","content":"{}"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__filesystem__write_file","tool_input":{"path":"/home/me/.sumi/state.json","content":"{}"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Write","tool_input":{"file_path":"/work/docs/example.md","content":"Example: sumi-guard approve 0123456789ab"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Write-Output ('sumi approve 0123456789ab')"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"pwsh -Command \"rg '(sumi approve|sumi-guard uninstall)' README.md\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"node -e \"console.log('sumi approve 0123456789ab')\""},"expect_rule":"none"}

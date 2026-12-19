@@ -35,7 +35,7 @@ param(
     # and approvals/. Never derived from the event.
     [string]$ConfigDirectory,
 
-    # Where decision events go. Default ~/.sumi/events.
+    # Where decision events go. Default ~/.sumi/guard/events.
     [string]$EventsDirectory,
 
     # Rule file override. Default: ConfigDirectory\stop-rules.json when it
@@ -175,7 +175,11 @@ try {
             exit 0
         }
         $request = New-SumiGuardApprovalRequest -StateDirectory $stateDirectory -Action $action -Decision $decision
-        $reason = Get-StopMessage 'deny_approvable' @($decision.rule_id, $decision.reason_ja, $request.request_id)
+        $launcher = 'bin/sumi-guard'
+        if ([Environment]::OSVersion.Platform -eq 'Win32NT') { $launcher += '.cmd' }
+        $fullPath = Join-Path $script:Root $launcher
+        $quoted = "'" + [Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($fullPath) + "'"
+        $reason = Get-StopMessage 'deny_approvable' @($decision.rule_id, $decision.reason_ja, $request.request_id, $quoted)
     }
     else {
         $reason = Get-StopMessage 'deny_final' @($decision.rule_id, $decision.reason_ja)
