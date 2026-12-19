@@ -41,9 +41,10 @@ function Invoke-Case {
 }
 
 function ConvertTo-HookEventJson {
-    param([string]$Tool, [hashtable]$ToolInput)
+    param([string]$Tool, [hashtable]$ToolInput, [string]$Cwd = '', [string]$Session = 'synthetic-session')
     return (ConvertTo-Json -Compress -Depth 6 -InputObject ([ordered]@{
-                session_id = 'synthetic-session'
+                session_id = $Session
+                cwd = $Cwd
                 hook_event_name = 'PreToolUse'
                 tool_name = $Tool
                 tool_input = $ToolInput
@@ -58,11 +59,11 @@ function Get-Verdict {
 }
 
 function Invoke-HookProcess {
-    param([string]$Agent, [string]$Json, [string]$Config, [string]$Events)
+    param([string]$Agent, [string]$Json, [string]$Config, [string]$Events, [int]$BudgetMilliseconds = 1500)
     $info = New-Object Diagnostics.ProcessStartInfo
     $info.FileName = $PowerShellPath
     $hook = Join-Path $repository 'hooks/Invoke-SumiGuardStopHook.ps1'
-    $info.Arguments = '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + $hook + '" -Agent ' + $Agent + ' -ConfigDirectory "' + $Config + '" -EventsDirectory "' + $Events + '"'
+    $info.Arguments = '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + $hook + '" -Agent ' + $Agent + ' -ConfigDirectory "' + $Config + '" -EventsDirectory "' + $Events + '" -InspectionBudgetMilliseconds ' + $BudgetMilliseconds
     $info.UseShellExecute = $false
     $info.RedirectStandardInput = $true
     $info.RedirectStandardOutput = $true
@@ -375,6 +376,50 @@ try {
         [IO.File]::WriteAllText((Join-Path $cfg 'stop-rules.json'), '{"schema_version":99}', $utf8)
         $r = Invoke-HookProcess -Agent 'codex' -Json (ConvertTo-HookEventJson 'shell' @{ command = 'git status' }) -Config $cfg -Events $ev
         Assert-Stop $r.denied 'fail_closed'
+    }
+    Invoke-Case 'script_approval_is_bound_to_file_bytes' {
+        $cfg = Join-Path $fixtureRoot 'inspection1'; $ev = Join-Path $fixtureRoot 'inspection1-events'
+        $file = Join-Path $fixtureRoot 'checked.sh'
+        [IO.File]::WriteAllText($file, "# sample`ngit push --force origin main", $utf8)
+        $json = ConvertTo-HookEventJson 'Bash' @{ command = 'bash checked.sh' } -Cwd $fixtureRoot
+        $first = Invoke-HookProcess -Agent 'claude-code' -Json $json -Config $cfg -Events $ev
+        Assert-Stop ($first.denied -and $first.reason.Contains('checked.sh:2')) 'file_line'
+        $request = @(Get-SumiGuardApprovalRequest -StateDirectory $cfg)[0]
+        $null = Grant-SumiGuardApproval -StateDirectory $cfg -RequestId $request.request_id
+        [IO.File]::WriteAllText($file, "# changed`ngit push --force origin main", $utf8)
+        $second = Invoke-HookProcess -Agent 'claude-code' -Json $json -Config $cfg -Events $ev
+        Assert-Stop ($second.denied -and -not $second.reason.Contains($request.request_id)) 'changed_script_denied'
+        [IO.File]::WriteAllText($file, "# sample`ngit push --force origin main", $utf8)
+        $third = Invoke-HookProcess -Agent 'claude-code' -Json $json -Config $cfg -Events $ev
+        Assert-Stop (-not $third.denied -and $third.stdout.Trim().Length -eq 0) 'exact_script_once'
+        $fourth = Invoke-HookProcess -Agent 'claude-code' -Json $json -Config $cfg -Events $ev
+        Assert-Stop $fourth.denied 'script_grant_spent'
+    }
+    Invoke-Case 'script_timeout_and_file_limit_are_recorded' {
+        $cfg = Join-Path $fixtureRoot 'inspection2'; $ev = Join-Path $fixtureRoot 'inspection2-events'
+        $file = Join-Path $fixtureRoot 'large.sh'
+        [IO.File]::WriteAllText($file, ('a' * 65537), $utf8)
+        $json = ConvertTo-HookEventJson 'Bash' @{ command = 'bash large.sh' } -Cwd $fixtureRoot
+        $large = Invoke-HookProcess -Agent 'claude-code' -Json $json -Config $cfg -Events $ev
+        Assert-Stop (-not $large.denied -and $large.stdout.Trim().Length -eq 0) 'large_silent'
+        $slow = Invoke-HookProcess -Agent 'claude-code' -Json $json -Config $cfg -Events $ev -BudgetMilliseconds 1
+        Assert-Stop (-not $slow.denied -and $slow.stdout.Trim().Length -eq 0) 'timeout_silent'
+        $eventFile = @([IO.Directory]::GetFiles($ev, '*.jsonl'))[0]
+        $events = @([IO.File]::ReadAllLines($eventFile) | ForEach-Object { ConvertFrom-Json $_ })
+        Assert-Stop ($events.Count -eq 2 -and $events[0].inspection_codes -contains 'FILE_TOO_LARGE' -and $events[1].inspection_codes -contains 'TIME_LIMIT') 'unverified_events'
+        Assert-Stop (-not ([IO.File]::ReadAllText($eventFile).Contains('large.sh'))) 'no_path_in_events'
+    }
+    Invoke-Case 'planned_script_session_isolation' {
+        $cfg = Join-Path $fixtureRoot 'inspection3'; $ev = Join-Path $fixtureRoot 'inspection3-events'
+        $write = ConvertTo-HookEventJson 'Write' @{ file_path = 'planned-only.sh'; content = 'git push --force origin main' } -Cwd $fixtureRoot -Session 'one'
+        $written = Invoke-HookProcess -Agent 'claude-code' -Json $write -Config $cfg -Events $ev
+        Assert-Stop (-not $written.denied) 'write_not_denied'
+        $execute = ConvertTo-HookEventJson 'Bash' @{ command = 'bash planned-only.sh' } -Cwd $fixtureRoot -Session 'one'
+        $denied = Invoke-HookProcess -Agent 'claude-code' -Json $execute -Config $cfg -Events $ev
+        Assert-Stop ($denied.denied -and $denied.reason.Contains('planned-only.sh:1')) 'planned_content'
+        $different = ConvertTo-HookEventJson 'Bash' @{ command = 'bash planned-only.sh' } -Cwd $fixtureRoot -Session 'two'
+        $unknown = Invoke-HookProcess -Agent 'claude-code' -Json $different -Config $cfg -Events $ev
+        Assert-Stop (-not $unknown.denied) 'other_session_unverified'
     }
 }
 finally {

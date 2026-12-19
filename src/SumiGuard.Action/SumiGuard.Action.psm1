@@ -121,7 +121,7 @@ function ConvertFrom-SumiGuardHookEvent {
         $who = Get-SgaString (Get-SgaProperty $data 'agent')
         if ([string]::IsNullOrEmpty($who)) { $who = 'generic' }
         $session = Get-SgaString (Get-SgaProperty $data 'session_id')
-        return (Get-SgaSuccess (ConvertTo-SgaAction -Agent $who -SessionId $session -Tool $tool -Kind $kind -Content $content))
+        return (Get-SgaSuccess (ConvertTo-SgaAction -Agent $who -SessionId $session -Tool $tool -Kind $kind -Content $content -Cwd (Get-SgaString (Get-SgaProperty $data 'cwd'))))
     }
 
     $eventName = Get-SgaString (Get-SgaProperty $data 'hook_event_name')
@@ -176,8 +176,15 @@ function ConvertFrom-SumiGuardHookEvent {
         else { $content = ConvertTo-Json -InputObject $toolInput -Depth 8 -Compress }
     }
 
-    return (Get-SgaSuccess (ConvertTo-SgaAction -Agent $Agent -SessionId $session -Tool $toolName -Kind $kind -Content $content `
-            -FilePaths $paths -ReplacedText $replaced -Cwd (Get-SgaString (Get-SgaProperty $data 'cwd'))))
+    $cwd = Get-SgaString (Get-SgaProperty $data 'cwd')
+    if ($kind -ceq 'shell') {
+        $workdir = Get-SgaString (Get-SgaProperty $toolInput 'workdir')
+        if (-not [string]::IsNullOrEmpty($workdir)) { $cwd = $workdir }
+    }
+    $action = ConvertTo-SgaAction -Agent $Agent -SessionId $session -Tool $toolName -Kind $kind -Content $content `
+        -FilePaths $paths -ReplacedText $replaced -Cwd $cwd
+    if ($kind -ceq 'file_write') { $action | Add-Member NoteProperty write_input $toolInput }
+    return (Get-SgaSuccess $action)
 }
 
 Export-ModuleMember -Function ConvertFrom-SumiGuardHookEvent, Get-SumiGuardContentHash

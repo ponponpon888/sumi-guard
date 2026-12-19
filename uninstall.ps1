@@ -32,6 +32,8 @@ if ($installation.WindowsHost -and $state.pathAdded) {
 $separator = [IO.Path]::PathSeparator
 $env:PATH = (($env:PATH -split [regex]::Escape([string]$separator) | Where-Object { $_ -ne $installation.Bin }) -join $separator)
 if ($DeleteEvents -and [IO.Directory]::Exists($installation.Events)) { [IO.Directory]::Delete($installation.Events, $true) }
+$inspectionDirectory = Join-Path $guard 'inspection'
+if ([IO.Directory]::Exists($inspectionDirectory)) { [IO.Directory]::Delete($inspectionDirectory, $true) }
 if ([IO.Directory]::Exists($app)) { [IO.Directory]::Delete($app, $true) }
 [IO.File]::Delete($installation.Manifest)
 "SUMI Guard removed. Backups: $($installation.Backups)"

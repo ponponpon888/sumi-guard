@@ -4,5 +4,7 @@
   "deny_final": "SUMI Guard（{0}）\n{1}\nこの操作は承認できません。AI は作業を止め、利用者に確認してください。",
   "deny_internal": "SUMI Guard（{0}）\nルールを確認できず、操作を止めました。sumi-guard doctor でルールの状態を確認してください。",
   "deny_event_write_failed": "SUMI Guard（EVENT_WRITE_FAILED）\n承認の使用を記録できず、操作を止めました。sumi-guard doctor で events を確認し、復旧後に新しい ID で承認し直してください。",
-  "deny_approval_failed": "SUMI Guard（{0}）\n承認情報を処理できず、操作を止めました。~/.sumi/guard/approvals の権限と空き容量を確認してください。"
+  "deny_approval_failed": "SUMI Guard（{0}）\n承認情報を処理できず、操作を止めました。~/.sumi/guard/approvals の権限と空き容量を確認してください。",
+  "inspection_location": "対象ファイル・行番号　{0}",
+  "inspection_unverified": "中身未確認"
 }

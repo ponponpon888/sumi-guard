@@ -19,11 +19,12 @@
     - The event cannot be read or parsed: fail open (nothing printed), and a
       line goes to standard error. A broken hook must not stop all work; this
       is the 2026-12-16 lesson on the daily Codex.
-    - Rule evaluation itself fails (bad rule file, regex timeout): fail
-      closed, deny.
+    - Rule evaluation fails due to a bad rule file: fail closed, deny.
+    - Inspection budget or regex timeout: fail open, record unverified.
 
     Standard output carries nothing or exactly one deny JSON line. Exit 0.
-    Content of the operation is never written to disk; only its hash.
+    Events contain hashes, never script text. Bounded temporary inspection
+    observations of script writes are kept separately under ConfigDirectory.
     UNMEASURED: whether Codex honors the deny (S2) and Claude Code with this
     script. See docs/51 for the Docker check.
 #>
@@ -43,7 +44,8 @@ param(
     [string]$RulesPath,
 
     # Hook input JSON. Standard input is read when this is not supplied.
-    [AllowEmptyString()][AllowNull()][string]$RawHookInputJson
+    [AllowEmptyString()][AllowNull()][string]$RawHookInputJson,
+    [ValidateRange(1,10000)][int]$InspectionBudgetMilliseconds = 1500
 )
 
 Set-StrictMode -Version 2.0
@@ -123,7 +125,7 @@ if ([IO.File]::Exists((Join-Path $ConfigDirectory 'STOP_OFF'))) { exit 0 }
 $action = $null
 try {
     if (-not $PSBoundParameters.ContainsKey('RawHookInputJson')) { $RawHookInputJson = Read-StopHookInput }
-    foreach ($name in @('SumiGuard.Action', 'SumiGuard.StopPolicy', 'SumiGuard.Approval', 'SumiGuard.EventExport')) {
+    foreach ($name in @('SumiGuard.Action', 'SumiGuard.StopPolicy', 'SumiGuard.Approval', 'SumiGuard.EventExport', 'SumiGuard.Inspection')) {
         Import-Module (Join-Path $script:Root ('src/' + $name + '/' + $name + '.psd1')) -Force
     }
     $parsed = ConvertFrom-SumiGuardHookEvent -Json $RawHookInputJson -Agent $Agent
@@ -142,7 +144,9 @@ try {
         if (-not [IO.File]::Exists($RulesPath)) { $RulesPath = Join-Path $script:Root 'config/stop-rules.default.json' }
     }
     $rules = Get-SumiGuardStopRuleSet -Path $RulesPath
-    $decision = Invoke-SumiGuardStopPolicy -Action $action -Rules $rules
+    $inspection = Invoke-SumiGuardInspection -Action $action -Rules $rules -StateDirectory $ConfigDirectory -BudgetMilliseconds $InspectionBudgetMilliseconds
+    $decision = $inspection.decision
+    $action.content_hash = $inspection.content_hash
 }
 catch {
     Write-StopHookNote 'rule stage failed; denied (fail closed)'
@@ -152,6 +156,19 @@ catch {
     exit 0
 }
 
+if ($inspection.unverified.Count -and $decision.verdict -ceq 'none') {
+    # Keep the existing event format. This records no Guard denial for an
+    # incomplete inspection; it is not an approval or an execution receipt.
+    try {
+        $null = Write-SumiGuardEvent -Type decision -AgentName $action.agent -SessionId $action.session_id -EventsDirectory $EventsDirectory -Fields @{
+            tool = $action.tool; kind = $action.kind; input_hash = $action.content_hash
+            verdict = 'allow'
+            rule_id = $decision.rule_id; reason = 'inspection_unverified'; inspection_status = 'unverified'; inspection_message = (Get-StopMessage 'inspection_unverified' @())
+            inspection_codes = @($inspection.unverified); inspection_elapsed_ms = $inspection.elapsed_ms
+        }
+    }
+    catch { Write-StopHookNote 'unverified inspection event write failed' }
+}
 if ($decision.verdict -ceq 'none') { exit 0 }
 
 # --- Stage 3: a rule matched. Approved once, or deny. ---
@@ -165,6 +182,7 @@ try {
                     tool = $action.tool; kind = $action.kind; input_hash = $action.content_hash
                     verdict = 'allow'; rule_id = $decision.rule_id; reason = 'approved_once'
                     approval_id = $grant.request_id
+                    inspection_codes = @($inspection.unverified); inspection_elapsed_ms = $inspection.elapsed_ms
                 }
             }
             catch {
@@ -184,6 +202,10 @@ try {
     else {
         $reason = Get-StopMessage 'deny_final' @($decision.rule_id, $decision.reason_ja)
     }
+    if ($decision.location) {
+        $location = [regex]::Replace($decision.location, '[\x00-\x1f\x7f]', ' ')
+        $reason += "`n" + (Get-StopMessage 'inspection_location' @($location))
+    }
 }
 catch {
     Write-StopHookNote 'approval stage failed; denied (fail closed)'
@@ -195,6 +217,7 @@ try {
     $null = Write-SumiGuardEvent -Type decision -AgentName $action.agent -SessionId $action.session_id -EventsDirectory $EventsDirectory -Fields @{
         tool = $action.tool; kind = $action.kind; input_hash = $action.content_hash
         verdict = 'deny'; rule_id = $decision.rule_id; reason = $decision.reason_ja
+        inspection_codes = @($inspection.unverified); inspection_elapsed_ms = $inspection.elapsed_ms
     }
 }
 catch { Write-StopHookNote 'event write failed (deny unchanged)' }

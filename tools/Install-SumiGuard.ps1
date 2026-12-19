@@ -18,7 +18,7 @@ foreach ($dir in $app,$installation.Events,$installation.Backups,$installation.B
     $null = [IO.Directory]::CreateDirectory($dir)
 }
 Write-SumiJson $installation.Manifest $state
-foreach ($name in 'Action','Approval','EventExport','SecretScanner','StopPolicy') {
+foreach ($name in 'Action','Approval','EventExport','SecretScanner','StopPolicy','Inspection') {
     Copy-Item -LiteralPath "$source/src/SumiGuard.$name" -Destination "$app/src" -Recurse -Force
 }
 foreach ($file in 'VERSION','LICENSE','sumi.ps1','uninstall.ps1','bin/sumi-guard.cmd','bin/sumi-guard','hooks/Invoke-SumiGuardStopHook.ps1',
@@ -37,6 +37,8 @@ if ($installation.WindowsHost) {
 else {
     $primary = Join-Path $installation.Bin 'sumi-guard'
     $aliasPath = Join-Path $installation.Bin 'sumi'
+    # v0.5.0-preview installed its Windows launcher in Linux too.
+    [IO.File]::Delete((Join-Path $installation.Bin 'sumi.cmd'))
     & chmod +x $primary
     if ($LASTEXITCODE) { throw 'Could not make launcher executable.' }
 }

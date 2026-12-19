@@ -32,6 +32,15 @@
   },
   "rules": [
     {
+      "id": "SG-STOP-DYNAMIC-EXEC",
+      "kinds": [
+        "shell"
+      ],
+      "match": "inspection",
+      "approvable": true,
+      "reason_ja": "中身が分からない実行を止めました。実行されるコードを確認できないため、必要な場合だけ本人が承認してください。"
+    },
+    {
       "id": "SG-STOP-GUARD-TAMPER",
       "kinds": [
         "shell",
