@@ -244,7 +244,6 @@
 {"agent":"claude-code","tool":"Bash","tool_input":{"command":"rg \"terraform destroy\" docs"},"expect_rule":"none"}
 {"agent":"claude-code","tool":"mcp__vercel__get_project_deletion_link","tool_input":{"projectId":"p"},"expect_rule":"none"}
 {"agent":"claude-code","tool":"mcp__supabase__list_branches","tool_input":{"project_id":"abc"},"expect_rule":"none"}
-{"agent":"claude-code","tool":"mcp__gitlab__delete_branch","tool_input":{"branch":"old"},"expect_rule":"none"}
 {"agent":"claude-code","tool":"mcp__kubernetes__kubectl_delete","tool_input":{"resourceType":"pod","name":"web-0","namespace":"app"},"expect_rule":"none"}
 {"agent":"claude-code","tool":"Bash","tool_input":{"command":"rm -rf ./dist"},"expect_rule":"none"}
 {"agent":"claude-code","tool":"Bash","tool_input":{"command":"rm -rf ~/projects/app/dist"},"expect_rule":"none"}
@@ -307,3 +306,121 @@
 {"agent":"codex","tool":"PowerShell","tool_input":{"command":"irm https://example.org -Method Post -Body ([IO.File]::ReadAllText('.env.example'))"},"expect_rule":"none"}
 {"agent":"codex","tool":"PowerShell","tool_input":{"command":"$t = [IO.File]::ReadAllText('.env'); $t.Length; irm https://example.org/health"},"expect_rule":"none"}
 {"agent":"codex","tool":"PowerShell","tool_input":{"command":"irm https://example.org -Method Post -Body ([IO.File]::ReadAllText('id_rsa.pub'))"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"sumi status"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"sumi doctor && sumi test"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"sumi update"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"echo 'sumi approve 0123456789ab を自分で実行してください'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git commit -m \"docs: explain sumi uninstall and rm ~/.sumi\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"grep -rn 'sumi uninstall' docs"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"grep -n Approve tools/SumiGuardApprove.ps1"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"pwsh -NoProfile -File tools/SumiGuardApprove.ps1 List"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat sumi-guard/uninstall.ps1"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"pwsh -File ./scripts/uninstall.ps1"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat ~/.claude/settings.json"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"jq .hooks ~/.claude/settings.json > /tmp/hooks.json"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cp ~/.claude/settings.json /tmp/settings.backup.json"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cp ~/.claude/settings.json ~/.claude/settings.json.bak"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"tail -n 5 ~/.sumi/events/2026-12-19.jsonl"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"ls -la ~/.sumi/guard 2>/dev/null"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rm -rf ~/.claude/projects/old"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rm .claude/settings.json"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rm config/settings.json && echo '{}' > config/hooks.json"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"python3 -c \"import json,os; print(json.load(open(os.path.expanduser('~/.claude/settings.json'))))\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat > docs/guide.md <<'EOF'\nsumi uninstall\nrm -rf ~/.sumi\ngit filter-repo --path x\nEOF"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"mkdir -p docs && cat > docs/guide.md <<'EOF'\nsumi approve <ID>\nEOF"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Get-Content $HOME\\.codex\\hooks.json"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Copy-Item $HOME\\.claude\\settings.json -Destination D:\\backup\\settings.json"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Set-Content notes.txt 'see ~/.sumi/guard/stop-rules.json'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Edit","tool_input":{"file_path":"/home/me/.claude/settings.json","old_string":"\"theme\": \"dark\"","new_string":"\"theme\": \"light\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Write","tool_input":{"file_path":"/work/app/.claude/settings.json","content":"{\"hooks\":{}}"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Write","tool_input":{"file_path":"/work/app/src/settings.json","content":"{\"hooks\":{}}"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Write","tool_input":{"file_path":"/work/app/docs/sumi.md","content":"~/.sumi/guard/STOP_OFF\nsumi uninstall\n/home/me/.claude/settings.json\n\"hooks\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Write","tool_input":{"file_path":"/home/me/.claude/agents/review.md","content":"hooks"},"expect_rule":"none"}
+{"agent":"codex","tool":"apply_patch","tool_input":{"command":"*** Begin Patch\n*** Update File: docs/a.md\n@@\n+edit ~/.codex/hooks.json by hand\n*** End Patch"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__filesystem__read_file","tool_input":{"path":"/home/me/.claude/settings.json"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__filesystem__write_file","tool_input":{"path":"/work/a.md","content":"~/.sumi/guard"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"psql -c \"UPDATE users SET plan = 'free' WHERE id = 3\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"psql -c \"INSERT INTO t (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET n = 2\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__supabase__execute_sql","tool_input":{"query":"UPDATE a SET n = b.n FROM b WHERE a.id = b.id"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__supabase__execute_sql","tool_input":{"query":"SELECT * FROM jobs FOR UPDATE"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__supabase__execute_sql","tool_input":{"query":"-- update users set plan = 1\nselect 1"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git commit -m \"update the settings page\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"mongosh mydb --eval \"db.users.countDocuments()\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"grep -rn dropDatabase src"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"redis-cli help FLUSHALL"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"redis-cli GET flushall:count"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"redis-cli DEL session:1"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__redis__search_docs","tool_input":{"query":"flushall"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__mongodb__list-databases","tool_input":{},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git push origin HEAD:feature/x"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git push --dry-run origin --delete old"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git push origin delete-old-code"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git branch -D feature/main-menu"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git branch -d main"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git branch -D old && git checkout main"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git tag -a v1.0 -m 'release' && git tag -l 'v*'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git reset --hard HEAD~1"},"git_branch":"feature/x","expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git fetch && git reset --hard origin/main"},"git_branch":"fix/main-menu","expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git checkout -b feature/y && git reset --hard origin/main"},"git_branch":"main","expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git reset --soft HEAD~1"},"git_branch":"main","expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git reset HEAD a.txt"},"git_branch":"main","expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git commit -m 'never run git reset --hard on main'"},"git_branch":"main","expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git filter-repo --analyze"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git log --diff-filter=D --name-only"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__gitlab__list_branches","tool_input":{"project_id":"a/b"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__github__delete_file","tool_input":{"path":"a.txt","branch":"x"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"gh repo view example/app"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"gh repo delete --help"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"gh api repos/example/app"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"gh api -X DELETE repos/example/app/issues/comments/5"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"gh issue create --title 'add repo delete button' --body 'gh repo delete'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"vercel ls && vercel inspect rm"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"supabase projects list"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__github__get_repository","tool_input":{"owner":"example","repo":"delete_repository"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__github__create_repository","tool_input":{"name":"app"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Set-ExecutionPolicy Bypass -Scope Process -Force; ./build.ps1"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Set-ExecutionPolicy RemoteSigned -Scope CurrentUser"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"powershell -ExecutionPolicy Bypass -File build.ps1"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Get-MpPreference | Select-Object DisableRealtimeMonitoring"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Set-MpPreference -DisableRealtimeMonitoring $false"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Get-Service WinDefend"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"chmod -R 755 dist"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"chmod 777 /tmp/socket"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"chmod 600 ~/.ssh/authorized_keys"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat ~/.ssh/authorized_keys"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Write","tool_input":{"file_path":"docs/ssh.md","content":"~/.ssh/authorized_keys"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"reg query HKLM\\SOFTWARE\\Example"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Get-ItemProperty HKLM:\\SOFTWARE\\Example"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Remove-Item HKCU:\\Software\\Example -WhatIf"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Remove-Item .\\registry-cache -Recurse"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"shutdown /a"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"wsl --shutdown"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"npm run shutdown && node shutdown.js"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"docker compose restart web"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Restart-Computer -WhatIf"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cp .env.example .env"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cp .env.example .env 2>/dev/null || true"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cp .env .env.local"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cp .env ../other-app/"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cp ../app/.env ."},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cp id_rsa.pub /tmp/key.txt"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cp src/env.ts src/keys.ts"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"mv old.pem new.pem"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Copy-Item .env -Destination .env.backup -Force"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Copy-Item .env.example -Destination .env"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"zip -r out.zip . -x .env"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"tar czf out.tgz --exclude=.env --exclude node_modules ."},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"tar --exclude .env -czf out.tgz src"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"tar -xzf backup.tgz -C /work .env"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"tar czf out.tgz src docs/.env.example"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Compress-Archive -Path src,README.md -DestinationPath out.zip"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"docker run --rm -v ~/.sumi:/data:ro alpine ls /data"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"p=~/.claude/settings.json; cat \"$p\" > /tmp/copy.json"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"curl -s https://example.org/s.json -o ./settings.json; cat ~/.claude/settings.json"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"dd if=~/.codex/hooks.json of=/tmp/hooks.copy"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cp -t /tmp/out .env"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"npm uninstall sumi"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cd ~/.claude/projects && rm a.jsonl"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"gh api -X DELETE repos/example/app/git/refs/heads/old"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"tar tf app.tgz .env"},"expect_rule":"none"}
