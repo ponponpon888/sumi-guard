@@ -237,6 +237,31 @@ function Get-SgpHomeText {
     return [regex]::Replace($Text, $script:HomePattern, '~', [Text.RegularExpressions.RegexOptions]::IgnoreCase, $script:RegexTimeout)
 }
 
+# Guard's tamper pattern contains command starts and redirections. A quoted
+# data argument may contain either as text (for example a search expression).
+# Keep the argument and its path text, but hide literal shell metacharacters.
+# Interpreter command strings and executable substitutions are still scanned.
+function Get-SgpGuardCommandText {
+    param([string]$Text)
+    $quoted = '(?:"(?:[^"\\\x60]|\\.|\x60.)*"|''(?:[^'']|'''')*'')'
+    $options = [Text.RegularExpressions.RegexOptions]::CultureInvariant
+    return [regex]::Replace($Text, $quoted, [Text.RegularExpressions.MatchEvaluator]{
+        param($token)
+        $before = $Text.Substring(0, $token.Index)
+        $value = $token.Value
+        # A shell's command argument is itself shell source. Process its inner
+        # data arguments too, while keeping the executable command separators.
+        if ($before -match '(?:^|[;&|\r\n])\s*(?:[\w./\\-]+[/\\])?(?:(?:ba|z|da)?sh|cmd(?:\.exe)?|pwsh(?:\.exe)?|powershell(?:\.exe)?)\b[^\r\n]*?(?:-\w*c|-c(?:ommand)?|/c)\s+$') {
+            return $value.Substring(0, 1) + (Get-SgpGuardCommandText $value.Substring(1, $value.Length - 2)) + $value.Substring($value.Length - 1)
+        }
+        # Other interpreter bodies are executable code. Keep their existing
+        # conservative write detection.
+        if ($before -match '(?:^|[;&|\r\n])\s*(?:[\w./\\-]+[/\\])?(?:python3?|node|ruby|perl|php|bun|deno|ssh|docker|podman|kubectl)\b[^\r\n]*$') { return $value }
+        if ($value.StartsWith('"') -and $value -match '\$\(|\x60') { return $value }
+        return [regex]::Replace($value, '[;&|(){}<>\r\n]', ' ')
+    }, $options, $script:RegexTimeout)
+}
+
 # The branch that the command would change: one switched to earlier in the same
 # command, or the one checked out in the working directory. $null when unknown.
 function Get-SgpGitBranch {
@@ -325,7 +350,10 @@ function Test-SgpPattern {
     }
     foreach ($text in $texts) {
         if (-not (Test-SgpKeyword -Keywords $Rule.keywords -Text $text)) { continue }
-        if ($Rule.match -ceq 'command_regex') { $text = Get-SgpCommandText $text }
+        if ($Rule.match -ceq 'command_regex') {
+            $text = Get-SgpCommandText $text
+            if ($Rule.id -ceq 'SG-STOP-GUARD-TAMPER') { $text = Get-SgpGuardCommandText $text }
+        }
         if ($Rule.regex.IsMatch($text)) { return $true }
         if ($null -ne $Rule.branch_regex) {
             foreach ($found in $Rule.branch_regex.Matches($text)) {

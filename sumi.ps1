@@ -29,7 +29,7 @@ switch ($Command) {
         "STOP_OFF=$([IO.File]::Exists((Join-Path $guard 'STOP_OFF')))"
     }
     'approve' {
-        if (-not $Id) { throw 'Usage: sumi approve <ID>' }
+        if (-not $Id) { throw 'Usage: sumi-guard approve <ID>' }
         & "$app/tools/SumiGuardApprove.ps1" Approve $Id -ConfigDirectory $guard -EventsDirectory $installation.Events
     }
     'test' {

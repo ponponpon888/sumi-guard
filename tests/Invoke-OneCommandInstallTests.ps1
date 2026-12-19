@@ -20,7 +20,8 @@ if (-not $Sandbox) {
 if ($HOME -cne $Sandbox -or $HOME -notmatch '/sumi install [0-9a-f-]{36}$') { throw 'Unsafe HOME.' }
 
 $root = Split-Path -Parent $PSScriptRoot
-$cli = "$HOME/.sumi/guard/app/sumi.ps1"
+$bin = "$HOME/.sumi/guard/app/bin"
+$cli = "$bin/sumi-guard"
 $claude = "$HOME/.claude/settings.json"
 $codex = "$HOME/.codex/hooks.json"
 $null = [IO.Directory]::CreateDirectory("$HOME/.claude")
@@ -28,9 +29,42 @@ $original = '{"other":42,"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"typ
 [IO.File]::WriteAllText($claude, $original)
 & "$root/tools/Install-SumiGuard.ps1"
 if (Test-Path -LiteralPath $codex) { throw 'Unexpected Codex setup.' }
+if ((Get-Command sumi).Path -cne "$bin/sumi" -or (Get-Command sumi-guard).Path -cne $cli) { throw 'Missing primary or optional alias.' }
+if ((& sumi test) -notlike 'PASS*') { throw 'Optional alias.' }
+
+# Simulate an older install and an npm-style PATH collision. Existing hooks,
+# state and back-ups are retained; the external tool is never invoked.
+$externalBin = Join-Path $HOME 'npm'
+$null = [IO.Directory]::CreateDirectory($externalBin)
+$external = Join-Path $externalBin 'sumi'
+[IO.File]::WriteAllText($external, "#!/bin/sh`necho external-tool`nexit 99`n")
+& chmod +x $external
+$env:PATH = "$externalBin$([IO.Path]::PathSeparator)$env:PATH"
+$stateFile = "$HOME/.sumi/state.json"
+$lockFile = "$HOME/.sumi/state.json.lock"
+[IO.File]::WriteAllText($stateFile, 'other-state')
+[IO.File]::WriteAllText($lockFile, 'other-lock')
+$legacy = "$HOME/.sumi/events"
+$null = [IO.Directory]::CreateDirectory($legacy)
+Import-Module "$root/src/SumiGuard.EventExport/SumiGuard.EventExport.psd1"
+$null = Write-SumiGuardEvent -Type decision -AgentName synthetic -EventsDirectory $legacy -Fields @{ verdict = 'deny' }
+$oldEvent = Get-ChildItem -LiteralPath $legacy -File | Select-Object -First 1
+$oldHash = (Get-FileHash -LiteralPath $oldEvent.FullName).Hash
+$otherEvent = Join-Path $legacy '2000-01-01.jsonl'
+[IO.File]::WriteAllText($otherEvent, '{"source":"other-tool"}')
+[IO.File]::Delete($cli)
 $null = [IO.Directory]::CreateDirectory("$HOME/.codex")
+$messages = Get-Content -Raw "$root/config/install.ja.json" | ConvertFrom-Json
+$installReport = @(& "$root/tools/Install-SumiGuard.ps1")
+if ($installReport -cnotcontains $messages.conflict) { throw 'Install conflict warning missing.' }
 & "$root/tools/Install-SumiGuard.ps1"
-& "$root/tools/Install-SumiGuard.ps1"
+if ((Get-Command sumi).Path -cne $external -or (Get-Command sumi-guard).Path -cne $cli -or [IO.File]::Exists("$bin/sumi")) { throw 'PATH conflict.' }
+if ((& sumi-guard test) -notlike 'PASS*') { throw 'Primary PATH launcher.' }
+$migrated = Join-Path "$HOME/.sumi/guard/events" $oldEvent.Name
+if ([IO.File]::Exists($oldEvent.FullName) -or (Get-FileHash -LiteralPath $migrated).Hash -ne $oldHash) { throw 'Legacy event migration.' }
+if ([IO.File]::ReadAllText($otherEvent) -cne '{"source":"other-tool"}') { throw 'Other event changed.' }
+[IO.File]::Delete($migrated)
+'PASS PATH collision, legacy event migration and upgrade'
 $obj = Get-Content -Raw -LiteralPath $claude | ConvertFrom-Json
 if ($obj.hooks.PreToolUse.Count -ne 2 -or $obj.hooks.PreToolUse[0].hooks[0].command -ne 'existing') { throw 'Merge failed.' }
 if (@(Get-ChildItem "$HOME/.sumi/guard/backups").Count -ne 1) { throw 'Backup count.' }
@@ -40,16 +74,16 @@ if ((& $cli test) -notlike 'PASS*') { throw 'Probe.' }
 
 $report = @(& $cli doctor)
 $report
+if ($report -cnotcontains $messages.doctor.conflict) { throw 'Doctor conflict warning missing.' }
 if (@($report | Where-Object { $_.StartsWith('[OK]') }).Count -ne 5) { throw 'Doctor healthy.' }
-if (@(Get-ChildItem -Force "$HOME/.sumi/events").Count) { throw 'Doctor left files.' }
+if (@(Get-ChildItem -Force "$HOME/.sumi/guard/events").Count) { throw 'Doctor left files.' }
 'PASS doctor healthy'
 
 $originalCodex = [IO.File]::ReadAllText($codex)
-$messages = Get-Content -Raw "$root/config/install.ja.json" | ConvertFrom-Json
 $badRules = "$HOME/.sumi/guard/stop-rules.json"
 [IO.File]::WriteAllText($codex, '{')
 [IO.File]::WriteAllText($badRules, '{')
-[IO.Directory]::Delete("$HOME/.sumi/events")
+[IO.Directory]::Delete("$HOME/.sumi/guard/events")
 $report = @(& $cli doctor)
 $report
 foreach ($expected in @(
@@ -61,10 +95,10 @@ foreach ($expected in @(
 }
 [IO.File]::WriteAllText($codex, $originalCodex)
 [IO.File]::Delete($badRules)
-$null = [IO.Directory]::CreateDirectory("$HOME/.sumi/events")
+$null = [IO.Directory]::CreateDirectory("$HOME/.sumi/guard/events")
 'PASS doctor independent failures'
 
-$eventFile = "$HOME/.sumi/events/example.jsonl"
+$eventFile = "$HOME/.sumi/guard/events/example.jsonl"
 [IO.File]::WriteAllText($eventFile, '{}')
 $obj = Get-Content -Raw -LiteralPath $codex | ConvertFrom-Json
 $obj | Add-Member NoteProperty later 42
@@ -78,5 +112,6 @@ if (-not [IO.File]::Exists($eventFile)) { throw 'Event lost.' }
 
 & "$root/tools/Install-SumiGuard.ps1"
 & $cli uninstall -DeleteEvents
-if ([IO.Directory]::Exists("$HOME/.sumi/events")) { throw 'Events retained.' }
+if ([IO.Directory]::Exists("$HOME/.sumi/guard/events")) { throw 'Events retained.' }
+if ([IO.File]::ReadAllText($stateFile) -cne 'other-state' -or [IO.File]::ReadAllText($lockFile) -cne 'other-lock' -or [IO.File]::ReadAllText($otherEvent) -cne '{"source":"other-tool"}' -or [IO.File]::ReadAllText($external) -cne "#!/bin/sh`necho external-tool`nexit 99`n") { throw 'External tool data changed.' }
 'PASS explicit event removal'

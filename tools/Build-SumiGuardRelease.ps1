@@ -19,7 +19,7 @@ $out = Join-Path $stage 'assets'
 $signer = Join-Path $PSScriptRoot 'Sign-SumiGuardRelease.ps1'
 $sign = @{ CertificateThumbprint = $CertificateThumbprint; TimestampServer = $TimestampServer }
 $files = @(
-    'VERSION','LICENSE','bin/sumi.cmd','sumi.ps1','uninstall.ps1',
+    'VERSION','LICENSE','bin/sumi-guard.cmd','bin/sumi-guard','sumi.ps1','uninstall.ps1',
     'config/install.ja.json','config/stop-messages.ja.json','config/stop-rules.default.json',
     'hooks/Invoke-SumiGuardStopHook.ps1','tools/Install-SumiGuard.ps1',
     'tools/Invoke-SumiGuardStopHookSetup.ps1','tools/Invoke-SumiGuardDoctor.ps1',

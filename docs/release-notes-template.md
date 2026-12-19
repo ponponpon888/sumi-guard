@@ -16,7 +16,7 @@
 
 ## 更新・削除
 
-版は sumi status で確認できます。sumi update は更新の案内だけを行います。削除は sumi uninstall です。診断情報は自動送信しません。
+版は sumi-guard status で確認できます。sumi-guard update は更新の案内だけを行います。削除は sumi-guard uninstall です。診断情報は自動送信しません。
 
 - 旧版への戻し方　<設定互換性と復元先>
 - 一般相談　https://gitlab.com/shingokumon-group/sumi-guard/-/issues

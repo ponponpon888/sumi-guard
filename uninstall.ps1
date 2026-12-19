@@ -28,9 +28,10 @@ foreach ($entry in $state.registrations) {
 }
 if ($installation.WindowsHost -and $state.pathAdded) {
     Set-SumiUserPath (((Get-SumiUserPath) -split ';' | Where-Object { $_ -ne $installation.Bin }) -join ';')
-    $env:Path = (($env:Path -split ';' | Where-Object { $_ -ne $installation.Bin }) -join ';')
 }
+$separator = [IO.Path]::PathSeparator
+$env:PATH = (($env:PATH -split [regex]::Escape([string]$separator) | Where-Object { $_ -ne $installation.Bin }) -join $separator)
 if ($DeleteEvents -and [IO.Directory]::Exists($installation.Events)) { [IO.Directory]::Delete($installation.Events, $true) }
 if ([IO.Directory]::Exists($app)) { [IO.Directory]::Delete($app, $true) }
 [IO.File]::Delete($installation.Manifest)
-"SUMI Guard removed. Backups: $installation.Backups"
+"SUMI Guard removed. Backups: $($installation.Backups)"

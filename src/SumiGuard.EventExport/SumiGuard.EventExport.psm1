@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 # v0.1), for SUMI Orchestrator to read. Guard only writes. Keeping, listing
 # and daily reports are Orchestrator's.
 #
-# One event = one JSON line, append only, ~/.sumi/events/YYYY-MM-DD.jsonl
+# One event = one JSON line, append only, ~/.sumi/guard/events/YYYY-MM-DD.jsonl
 # (date in JST). Each line carries prev_hash, the sha256 of the previous line
 # in the same file, so a removed or edited line breaks the chain.
 #
@@ -22,13 +22,13 @@ $script:AllowedAnswers = @('approve', 'reject')
 function Get-SumiGuardDefaultEventsDirectory {
     <#
     .SYNOPSIS
-    ~/.sumi/events, the v0.1 location. To be settled with Orchestrator.
+    ~/.sumi/guard/events, the Guard-owned location.
     #>
     [CmdletBinding()]
     param()
     $homePath = [Environment]::GetFolderPath('UserProfile')
     if ([string]::IsNullOrEmpty($homePath)) { $homePath = $env:HOME }
-    return (Join-Path (Join-Path $homePath '.sumi') 'events')
+    return (Join-Path (Join-Path $homePath '.sumi/guard') 'events')
 }
 
 function Get-SgeSha256 {

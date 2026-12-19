@@ -4,7 +4,7 @@ $guard = Join-Path $base 'guard'
 $app = Join-Path $guard 'app'
 $installation = [pscustomobject]@{
     Bin = Join-Path $app 'bin'
-    Events = Join-Path $base 'events'
+    Events = Join-Path $guard 'events'
     Backups = Join-Path $guard 'backups'
     Manifest = Join-Path $guard 'installation.json'
     Targets = [ordered]@{
@@ -14,6 +14,50 @@ $installation = [pscustomobject]@{
     WindowsHost = [Environment]::OSVersion.Platform -eq 'Win32NT'
 }
 $utf8 = New-Object Text.UTF8Encoding($false, $true)
+
+function Test-SumiCommandConflict {
+    # Get-Command enumerates all PATH matches without running any of them.
+    $ownBin = [IO.Path]::GetFullPath($installation.Bin)
+    $comparison = [StringComparison]::Ordinal
+    if ($installation.WindowsHost) { $comparison = [StringComparison]::OrdinalIgnoreCase }
+    foreach ($command in @(Get-Command sumi -All -CommandType Application,ExternalScript -ErrorAction SilentlyContinue)) {
+        $commandBin = [IO.Path]::GetFullPath([IO.Path]::GetDirectoryName($command.Path))
+        if (-not $commandBin.Equals($ownBin, $comparison)) { return $true }
+    }
+    return $false
+}
+
+function Move-SumiLegacyEvent {
+    # The old daily directory was shared. Move only complete, exclusively
+    # Guard-owned daily files with intact chains, without touching other files.
+    $legacy = Join-Path $base 'events'
+    if (-not [IO.Directory]::Exists($legacy)) { return }
+    if (([IO.File]::GetAttributes($legacy) -band [IO.FileAttributes]::ReparsePoint) -ne 0) { return }
+    Import-Module "$app/src/SumiGuard.EventExport/SumiGuard.EventExport.psd1" -Scope Local
+    foreach ($file in Get-ChildItem -LiteralPath $legacy -File) {
+        if ($file.Name -cnotmatch '^\d{4}-\d{2}-\d{2}\.jsonl$' -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
+        $owned = $false
+        try {
+            $lines = @([IO.File]::ReadAllLines($file.FullName, $utf8) | Where-Object { $_.Length })
+            $owned = $lines.Count -gt 0
+            foreach ($line in $lines) {
+                $record = ConvertFrom-Json -InputObject $line -ErrorAction Stop
+                if ($record.source -cne 'sumi-guard' -or $record.v -ne 1 -or $record.type -cnotin 'decision','human') { $owned = $false; break }
+            }
+            if ($owned) { $owned = (Test-SumiGuardEventChain -Path $file.FullName).intact }
+        }
+        catch { $owned = $false }
+        if (-not $owned) { continue }
+        $target = Join-Path $installation.Events $file.Name
+        if ([IO.File]::Exists($target)) {
+            # Keep both chains when the new writer already has a daily file.
+            $archive = Join-Path $installation.Events 'legacy'
+            $null = [IO.Directory]::CreateDirectory($archive)
+            $target = Join-Path $archive ($file.BaseName + '-' + [guid]::NewGuid().ToString('N') + '.jsonl')
+        }
+        [IO.File]::Move($file.FullName, $target)
+    }
+}
 
 function Read-SumiJson($Path) {
     $raw = [IO.File]::ReadAllText($Path, $utf8)
