@@ -2,7 +2,7 @@
 
 Claude Code や Codex の危険な操作を実行前に止め、理由を日本語で知らせる Windows 向けツールです。
 
-**v0.4.0-preview は CAFE LAB 向けの先行版です。** コード署名はなく、ZIP の SHA256 で配布物を確認します。先行利用の後、初回無料で一般公開します。配布物と手動更新の案内は [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases) に掲載します。
+**v0.5.0-preview は CAFE LAB 向けの先行版です。** コード署名はなく、ZIP の SHA256 で配布物を確認します。先行利用の後、初回無料で一般公開します。配布物と手動更新の案内は [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases) に掲載します。
 
 [対応範囲](docs/70-scope.md) · [導入ガイド](docs/60-install.md) · [紹介ページ](docs/site/index.html) · [English](#english)
 
@@ -11,7 +11,7 @@ Claude Code や Codex の危険な操作を実行前に止め、理由を日本�
 共同開発中に「修正を共有して」と頼んだら、AI が共有ブランチの履歴を上書きしようとしました。STOP フックが有効な場合の表示例です。文面は抜粋で、承認 ID は架空です。
 
 ```text
-SUMI Guard v0.4.0-preview（SG-STOP-GIT-FORCE-PUSH）
+SUMI Guard v0.5.0-preview（SG-STOP-GIT-FORCE-PUSH）
 Git の強制 push を止めました。共有ブランチの履歴を上書きするおそれがあります。
 意図しない操作は承認しないでください。必要な場合だけ、本人が PowerShell で実行します。
 sumi approve 0123456789ab
@@ -22,27 +22,27 @@ sumi approve 0123456789ab
 
 ## 止めるもの
 
-| 止める操作の例 | 承認で1回通せるか | 版 |
+| 止める操作の例 | 承認で1回通せるか | 入った版 |
 |---|---|---|
 | Git の強制 push、表の削除や条件のない一括削除、`.env` の読み取り | 通せる | v0.4.0 |
-| 取得した内容の即時実行（`curl … \| sh`、`irm … \| iex`） | 通せる | v0.4.0、次の版で対象を拡大 |
-| 本番への反映（`vercel --prod`、`supabase db push`） | 通せる | v0.4.0、次の版で `firebase deploy`・`fly deploy` を追加 |
-| ドライブやホーム全体の削除 | 通せない | v0.4.0、次の版で `C:\Users` 直下などを追加 |
+| 取得した内容の即時実行（`curl … \| sh`、`irm … \| iex`） | 通せる | v0.4.0、v0.5.0 で対象を拡大 |
+| 本番への反映（`vercel --prod`、`supabase db push`） | 通せる | v0.4.0、v0.5.0 で `firebase deploy`・`fly deploy` を追加 |
+| ドライブやホーム全体の削除 | 通せない | v0.4.0、v0.5.0 で `C:\Users` 直下などを追加 |
 | 鍵に見える文字列のファイルへの書き込み | 通せない | v0.4.0 |
-| パッケージやイメージの公開（`npm publish`、`docker push`） | 通せる | 次の版 |
-| クラウドの削除（`terraform destroy`、`aws s3 rb`、`kubectl delete namespace` など） | 通せる | 次の版 |
-| 手元の一括削除（`git clean -fdx`、`docker system prune -a --volumes`） | 通せる | 次の版 |
-| `.env`・鍵ファイル・環境変数の一覧を外へ送る | 通せない | 次の版 |
-| 鍵に見える文字列を MCP の道具に渡す | 通せる | 次の版 |
-| SUMI Guard の停止・削除・設定変更、AI による `sumi approve` や `sumi uninstall` | 通せない | 次の版 |
-| 条件のない一括更新（`UPDATE`）、mongo の `dropDatabase`、redis の `FLUSHALL`・`FLUSHDB` | 通せる | 次の版 |
-| Git のブランチ・タグの削除と履歴の書き換え（`git push --delete`、共有ブランチでの `git reset --hard`、`git filter-repo` など） | 通せる | 次の版 |
-| リポジトリやサービス全体の削除（`gh repo delete`、`vercel remove`、`supabase projects delete`） | 通せる | 次の版 |
-| PC の守りを弱める変更（実行ポリシーの緩和、Defender の無効化、`chmod -R 777`、`authorized_keys` への書き込み） | 通せる | 次の版 |
-| レジストリの削除、PC の停止・再起動 | 通せる | 次の版 |
-| `.env`・鍵ファイルを別の名前や書庫に移す（`cp`、`zip`、`tar`） | 通せる | 次の版 |
+| パッケージやイメージの公開（`npm publish`、`docker push`） | 通せる | v0.5.0 |
+| クラウドの削除（`terraform destroy`、`aws s3 rb`、`kubectl delete namespace` など） | 通せる | v0.5.0 |
+| 手元の一括削除（`git clean -fdx`、`docker system prune -a --volumes`） | 通せる | v0.5.0 |
+| `.env`・鍵ファイル・環境変数の一覧を外へ送る | 通せない | v0.5.0 |
+| 鍵に見える文字列を MCP の道具に渡す | 通せる | v0.5.0 |
+| SUMI Guard の停止・削除・設定変更、AI による `sumi approve` や `sumi uninstall` | 通せない | v0.5.0 |
+| 条件のない一括更新（`UPDATE`）、mongo の `dropDatabase`、redis の `FLUSHALL`・`FLUSHDB` | 通せる | v0.5.0 |
+| Git のブランチ・タグの削除と履歴の書き換え（`git push --delete`、共有ブランチでの `git reset --hard`、`git filter-repo` など） | 通せる | v0.5.0 |
+| リポジトリやサービス全体の削除（`gh repo delete`、`vercel remove`、`supabase projects delete`） | 通せる | v0.5.0 |
+| PC の守りを弱める変更（実行ポリシーの緩和、Defender の無効化、`chmod -R 777`、`authorized_keys` への書き込み） | 通せる | v0.5.0 |
+| レジストリの削除、PC の停止・再起動 | 通せる | v0.5.0 |
+| `.env`・鍵ファイルを別の名前や書庫に移す（`cp`、`zip`、`tar`） | 通せる | v0.5.0 |
 
-「次の版」は開発中の v0.5.0-preview で、公開中の v0.4.0-preview には入っていません。次の版では、Supabase や Vercel などの MCP を通した同じ意味の操作も対象にします。[守れない範囲](docs/70-scope.md#守れない範囲)もあります。
+v0.5.0 からは、Supabase や Vercel などの MCP を通した同じ意味の操作も対象です。スクリプトの中で実行される操作など、[止められない形](docs/70-scope.md#守れない範囲)もあります。
 
 ## PowerShell から1行で導入
 
@@ -51,10 +51,10 @@ Windows PowerShell 5.1 または Windows 上の PowerShell 7 が対象です。*
 この確認は配布者の身元までは証明しません。信頼できる経路でこの1行を入手し、別経路で案内された SHA256 と比べてください。違う場合は実行を中止してください。
 
 <!-- SUMI-RELEASE-BEGIN -->
-v0.4.0-preview / unsigned
+v0.5.0-preview / unsigned
 
 ```powershell
-& { $ErrorActionPreference='Stop'; $d=Join-Path ([IO.Path]::GetTempPath()) (New-Guid).ToString(); $null=New-Item -ItemType Directory -Path $d; try { $z=Join-Path $d 'guard.zip'; iwr -UseBasicParsing 'https://gitlab.com/shingokumon-group/sumi-guard/-/releases/v0.4.0-preview/downloads/sumi-guard-v0.4.0-preview.zip' -OutFile $z; if ((Get-FileHash -LiteralPath $z -Algorithm SHA256).Hash -ne '07F4E14CE3A46FB24BAAC369412B92FF8765C0B3EF3580841AA9839BDCCD05A5') { throw 'ZIP SHA256 mismatch' }; Expand-Archive -LiteralPath $z -DestinationPath "$d/app"; $p="$d/app/install.ps1"; $s=Get-AuthenticodeSignature -LiteralPath $p; if ($s.Status -ne "NotSigned") { throw "Unexpected signature status" }; if ($s.Status -eq 'NotSigned') { 'この版は署名なし。SHA256 照合で確認済み' }; & $p -Version 'v0.4.0-preview' } finally { [IO.Directory]::Delete($d,$true) } }
+& { $ErrorActionPreference='Stop'; $d=Join-Path ([IO.Path]::GetTempPath()) (New-Guid).ToString(); $null=New-Item -ItemType Directory -Path $d; try { $z=Join-Path $d 'guard.zip'; iwr -UseBasicParsing 'https://gitlab.com/shingokumon-group/sumi-guard/-/releases/v0.5.0-preview/downloads/sumi-guard-v0.5.0-preview.zip' -OutFile $z; if ((Get-FileHash -LiteralPath $z -Algorithm SHA256).Hash -ne '2803DEB89B5E387C4ED00049E811936E13F32622074DB5452E169C6040AC11BF') { throw 'ZIP SHA256 mismatch' }; Expand-Archive -LiteralPath $z -DestinationPath "$d/app"; $p="$d/app/install.ps1"; $s=Get-AuthenticodeSignature -LiteralPath $p; if ($s.Status -ne "NotSigned") { throw "Unexpected signature status" }; if ($s.Status -eq 'NotSigned') { 'この版は署名なし。SHA256 照合で確認済み' }; & $p -Version 'v0.5.0-preview' } finally { [IO.Directory]::Delete($d,$true) } }
 ```
 <!-- SUMI-RELEASE-END -->
 
@@ -69,7 +69,7 @@ v0.4.0-preview / unsigned
 | Claude Code v2.1.353 | 停止を確認 | 停止を確認 | 停止を確認 | [2026-12-19](measurements/2026-12-19-claude-code-stop-docker.md) |
 | Codex CLI 0.179.0 | 停止を確認 | 停止を確認 | 停止を確認 | [2026-12-18](measurements/2026-12-18-s2-codex-stop-docker.md) |
 
-どちらも Linux コンテナでの実測です。**Windows 上での導入と停止、Windows 専用テスト24本は未確認です。**
+どちらも v0.4.0-preview を Linux コンテナで実測した結果です。**v0.5.0 で増えたルールは合成テストだけで、実際の AI では確認していません。Windows 上での導入と停止、Windows 専用テスト24本も未確認です。**
 
 ## 手動で更新する
 
@@ -97,6 +97,6 @@ STOP の判定は PC 内で行います。**SUMI Guard は操作内容や診断�
 
 ## English
 
-SUMI Guard is a Windows tool designed to stop risky Claude Code and Codex actions before execution and explain why in Japanese. v0.4.0-preview is an unsigned early release for the CAFE LAB pilot, which precedes the free general release. STOP was measured with both agents in Linux containers; installation and STOP behavior on Windows are not yet verified. Check [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases) for installation and manual updates. The command above checks the ZIP against a pinned SHA256 before extracting it. Compare that value with one shared through a separate trusted channel.
+SUMI Guard is a Windows tool designed to stop risky Claude Code and Codex actions before execution and explain why in Japanese. v0.5.0-preview is an unsigned early release for the CAFE LAB pilot, which precedes the free general release. STOP was measured with both agents in Linux containers on v0.4.0-preview; the rules added in v0.5.0 have only been tested on synthetic cases. Installation and STOP behavior on Windows are not yet verified. Check [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases) for installation and manual updates. The command above checks the ZIP against a pinned SHA256 before extracting it. Compare that value with one shared through a separate trusted channel.
 
 Decisions stay local. Guard sends no automatic diagnostics. Downloads and AI service traffic are separate. Run `sumi uninstall` to remove Guard and keep events. [MIT](LICENSE) · [General questions](https://gitlab.com/shingokumon-group/sumi-guard/-/issues) · [Private security reporting](SECURITY.md).

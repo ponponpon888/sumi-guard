@@ -1,12 +1,12 @@
 # SUMI Guard の配布手順
 
-v0.4.0-preview は署名なしで配布し、導入用の1行に ZIP の SHA256 を固定します。一般公開時にコード署名証明書の取得を検討します。
+v0.5.0-preview は署名なしで配布し、導入用の1行に ZIP の SHA256 を固定します。一般公開時にコード署名証明書の取得を検討します。
 
 ## 候補を作る
 
 1. VERSION と変更履歴を確認し、改行を変換していないクリーンな作業ツリーで Linux PowerShell 7.4 を使います。
 2. `pwsh -NoProfile -File tools/Build-SumiGuardRelease.ps1 -UpdateDocuments` を実行します。既存の出力を上書きしないため、再生成には新しい `-OutputDirectory` を指定します。
-3. dist/v0.4.0-preview の ZIP、SHA256SUMS.txt、install-command.txt、README.md、RELEASE-NOTES.md を確認します。スイッチを付けるとリポジトリの README と [版別ノート](release-notes-v0.4.0-preview.md) にも反映されます。これらは ZIP の外に置きます。配布内容を変更したら再生成してください。
+3. dist/v0.5.0-preview の ZIP、SHA256SUMS.txt、install-command.txt、README.md、RELEASE-NOTES.md を確認します。スイッチを付けるとリポジトリの README と [版別ノート](release-notes-v0.5.0-preview.md) にも反映されます。これらは ZIP の外に置きます。配布内容を変更したら再生成してください。
 
 ## Linux でまとめて検査する
 
@@ -21,7 +21,7 @@ docker build -t sumi-guard-release-check -f docker/release-check/Dockerfile .; i
 ## 公開前に確認すること
 
 - タグと VERSION を合わせます。タグ CI は候補の作成だけを行います。公開担当者が対象コミット、日付、確認結果、既知の制限をノートに記入します。
-- 検査済み ZIP と SHA256SUMS.txt を同じタグの GitLab Release に登録します。ZIP の direct_asset_path は `/sumi-guard-v0.4.0-preview.zip` とし、生成行の URL から取得した実物を再照合します。公開済みの ZIP の差し替えは禁止し、変更には新しい版を使います。
+- 検査済み ZIP と SHA256SUMS.txt を同じタグの GitLab Release に登録します。ZIP の direct_asset_path は `/sumi-guard-v0.5.0-preview.zip` とし、生成行の URL から取得した実物を再照合します。公開済みの ZIP の差し替えは禁止し、変更には新しい版を使います。
 - 信頼できる別経路でも導入行とハッシュを共有します。行自体も改ざんされた場合、照合だけでは配布者の身元を確認できません。サーバーの一覧は補助資料です。導入行は不一致なら展開前に中止し、一時ファイルを片付けます。
 - ZIP 内の install.ps1 は tools/Install-SumiGuardArchive.ps1 から作ります。リポジトリ直下の旧署名必須の install.ps1 はこの導入には使いません。更新と復旧は [導入手順](60-install.md) を参照してください。
 
