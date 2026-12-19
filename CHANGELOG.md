@@ -3,6 +3,19 @@
 All notable changes to SUMI Guard. Dates are JST. Each release links the
 measurement records that back its claims; a claim without a record is not made.
 
+## [0.6.0-preview] - 2026-12-19
+
+- **Command name** — use `sumi-guard` for status, doctor, test, approve, update and uninstall. The optional `sumi` alias is installed only when no other command with that name is on PATH. An update preserves other tools' files and state. Guard-owned events move to `~/.sumi/guard/events`.
+- **Self-protection** — `SG-STOP-GUARD-TAMPER` distinguishes searches and quoted data from actual approval/uninstall invocation and writes to Guard's files.
+- **Script inspection** — local shell and PowerShell files, fixed Python/Node child-process calls, npm/pnpm scripts and simple make recipes are checked using the existing rules. The stop message includes a file and line, and approval is bound to inspected content.
+- **Assembled commands** — inspect fixed base64 and echo pipelines into shells and PowerShell `EncodedCommand`. `SG-STOP-DYNAMIC-EXEC` stops unresolved eval, Invoke-Expression and variable shell commands, with one-use human approval.
+- **Session tracking** — bounded temporary observations of planned script writes and key-file copy/redirection destinations let Guard check later execution or transfer in the same session. Unreadable or oversized inputs and timeouts are recorded as unverified; an exhausted inspection time budget passes through.
+- **Unsigned preview upgrade** — use the new one-line installer with the ZIP SHA256 pinned in the command. The Linux release gate tests the previous published archive and an in-place upgrade.
+
+The 1,063-case Linux corpus gave 0 misses and 0 false positives on the fixed cases; the direct-rule baseline had 34 misses and 1 rule-ID false positive. STOP pipeline 63/63. See [script-inspection measurements](measurements/2026-12-19-script-inspection.md) and [command-name measurements](measurements/2026-12-19-windows-daily.md).
+
+Still not stopped in the separate synthetic limitations: `source` of a shell script, Python variable/concatenation-based command construction, `psql -f`, and `git push --mirror`. Arbitrary library code, complex dynamically generated commands, make includes/variables, other-session transfers and changes after inspection remain outside complete coverage. Windows v0.6.0-preview live use and Windows-exclusive tests are unverified. See [scope and limits](docs/70-scope.md).
+
 ## [0.5.0-preview] - 2026-12-19
 
 More operations are stopped than in v0.4.0-preview. Rules marked "not approvable" cannot be let through with `sumi approve`.

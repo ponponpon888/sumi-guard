@@ -37,6 +37,8 @@ if ($installation.WindowsHost) {
 else {
     $primary = Join-Path $installation.Bin 'sumi-guard'
     $aliasPath = Join-Path $installation.Bin 'sumi'
+    # v0.5.0-preview installed its Windows launcher in Linux too.
+    [IO.File]::Delete((Join-Path $installation.Bin 'sumi.cmd'))
     & chmod +x $primary
     if ($LASTEXITCODE) { throw 'Could not make launcher executable.' }
 }

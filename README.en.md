@@ -6,7 +6,7 @@
 
 [日本語](README.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Threat model](THREAT_MODEL.md) · [Claude Code compatibility](docs/28-claude-code-hook-compatibility.md)
 
-The next STOP release uses `sumi-guard` for status, test, doctor, update, approval and uninstall. An optional `sumi` alias is installed only when no other `sumi` command is on PATH. See the [installation guide](docs/60-install.md) and [daily Windows measurements](measurements/2026-12-19-windows-daily.md).
+v0.6.0-preview uses `sumi-guard` for status, test, doctor, update, approval and uninstall. An optional `sumi` alias is installed only when no other `sumi` command is on PATH. Close the agents and run the new one-line installer from the [installation guide](docs/60-install.md) to upgrade from v0.5.0-preview. See the [daily Windows measurements](measurements/2026-12-19-windows-daily.md) and [script-inspection measurements](measurements/2026-12-19-script-inspection.md).
 
 SUMI Guard records host-supplied pre-execution input, assessment output, and independent OS process observations as separate evidence types. Its MONITOR hook never denies execution. Metadata-only recording is the default, so command bodies are not stored unless explicitly enabled.
 

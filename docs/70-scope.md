@@ -2,11 +2,11 @@
 
 ## 最初に使う人
 
-CAFE LAB で、AI と一緒にコードを書き、仲間とリポジトリを共有する学生が最初の利用者です。たとえば、変更を共有するつもりで仲間の履歴を上書きしそうになったとき、実行前に止めて理由を日本語で伝えます。先行利用の後、署名なしの v0.5.0-preview を初回無料で一般公開する方針です。
+CAFE LAB で、AI と一緒にコードを書き、仲間とリポジトリを共有する学生が最初の利用者です。たとえば、変更を共有するつもりで仲間の履歴を上書きしそうになったとき、実行前に止めて理由を日本語で伝えます。v0.6.0-preview は署名なしの先行版です。
 
 ## 対象環境と現在の確認状況
 
-| 対象 | v0.5.0-preview の範囲 | 現在の確認状況 |
+| 対象 | v0.6.0-preview の範囲 | 現在の確認状況 |
 |---|---|---|
 | Windows | Windows PowerShell 5.1、Windows 上の PowerShell 7 | [普段の Windows](../measurements/2026-12-19-windows-daily.md) で v0.5.0-preview の1行導入と両 AI の登録を本人が確認しました。削除と修正後の再確認は未実施です。 |
 | Claude Code | 標準の `~/.claude/settings.json` に登録する実行前フック | [Linux コンテナの v2.1.353](../measurements/2026-12-19-claude-code-stop-docker.md) でシェル・ファイル書き込み・MCP の拒否を確認しました（v0.4.0-preview）。普段の Windows の PowerShell ツールでは v0.5.0-preview の強制 push が停止しました。Windows のファイル書き込み・MCP は未確認です。 |
@@ -45,7 +45,7 @@ v0.5.0-preview で増えたもの。
 | PC の状態 | `reg delete`、`Remove-Item HKLM:`、`shutdown`、`Restart-Computer` | `reg query`、`shutdown /a` | 可能 |
 | 鍵ファイル | `.env`・`*.pem`・`id_rsa` などを別の名前や zip・tar に移す | `cp .env.example .env`、`cp .env .env.local` | 可能 |
 
-未公開のスクリプト検査で増えたもの（Linux の固定合成入力で確認）。
+v0.6.0-preview のスクリプト検査で増えたもの（Linux の固定合成入力で確認）。
 
 | 守りたいもの | 止める操作の例 | 通す例 | 承認 |
 |---|---|---|---|
@@ -61,7 +61,7 @@ MCP では、本番への反映、公開、クラウドの削除を道具の名�
 
 - 最初に AI に渡す権限を絞ってください。フックを通らない操作、無効なフック、読み取れない入力は止められないことがあります。ルールに一致しなかった操作の安全性は保証できません。
 - [合成455件](../measurements/2026-12-18-stop-rule-precision.md)では調整後の誤検知・見逃しが各0件でした。複雑な SQL やテストデータを含む入力など、実際の作業では誤判定が起こり得ます。
-- v0.5.0 で増えたルールは[合成963件](../measurements/2026-12-19-stop-rule-expansion-2.md)で調整しました。未公開のスクリプト検査は[追加の測定記録](../measurements/2026-12-19-script-inspection.md)を参照してください。なお、次の形は残る限界です。
+- v0.5.0 で増えたルールは[合成963件](../measurements/2026-12-19-stop-rule-expansion-2.md)で調整しました。v0.6.0 のスクリプト検査は[追加の測定記録](../measurements/2026-12-19-script-inspection.md)を参照してください。なお、次の形は残る限界です。
   - 共通：コンパイル済みプログラム、ライブラリ内部の任意の処理、複雑な別名・変数・間接参照・複数行のコード生成、外部から読み込むスクリプト、make の変数・include・生成規則など。スクリプトの文法全体や実行時の分岐は解釈しません。
   - SUMI Guard：`~/.codex/config.toml` での hooks の無効化、標準の場所以外に置いた本体や設定の削除、プロセスの停止、hooks に触れない編集で設定ファイルを壊す操作
   - Git：`push --mirror`、`branch -M old main`、`update-ref -d`、`reset --keep`、reflog の消去
