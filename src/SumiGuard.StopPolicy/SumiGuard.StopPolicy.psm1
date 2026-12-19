@@ -24,7 +24,24 @@ $script:CommandStart = '(?:^|[;&|(){}\r\n\x60])[ \t]*(?:' + (@(
         'cmd(?:\.exe)?[ \t]+/c[ \t]+["'']?'
         '(?:pwsh|powershell)(?:\.exe)?[ \t][^;&|\r\n"'']*?-c(?:ommand)?[ \t]+["'']?'
         '(?:ssh|docker[ \t]+(?:compose[ \t]+)?exec|kubectl[ \t]+exec)[ \t][^;&|\r\n"'']*["'']'
+        '(?:docker|podman)[ \t]+(?:compose[ \t]+)?(?:exec|run)(?:[ \t]+-\S+(?:[ \t]+[^\s-]\S*)?)*[ \t]+[^\s-]\S*[ \t]+'
+        'kubectl[ \t]+exec[ \t][^;&|\r\n]*?[ \t]--[ \t]+'
     ) -join '|') + ')*(?:[\w.~:/\\-]*[/\\])?'
+
+# The real home directory is written as ~ in the text that rules see, so one
+# pattern covers "~/x", "/home/me/x" and "C:\Users\me\x".
+$script:HomePattern = $null
+$script:HomeDirectory = [Environment]::GetFolderPath('UserProfile')
+if ([string]::IsNullOrEmpty($script:HomeDirectory)) { $script:HomeDirectory = [string]$env:HOME }
+$parts = @($script:HomeDirectory -split '[\\/]+' | Where-Object { $_ } | ForEach-Object { [regex]::Escape($_) })
+if ($parts.Count -gt 0) {
+    $lead = ''
+    if ($script:HomeDirectory.StartsWith('/')) { $lead = '/' }
+    $script:HomePattern = '(?<![\w.~/\\-])' + $lead + ($parts -join '[/\\]+') + '(?![\w.-])'
+}
+
+# git reset --hard is stopped on these branches only (shared_branch_pattern).
+$script:SharedBranch = '^(?:main|master|trunk|develop|development|production|staging|release(?:[/-].*)?)$'
 
 function Get-SgpProperty {
     param($Object, [string]$Name)
@@ -108,7 +125,26 @@ function Get-SumiGuardStopRuleSet {
         if ($null -ne $mcpPattern) {
             if ($mcpPattern -isnot [string] -or $mcpPattern.Length -eq 0) { throw ('STOP_RULE_MCP_PATTERN_INVALID:' + $id) }
             $options = [Text.RegularExpressions.RegexOptions]::IgnoreCase -bor [Text.RegularExpressions.RegexOptions]::CultureInvariant
+            if ($null -ne $fragments) { $mcpPattern = Expand-SgpFragment -Pattern $mcpPattern -Fragments $fragments }
             $mcpRegex = New-Object Text.RegularExpressions.Regex($mcpPattern, $options, $script:RegexTimeout)
+        }
+        # Optional, for file writes. Sees "<tool>\n<path>\n<replaced>\n<new text>".
+        $fileRegex = $null
+        $filePattern = Get-SgpProperty $raw 'file_pattern'
+        if ($null -ne $filePattern) {
+            if ($filePattern -isnot [string] -or $filePattern.Length -eq 0 -or $null -eq $regex -or $kinds -cnotcontains 'file_write') { throw ('STOP_RULE_FILE_PATTERN_INVALID:' + $id) }
+            if ($null -ne $fragments) { $filePattern = Expand-SgpFragment -Pattern $filePattern -Fragments $fragments }
+            $options = [Text.RegularExpressions.RegexOptions]::IgnoreCase -bor [Text.RegularExpressions.RegexOptions]::CultureInvariant
+            $fileRegex = New-Object Text.RegularExpressions.Regex($filePattern, $options, $script:RegexTimeout)
+        }
+        # Optional. Like pattern, but only counts on a shared or unknown branch.
+        $branchRegex = $null
+        $branchPattern = Get-SgpProperty $raw 'shared_branch_pattern'
+        if ($null -ne $branchPattern) {
+            if ($branchPattern -isnot [string] -or $branchPattern.Length -eq 0 -or $match -cne 'command_regex') { throw ('STOP_RULE_SHARED_BRANCH_PATTERN_INVALID:' + $id) }
+            if ($null -ne $fragments) { $branchPattern = Expand-SgpFragment -Pattern $branchPattern -Fragments $fragments }
+            $options = [Text.RegularExpressions.RegexOptions]::IgnoreCase -bor [Text.RegularExpressions.RegexOptions]::CultureInvariant
+            $branchRegex = New-Object Text.RegularExpressions.Regex(($script:CommandStart + '(?:' + $branchPattern + ')'), $options, $script:RegexTimeout)
         }
         if (($null -ne $mcpRegex -or $mcpCommand) -and ($match -notin 'regex','command_regex' -or $kinds -cnotcontains 'mcp')) {
             throw ('STOP_RULE_MCP_FIELDS_UNUSED:' + $id)
@@ -125,6 +161,8 @@ function Get-SumiGuardStopRuleSet {
                 keywords = $keywords
                 mcp_regex = $mcpRegex
                 mcp_command = ($mcpCommand -eq $true)
+                file_regex = $fileRegex
+                branch_regex = $branchRegex
                 approvable = $approvable
                 reason_ja = $reason
             })
@@ -184,13 +222,64 @@ function Get-SgpCommandText {
     $multiline = $options -bor [Text.RegularExpressions.RegexOptions]::Multiline
     $flag = '(?<=\s(?:-a?m|--message|--title|--body|--description|--notes)[ \t=]+)'
     $steps = @(
-        @('\A\s*cat[ \t]+>[>]?[\t ]*[\w./-]+[ \t]+<<[ \t]*''(\w+)''[ \t]*\r?\n(?s:.*?)^\1\r?$', '', $multiline),
+        @('(?<=\A\s*|[;&|\r\n][ \t]*)(?<c>cat[ \t]+>[>]?[\t ]*["'']?[\w./~:\\-]+["'']?)[ \t]+<<[ \t]*''(\w+)''[ \t]*\r?\n(?s:.*?)^\1\r?$', '${c}', $multiline),
         @(($flag + '"\$\(cat[ \t]+<<-?[ \t]*''(\w+)''[ \t]*\r?\n(?s:.*?)^[ \t]*\1\r?\n[ \t]*\)"'), 'MESSAGE', $multiline),
         @(($flag + '(?:"[^"$\x60]*"|''[^'']*'')'), 'MESSAGE', $options),
         @('[\\\x60]\r?\n', ' ', $options)
     )
     foreach ($step in $steps) { $Text = [regex]::Replace($Text, $step[0], $step[1], $step[2], $script:RegexTimeout) }
-    return $Text
+    return (Get-SgpHomeText $Text)
+}
+
+function Get-SgpHomeText {
+    param([string]$Text)
+    if ($null -eq $script:HomePattern) { return $Text }
+    return [regex]::Replace($Text, $script:HomePattern, '~', [Text.RegularExpressions.RegexOptions]::IgnoreCase, $script:RegexTimeout)
+}
+
+# The branch that the command would change: one switched to earlier in the same
+# command, or the one checked out in the working directory. $null when unknown.
+function Get-SgpGitBranch {
+    param([string]$Before, $Action)
+    $options = [Text.RegularExpressions.RegexOptions]::IgnoreCase
+    $switches = [regex]::Matches($Before, '\bgit\b[^;&|\r\n]*?\s(?:checkout|switch)\s+(?:-\w+\s+|--[\w-]+\s+)*["'']?(?<b>[^\s"'';&|.-][^\s"'';&|.]*)(?=[\s"'';&|]|$)', $options, $script:RegexTimeout)
+    if ($switches.Count -gt 0) { return $switches[$switches.Count - 1].Groups['b'].Value }
+    $known = Get-SgpProperty $Action 'git_branch'
+    if ($known -is [string]) { return $known }
+    $directory = [string](Get-SgpProperty $Action 'cwd')
+    $moves = [regex]::Matches($Before, '(?:\b(?:cd|pushd|Set-Location)|\bgit\s+-C)\s+(?:"(?<d>[^"]*)"|''(?<d>[^'']*)''|(?<d>[^\s;&|]+))', $options, $script:RegexTimeout)
+    foreach ($move in $moves) {
+        $to = $move.Groups['d'].Value
+        if ($to -match '[$\x60%*]') { return $null }
+        if ($to -match '^~(?=$|[/\\])') { $to = $script:HomeDirectory + $to.Substring(1) }
+        if (-not [IO.Path]::IsPathRooted($to) -and $directory -eq '') { return $null }
+        $directory = [IO.Path]::Combine($directory, $to)
+    }
+    if ($directory -eq '') { return $null }
+    try {
+        $directory = [IO.Path]::GetFullPath($directory)
+        while (-not [string]::IsNullOrEmpty($directory)) {
+            $git = Join-Path $directory '.git'
+            if ([IO.File]::Exists($git)) {
+                # A worktree: ".git" is a file that names the real directory.
+                $target = [IO.File]::ReadAllText($git).Trim() -replace '^gitdir:\s*', ''
+                $git = [IO.Path]::GetFullPath([IO.Path]::Combine($directory, $target))
+            }
+            $head = Join-Path $git 'HEAD'
+            if ([IO.File]::Exists($head)) {
+                return ([IO.File]::ReadAllText($head).Trim() -replace '^ref:\s*refs/heads/', '')
+            }
+            $directory = [IO.Path]::GetDirectoryName($directory)
+        }
+    }
+    catch { return $null }
+    return $null
+}
+
+function Test-SgpSharedBranch {
+    param([string]$Text, $Match, $Action)
+    $branch = Get-SgpGitBranch -Before $Text.Substring(0, $Match.Index + $Match.Length) -Action $Action
+    return ($null -eq $branch -or $branch -match $script:SharedBranch)
 }
 
 # Commands handed to an MCP terminal or cloud CLI tool.
@@ -222,8 +311,15 @@ function Test-SgpPattern {
     param($Rule, $Action)
     $content = [string]$Action.content
     $texts = @($content)
+    if ($Action.kind -ceq 'file_write' -and $null -ne $Rule.file_regex) {
+        foreach ($path in @(Get-SgpProperty $Action 'file_paths')) {
+            $view = @([string]$Action.tool, (Get-SgpHomeText ([string]$path)), [string](Get-SgpProperty $Action 'replaced_text'), $content) -join "`n"
+            if ($Rule.file_regex.IsMatch($view)) { return $true }
+        }
+        return $false
+    }
     if ($Action.kind -ceq 'mcp' -and ($null -ne $Rule.mcp_regex -or $Rule.mcp_command)) {
-        if ($null -ne $Rule.mcp_regex -and $Rule.mcp_regex.IsMatch([string]$Action.tool + "`n" + $content)) { return $true }
+        if ($null -ne $Rule.mcp_regex -and $Rule.mcp_regex.IsMatch([string]$Action.tool + "`n" + (Get-SgpHomeText $content))) { return $true }
         if (-not $Rule.mcp_command) { return $false }
         $texts = @(Get-SgpMcpCommand $content)
     }
@@ -231,6 +327,11 @@ function Test-SgpPattern {
         if (-not (Test-SgpKeyword -Keywords $Rule.keywords -Text $text)) { continue }
         if ($Rule.match -ceq 'command_regex') { $text = Get-SgpCommandText $text }
         if ($Rule.regex.IsMatch($text)) { return $true }
+        if ($null -ne $Rule.branch_regex) {
+            foreach ($found in $Rule.branch_regex.Matches($text)) {
+                if (Test-SgpSharedBranch -Text $text -Match $found -Action $Action) { return $true }
+            }
+        }
     }
     return $false
 }

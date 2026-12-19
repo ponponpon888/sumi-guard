@@ -50,6 +50,10 @@ foreach ($group in 'stop','pass') {
         $json = ConvertTo-Json -InputObject $eventData -Depth 12 -Compress
         $parsed = ConvertFrom-SumiGuardHookEvent -Agent $case.agent -Json ($json.Replace('@FAKE_TOKEN@', $fake))
         if (-not $parsed.ok) { throw "Invalid event at $location" }
+        # Optional: the branch the case assumes. Without it the branch is unknown.
+        if ($null -ne $case.PSObject.Properties['git_branch']) {
+            $parsed.action | Add-Member -NotePropertyName git_branch -NotePropertyValue $case.git_branch
+        }
         $decision = Invoke-SumiGuardStopPolicy -Action $parsed.action -Rules $rules
         $actual = $decision.rule_id
         if ($actual -ceq $expected) {
