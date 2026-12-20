@@ -10,8 +10,9 @@ measurement records that back its claims; a claim without a record is not made.
 - **psql files** — `psql -f`, `--file` and `<` read the SQL file and apply the SQL rules. `\i`, `\ir` and `\!` inside it are followed.
 - **Mirror push** — `git push --mirror` stops with `SG-STOP-GIT-DESTRUCTIVE` (approvable). `--dry-run` passes.
 - **Time limit** — a stop found before the inspection budget runs out is now kept. Before, a slow script in the same command could let an already detected operation through. Inspection also ends early once a stop that cannot be approved is found.
+- **Slow or busy computers** — the first 64 units of work (script lines plus commands) are now checked up to a hard limit of 6,000 ms instead of the 1,500 ms budget. Before, one-time start-up work in a new process could use up the budget on a busy computer, and a dangerous command in a very short script passed.
 
-The 1,116-case Linux corpus gave 0 misses and 0 false positives on the fixed cases. STOP pipeline 65/65. See [measurements](measurements/2026-12-20-close-gaps.md).
+The 1,116-case Linux corpus gave 0 misses and 0 false positives on the fixed cases. STOP pipeline 66/66. See [measurements](measurements/2026-12-20-close-gaps.md).
 
 Out of scope: moving a key to another file and sending it from a different session. Still not stopped in the separate synthetic limitations: SQL piped into psql, Python passed on standard input, indirect Python calls, and `source` inside shell control structures. Windows v0.7.0-preview use is unverified. See [scope and limits](docs/70-scope.md).
 

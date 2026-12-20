@@ -7,6 +7,8 @@ $script:MaxLines = 512
 $script:MaxEntries = 32
 $script:MaxStateBytes = 262144
 $script:LifetimeMinutes = 30
+# Lines and commands that are always checked, however slow the computer is.
+$script:AssuredWork = 64
 $script:MaxSessions = 64
 $script:Utf8 = New-Object Text.UTF8Encoding($false, $true)
 $script:TokenPattern = '(?:"(?:[^"\\`]|\\.|`.)*"|''(?:[^'']|'''')*''|&&|\|\||>>|[;&|<>]|[^\s"'';&|<>]+)'
@@ -24,8 +26,16 @@ function Get-SgiKey([string]$Value) {
     return (Get-SumiGuardContentHash -Kind 'inspection' -Tool '' -Content $Value).Substring(7)
 }
 
+# A new process spends most of its first check on one-time start-up work, and a
+# busy computer multiplies that. The budget therefore only cuts off long input.
+# Short input may run up to the hard limit, which always applies.
+function Get-SgiTimeLimit($Context) {
+    if ($Context.Work -le $script:AssuredWork) { return $Context.HardLimit }
+    return $Context.Budget
+}
+
 function Test-SgiBudget($Context) {
-    if ($Context.Watch.ElapsedMilliseconds -ge $Context.Budget) { throw 'INSPECTION_TIMEOUT' }
+    if ($Context.Watch.ElapsedMilliseconds -ge (Get-SgiTimeLimit -Context $Context)) { throw 'INSPECTION_TIMEOUT' }
 }
 
 function Add-SgiUnverified($Context, [string]$Code) {
@@ -311,7 +321,7 @@ function Invoke-SgiRule([string]$Text, [string]$Cwd, $Context, [string]$Location
     $action = [pscustomobject]@{ kind = 'shell'; tool = $Context.Action.tool; content = $Text; cwd = $Cwd }
     $branch = Get-SgiProperty -Object $Context.Action -Name 'git_branch'
     if ($branch) { $action | Add-Member NoteProperty git_branch $branch }
-    Add-SgiDecision -Context $Context -Decision (Invoke-SumiGuardStopPolicy -Action $action -Rules $Context.Rules -Watch $Context.Watch -BudgetMilliseconds $Context.Budget) -Location $Location
+    Add-SgiDecision -Context $Context -Decision (Invoke-SumiGuardStopPolicy -Action $action -Rules $Context.Rules -Watch $Context.Watch -BudgetMilliseconds (Get-SgiTimeLimit -Context $Context)) -Location $Location
     Test-SgiTaint -Context $Context -Text $Text -Cwd $Cwd -Location $Location
 }
 
@@ -615,7 +625,7 @@ function Invoke-SgiSqlFile([string]$Path, [string]$Cwd, $Context, [int]$Depth) {
         # Blank comments and strings but keep every offset, for the line number.
         $plain = [regex]::Replace($text, '--[^\r\n]*|/\*(?s:.*?)\*/|''(?>[^'']|'''')*''', [Text.RegularExpressions.MatchEvaluator]{ param($found) [regex]::Replace($found.Value, '[^\r\n]', ' ') }, [Text.RegularExpressions.RegexOptions]::CultureInvariant, [TimeSpan]::FromMilliseconds(250))
         $action = [pscustomobject]@{ kind = 'sql'; tool = $Context.Action.tool; content = $plain; cwd = $Cwd }
-        $decision = Invoke-SumiGuardStopPolicy -Action $action -Rules $Context.Rules -Watch $Context.Watch -BudgetMilliseconds $Context.Budget
+        $decision = Invoke-SumiGuardStopPolicy -Action $action -Rules $Context.Rules -Watch $Context.Watch -BudgetMilliseconds (Get-SgiTimeLimit -Context $Context)
         if ($decision.verdict -eq 'deny') {
             $line = 1
             $rule = $Context.Rules | Where-Object id -CEQ $decision.rule_id | Select-Object -First 1
@@ -668,6 +678,7 @@ function Invoke-SgiScript([string]$Path, [string]$Cwd, $Context, [int]$Depth, [s
         $offset = 0
         foreach ($line in $lines) {
             $offset++
+            $Context.Work++
             Test-SgiBudget -Context $Context
             if (++$Context.Lines -gt $script:MaxLines) { Add-SgiUnverified -Context $Context -Code 'LINE_LIMIT'; return }
             $source = $line.Trim()
@@ -757,6 +768,8 @@ function Invoke-SgiCommand([string]$Text, [string]$Cwd, $Context, [int]$Depth = 
     $Text = [regex]::Replace($Text, '(?m)<<[ \t]*''(\w+)''[^\r\n]*\r?\n(?s:.*?)^\1\r?$', '')
     foreach ($segment in @(Get-SgiSegment -Text $Text)) {
         if (-not $segment -or $segment.StartsWith('#')) { continue }
+        $Context.Work++
+        Test-SgiBudget -Context $Context
         $tokens = @(Get-SgiToken -Text $segment)
         if (-not $tokens.Count) { continue }
         if ($tokens[0] -ceq '&') { $tokens = @($tokens | Select-Object -Skip 1) }
@@ -900,14 +913,15 @@ function Invoke-SumiGuardInspection {
     Decision, bound content hash, unverified reason codes and elapsed time.
     #>
     [CmdletBinding()]
-    param($Action, [object[]]$Rules, [string]$StateDirectory, [ValidateRange(1,10000)][int]$BudgetMilliseconds = 1500)
+    param($Action, [object[]]$Rules, [string]$StateDirectory, [ValidateRange(1,10000)][int]$BudgetMilliseconds = 1500, [ValidateRange(0,60000)][int]$HardLimitMilliseconds = 0)
+    if ($HardLimitMilliseconds -eq 0) { $HardLimitMilliseconds = $BudgetMilliseconds * 4 }
     $watch = [Diagnostics.Stopwatch]::StartNew()
-    $context = @{ Action = $Action; Rules = $Rules; Watch = $watch; Budget = $BudgetMilliseconds; Decision = $null; Unverified = New-Object 'Collections.Generic.List[string]'; Hashes = New-Object 'Collections.Generic.List[string]'; Active = New-Object 'Collections.Generic.List[string]'; Lines = 0; Session = Get-SgiEmptySession; Lock = $null; StatePath = ''; Changed = $false; Profile = $false }
+    $context = @{ Action = $Action; Rules = $Rules; Watch = $watch; Budget = $BudgetMilliseconds; HardLimit = $HardLimitMilliseconds; Work = 0; Decision = $null; Unverified = New-Object 'Collections.Generic.List[string]'; Hashes = New-Object 'Collections.Generic.List[string]'; Active = New-Object 'Collections.Generic.List[string]'; Lines = 0; Session = Get-SgiEmptySession; Lock = $null; StatePath = ''; Changed = $false; Profile = $false }
     $timeout = $false
     $directCompleted = $false
     try {
         # Retain the direct policy, including non-approvable file/secret guards.
-        Add-SgiDecision -Context $context -Decision (Invoke-SumiGuardStopPolicy -Action $Action -Rules $Rules -Watch $watch -BudgetMilliseconds $BudgetMilliseconds)
+        Add-SgiDecision -Context $context -Decision (Invoke-SumiGuardStopPolicy -Action $Action -Rules $Rules -Watch $watch -BudgetMilliseconds $HardLimitMilliseconds)
         $directCompleted = $true
         Test-SgiBudget -Context $context
         if ($Action.kind -in 'shell','file_write') {
@@ -930,7 +944,6 @@ function Invoke-SumiGuardInspection {
         else { throw }
     }
     finally { Close-SgiSession -Context $context }
-    if ($watch.ElapsedMilliseconds -ge $BudgetMilliseconds) { $timeout = $true; Add-SgiUnverified -Context $context -Code 'TIME_LIMIT' }
     $decision = $context.Decision
     # A stop found before the time ran out stays. Only the rest is unverified.
     if ($null -eq $decision) { $decision = [pscustomobject]@{ verdict = 'none'; rule_id = 'none'; reason_ja = ''; approvable = $false; location = '' } }

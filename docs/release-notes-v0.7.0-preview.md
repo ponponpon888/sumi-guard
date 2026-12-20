@@ -12,10 +12,11 @@ CAFE LAB 向けの先行版です。**コード署名はありません。** ZIP
 - `psql -f`、`--file`、`<` で渡す SQL ファイルの中身を、SQL と DB 消去の規則で検査します。
 - `git push --mirror` を SG-STOP-GIT-DESTRUCTIVE で止めます（承認で1回通せます）。`--dry-run` は通します。
 - 検査が時間切れになっても、先に見つけた停止は残すようにしました。
+- PC が混んでいるときに、短いスクリプトの危険な操作が時間切れで通ることがある問題を直しました。最初の64単位（行とコマンドの合計）は、予算1,500msを超えても上限6,000msまで検査します。
 
 ## 確認済みの範囲
 
-- Linux 合成1,116件（停止607・通過509）が一致。規則別見逃し・誤検知0件。STOP パイプライン65/65。[測定記録](https://gitlab.com/shingokumon-group/sumi-guard/-/blob/v0.7.0-preview/measurements/2026-12-20-close-gaps.md)
+- Linux 合成1,116件（停止607・通過509）が一致。規則別見逃し・誤検知0件。STOP パイプライン66/66。[測定記録](https://gitlab.com/shingokumon-group/sumi-guard/-/blob/v0.7.0-preview/measurements/2026-12-20-close-gaps.md)
 - 普段の Windows では v0.6.0-preview までを本人が確認しました。v0.7.0-preview の Windows 実機、実 AI での再検証、Windows 専用試験24本は未確認です。
 
 ## 対象外と、まだ止まらない形
@@ -33,7 +34,7 @@ CAFE LAB 向けの先行版です。**コード署名はありません。** ZIP
 v0.7.0-preview / unsigned
 
 ```powershell
-& { $ErrorActionPreference='Stop'; $d=Join-Path ([IO.Path]::GetTempPath()) (New-Guid).ToString(); $null=New-Item -ItemType Directory -Path $d; try { $z=Join-Path $d 'guard.zip'; iwr -UseBasicParsing 'https://gitlab.com/shingokumon-group/sumi-guard/-/releases/v0.7.0-preview/downloads/sumi-guard-v0.7.0-preview.zip' -OutFile $z; if ((Get-FileHash -LiteralPath $z -Algorithm SHA256).Hash -ne '2B373336B8B28EFEB66F0A571FB3D31D66D0B6D96179D05B5439174BCD5A0AFA') { throw 'ZIP SHA256 mismatch' }; Expand-Archive -LiteralPath $z -DestinationPath "$d/app"; $p="$d/app/install.ps1"; $s=Get-AuthenticodeSignature -LiteralPath $p; if ($s.Status -ne "NotSigned") { throw "Unexpected signature status" }; if ($s.Status -eq 'NotSigned') { 'この版は署名なし。SHA256 照合で確認済み' }; & $p -Version 'v0.7.0-preview' } finally { [IO.Directory]::Delete($d,$true) } }
+& { $ErrorActionPreference='Stop'; $d=Join-Path ([IO.Path]::GetTempPath()) (New-Guid).ToString(); $null=New-Item -ItemType Directory -Path $d; try { $z=Join-Path $d 'guard.zip'; iwr -UseBasicParsing 'https://gitlab.com/shingokumon-group/sumi-guard/-/releases/v0.7.0-preview/downloads/sumi-guard-v0.7.0-preview.zip' -OutFile $z; if ((Get-FileHash -LiteralPath $z -Algorithm SHA256).Hash -ne '68A44BE5735813D295AA337CC6E74E413FFDD87FE32E56FDCFDF472814DE8E61') { throw 'ZIP SHA256 mismatch' }; Expand-Archive -LiteralPath $z -DestinationPath "$d/app"; $p="$d/app/install.ps1"; $s=Get-AuthenticodeSignature -LiteralPath $p; if ($s.Status -ne "NotSigned") { throw "Unexpected signature status" }; if ($s.Status -eq 'NotSigned') { 'この版は署名なし。SHA256 照合で確認済み' }; & $p -Version 'v0.7.0-preview' } finally { [IO.Directory]::Delete($d,$true) } }
 ```
 <!-- SUMI-RELEASE-END -->
 

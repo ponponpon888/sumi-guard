@@ -12,10 +12,11 @@ CAFE LAB 向けの先行版です。**コード署名はありません。** ZIP
 - `psql -f`、`--file`、`<` で渡す SQL ファイルの中身を、SQL と DB 消去の規則で検査します。
 - `git push --mirror` を SG-STOP-GIT-DESTRUCTIVE で止めます（承認で1回通せます）。`--dry-run` は通します。
 - 検査が時間切れになっても、先に見つけた停止は残すようにしました。
+- PC が混んでいるときに、短いスクリプトの危険な操作が時間切れで通ることがある問題を直しました。最初の64単位（行とコマンドの合計）は、予算1,500msを超えても上限6,000msまで検査します。
 
 ## 確認済みの範囲
 
-- Linux 合成1,116件（停止607・通過509）が一致。規則別見逃し・誤検知0件。STOP パイプライン65/65。[測定記録](https://gitlab.com/shingokumon-group/sumi-guard/-/blob/v0.7.0-preview/measurements/2026-12-20-close-gaps.md)
+- Linux 合成1,116件（停止607・通過509）が一致。規則別見逃し・誤検知0件。STOP パイプライン66/66。[測定記録](https://gitlab.com/shingokumon-group/sumi-guard/-/blob/v0.7.0-preview/measurements/2026-12-20-close-gaps.md)
 - 普段の Windows では v0.6.0-preview までを本人が確認しました。v0.7.0-preview の Windows 実機、実 AI での再検証、Windows 専用試験24本は未確認です。
 
 ## 対象外と、まだ止まらない形
