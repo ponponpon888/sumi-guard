@@ -339,7 +339,7 @@ $script:PythonCalls = @{
     os = @('system', 'popen')
 }
 
-function New-SgiPythonValue([string]$Kind = 'unknown', [string]$Text = $script:PythonUnknown, [object[]]$Items = @(), [bool]$Known = $false) {
+function Get-SgiPythonValue([string]$Kind = 'unknown', [string]$Text = $script:PythonUnknown, [object[]]$Items = @(), [bool]$Known = $false) {
     return @{ kind = $Kind; text = $Text; items = $Items; known = $Known }
 }
 
@@ -404,7 +404,7 @@ function Get-SgiPythonString($Token, $Variables) {
         }
         $text = $builder.Append($text.Substring($last)).ToString()
     }
-    return (New-SgiPythonValue -Kind 'str' -Text $text -Known $known)
+    return (Get-SgiPythonValue -Kind 'str' -Text $text -Known $known)
 }
 
 # Move past the rest of one argument: to a comma or closing bracket at $Depth.
@@ -422,12 +422,12 @@ function Get-SgiPythonExpression($Tokens, $Cursor, $Variables, $Context, [int]$N
     Test-SgiBudget -Context $Context
     $result = $null
     $depth = $Tokens[$Cursor.i].depth
-    if ($Nesting -gt 8) { Skip-SgiPythonArgument -Tokens $Tokens -Cursor $Cursor -Depth $depth; return (New-SgiPythonValue) }
+    if ($Nesting -gt 8) { Skip-SgiPythonArgument -Tokens $Tokens -Cursor $Cursor -Depth $depth; return (Get-SgiPythonValue) }
     while ($true) {
         $token = $Tokens[$Cursor.i]
-        $term = New-SgiPythonValue
+        $term = Get-SgiPythonValue
         if ($token.type -eq 'str') {
-            $term = New-SgiPythonValue -Kind 'str' -Text '' -Known $true
+            $term = Get-SgiPythonValue -Kind 'str' -Text '' -Known $true
             while ($Tokens[$Cursor.i].type -eq 'str') {
                 $piece = Get-SgiPythonString -Token $Tokens[$Cursor.i] -Variables $Variables
                 $term.text += $piece.text
@@ -445,13 +445,13 @@ function Get-SgiPythonExpression($Tokens, $Cursor, $Variables, $Context, [int]$N
             }
             if ($Tokens[$Cursor.i].type -eq 'op') { $Cursor.i++ }
             if ($token.value -eq '(' -and -not $comma -and $items.Count -eq 1) { $term = $items[0] }
-            else { $term = New-SgiPythonValue -Kind 'list' -Text '' -Items $items.ToArray() -Known (@($items | Where-Object { -not $_.known }).Count -eq 0) }
+            else { $term = Get-SgiPythonValue -Kind 'list' -Text '' -Items $items.ToArray() -Known (@($items | Where-Object { -not $_.known }).Count -eq 0) }
         }
         elseif ($token.type -eq 'name') {
             $Cursor.i++
             if ($token.value -eq 'sys' -and $Tokens[$Cursor.i].value -eq '.' -and $Tokens[$Cursor.i + 1].value -eq 'executable') {
                 $Cursor.i += 2
-                $term = New-SgiPythonValue -Kind 'str' -Text 'python' -Known $true
+                $term = Get-SgiPythonValue -Kind 'str' -Text 'python' -Known $true
             }
             elseif ($Variables.ContainsKey($token.value)) { $term = $Variables[$token.value] }
         }
@@ -464,19 +464,19 @@ function Get-SgiPythonExpression($Tokens, $Cursor, $Variables, $Context, [int]$N
             while ($Tokens[$Cursor.i].type -ne 'end' -and $Tokens[$Cursor.i].depth -gt $depth) { $Cursor.i++ }
             if ($Tokens[$Cursor.i].type -eq 'op') { $Cursor.i++ }
             if ($method -eq 'join' -and $term.kind -eq 'str' -and $null -ne $argument -and $argument.kind -eq 'list') {
-                $term = New-SgiPythonValue -Kind 'str' -Text (@($argument.items | ForEach-Object { $_.text }) -join $term.text) -Known ($term.known -and $argument.known)
+                $term = Get-SgiPythonValue -Kind 'str' -Text (@($argument.items | ForEach-Object { $_.text }) -join $term.text) -Known ($term.known -and $argument.known)
             }
             elseif ($method -eq 'split' -and $term.kind -eq 'str' -and $null -eq $argument) {
                 $known = $term.known
-                $term = New-SgiPythonValue -Kind 'list' -Text '' -Known $known -Items @($term.text -split '\s+' | Where-Object { $_ } | ForEach-Object { New-SgiPythonValue -Kind 'str' -Text $_ -Known $known })
+                $term = Get-SgiPythonValue -Kind 'list' -Text '' -Known $known -Items @($term.text -split '\s+' | Where-Object { $_ } | ForEach-Object { Get-SgiPythonValue -Kind 'str' -Text $_ -Known $known })
             }
-            else { $term = New-SgiPythonValue }
+            else { $term = Get-SgiPythonValue }
         }
         if ($null -eq $result) { $result = $term }
-        elseif ($result.kind -eq 'list' -and $term.kind -eq 'list') { $result = New-SgiPythonValue -Kind 'list' -Text '' -Items (@($result.items) + @($term.items)) -Known ($result.known -and $term.known) }
-        elseif ($result.kind -eq 'list') { $result = New-SgiPythonValue -Kind 'list' -Text '' -Items (@($result.items) + @(New-SgiPythonValue)) }
-        elseif ($term.kind -eq 'list') { $result = New-SgiPythonValue -Kind 'list' -Text '' -Items (@(New-SgiPythonValue) + @($term.items)) }
-        else { $result = New-SgiPythonValue -Kind 'str' -Text ($result.text + $term.text) -Known ($result.known -and $term.known) }
+        elseif ($result.kind -eq 'list' -and $term.kind -eq 'list') { $result = Get-SgiPythonValue -Kind 'list' -Text '' -Items (@($result.items) + @($term.items)) -Known ($result.known -and $term.known) }
+        elseif ($result.kind -eq 'list') { $result = Get-SgiPythonValue -Kind 'list' -Text '' -Items (@($result.items) + @(Get-SgiPythonValue)) }
+        elseif ($term.kind -eq 'list') { $result = Get-SgiPythonValue -Kind 'list' -Text '' -Items (@(Get-SgiPythonValue) + @($term.items)) }
+        else { $result = Get-SgiPythonValue -Kind 'str' -Text ($result.text + $term.text) -Known ($result.known -and $term.known) }
         $next = $Tokens[$Cursor.i]
         if ($next.type -eq 'op' -and $next.value -eq '+' -and $next.depth -eq $depth) { $Cursor.i++; continue }
         if ($next.type -eq 'end' -or $next.depth -lt $depth -or ($next.type -eq 'op' -and $next.value -eq ',' -and $next.depth -eq $depth)) { return $result }
@@ -537,11 +537,11 @@ function Invoke-SgiPython([string]$Text, [string]$Cwd, $Context, [int]$Depth, [s
                 $cursor = @{ i = $equals + 1 }
                 if ($simple -and $tokens[$cursor.i].type -ne 'end') {
                     $value = Get-SgiPythonExpression -Tokens $tokens -Cursor $cursor -Variables $variables -Context $Context
-                    if ($tokens[$cursor.i].type -ne 'end') { $value = New-SgiPythonValue }
+                    if ($tokens[$cursor.i].type -ne 'end') { $value = Get-SgiPythonValue }
                     if ($tokens[$equals].value -eq '+=') {
-                        $old = if ($variables.ContainsKey($token.value)) { $variables[$token.value] } else { New-SgiPythonValue }
-                        if ($old.kind -eq 'list') { $value = New-SgiPythonValue -Kind 'list' -Text '' -Items (@($old.items) + $(if ($value.kind -eq 'list') { @($value.items) } else { @(New-SgiPythonValue) })) -Known ($old.known -and $value.known -and $value.kind -eq 'list') }
-                        else { $value = New-SgiPythonValue -Kind 'str' -Text ($old.text + $value.text) -Known ($old.known -and $value.known -and $value.kind -eq 'str') }
+                        $old = if ($variables.ContainsKey($token.value)) { $variables[$token.value] } else { Get-SgiPythonValue }
+                        if ($old.kind -eq 'list') { $value = Get-SgiPythonValue -Kind 'list' -Text '' -Items (@($old.items) + $(if ($value.kind -eq 'list') { @($value.items) } else { @(Get-SgiPythonValue) })) -Known ($old.known -and $value.known -and $value.kind -eq 'list') }
+                        else { $value = Get-SgiPythonValue -Kind 'str' -Text ($old.text + $value.text) -Known ($old.known -and $value.known -and $value.kind -eq 'str') }
                     }
                     $variables[$token.value] = $value
                 }
@@ -555,8 +555,8 @@ function Invoke-SgiPython([string]$Text, [string]$Cwd, $Context, [int]$Depth, [s
                 $change = $tokens[$i + 2].value
                 if ($old.kind -eq 'list' -and $change -in 'append', 'extend' -and $tokens[$cursor.i].value -ne ')') {
                     $value = Get-SgiPythonExpression -Tokens $tokens -Cursor $cursor -Variables $variables -Context $Context
-                    if ($change -eq 'append') { $added = @($value) } elseif ($value.kind -eq 'list') { $added = @($value.items) } else { $added = @(New-SgiPythonValue) }
-                    $variables[$token.value] = New-SgiPythonValue -Kind 'list' -Text '' -Items (@($old.items) + $added) -Known ($old.known -and $value.known)
+                    if ($change -eq 'append') { $added = @($value) } elseif ($value.kind -eq 'list') { $added = @($value.items) } else { $added = @(Get-SgiPythonValue) }
+                    $variables[$token.value] = Get-SgiPythonValue -Kind 'list' -Text '' -Items (@($old.items) + $added) -Known ($old.known -and $value.known)
                 }
                 elseif ($old.kind -eq 'list') { $changed = $old.Clone(); $changed.known = $false; $variables[$token.value] = $changed }
             }
@@ -829,7 +829,7 @@ function Invoke-SgiCommand([string]$Text, [string]$Cwd, $Context, [int]$Depth = 
             continue
         }
         # psql is often started with its password variable or as another user.
-        $psql = [regex]::Match($segment, '^(?:\w+=(?:"[^"]*"|''[^'']*''|[^\s"'']*)\s+|(?:sudo|env|time|command)\s+(?:-u\s+\S+\s+|-\S+\s+)*|&\s*)*(?=["'']?(?:[\w.:/\\~-]*[/\\])?psql(?:\.exe)?["'']?(?:\s|$))')
+        $psql = [regex]::Match($segment, '^(?:\w+=(?:"[^"]*"|''[^'']*''|[^\s"'']*)\s+|(?:sudo|env|time|command)\s+(?:-u\s+\S+\s+|-\S+\s+)*|&\s*)*(?=(?:"(?:[^"]*[/\\])?|''(?:[^'']*[/\\])?|(?:[^\s"'';&|<>]*[/\\])?)psql(?:\.exe)?["'']?(?:\s|$))')
         if ($psql.Success) {
             foreach ($name in @(Get-SgiPsqlFile -Tokens @(Get-SgiToken -Text $segment.Substring($psql.Length)))) {
                 if ($name -and $name -ne '-') { Invoke-SgiSqlFile -Path (Get-SgiPath -Token $name -Cwd $Cwd) -Cwd $Cwd -Context $Context -Depth ($Depth + 1) }

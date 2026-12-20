@@ -421,6 +421,29 @@ try {
         $unknown = Invoke-HookProcess -Agent 'claude-code' -Json $different -Config $cfg -Events $ev
         Assert-Stop (-not $unknown.denied) 'other_session_unverified'
     }
+    Invoke-Case 'stop_found_before_timeout_is_kept' {
+        Import-Module (Join-Path $repository 'src/SumiGuard.Inspection/SumiGuard.Inspection.psd1')
+        [IO.File]::WriteAllText((Join-Path $fixtureRoot 'long.sh'), ("echo line`n" * 500), $utf8)
+        $json = ConvertTo-HookEventJson 'Bash' @{ command = 'source long.sh; git push --force origin main' } -Cwd $fixtureRoot
+        $action = (ConvertFrom-SumiGuardHookEvent -Agent claude-code -Json $json).action
+        $null = Invoke-SumiGuardInspection -Action $action -Rules $rules
+        $short = Invoke-SumiGuardInspection -Action $action -Rules $rules -BudgetMilliseconds 200
+        Assert-Stop ($short.timed_out -and $short.unverified -contains 'TIME_LIMIT') 'timed_out'
+        Assert-Stop ($short.decision.rule_id -ceq 'SG-STOP-GIT-FORCE-PUSH') 'found_stop_kept'
+    }
+    Invoke-Case 'sourced_and_sql_files_are_bound_to_approval' {
+        Import-Module (Join-Path $repository 'src/SumiGuard.Inspection/SumiGuard.Inspection.psd1')
+        foreach ($item in @(@('bound.sh', 'source bound.sh', 'git push --force origin main'), @('bound.sql', 'psql -f bound.sql', 'DROP TABLE synthetic_table;'))) {
+            $path = Join-Path $fixtureRoot $item[0]
+            $action = (ConvertFrom-SumiGuardHookEvent -Agent claude-code -Json (ConvertTo-HookEventJson 'Bash' @{ command = $item[1] } -Cwd $fixtureRoot)).action
+            [IO.File]::WriteAllText($path, $item[2], $utf8)
+            $before = Invoke-SumiGuardInspection -Action $action -Rules $rules
+            [IO.File]::WriteAllText($path, ($item[2] + "`n" + $item[2]), $utf8)
+            $after = Invoke-SumiGuardInspection -Action $action -Rules $rules
+            Assert-Stop ($before.decision.verdict -ceq 'deny' -and $after.decision.verdict -ceq 'deny') ('denied_' + $item[0])
+            Assert-Stop ($before.content_hash -cne $after.content_hash) ('hash_' + $item[0])
+        }
+    }
 }
 finally {
     try { [IO.Directory]::Delete($fixtureRoot, $true) } catch { $null = $_ }

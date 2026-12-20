@@ -7,8 +7,8 @@ RUN curl -fsSL https://www.powershellgallery.com/api/v2/package/PSScriptAnalyzer
     unzip -q /tmp/analyzer.zip -d /usr/local/share/powershell/Modules/PSScriptAnalyzer && rm /tmp/analyzer.zip
 # Use the actual, immutable previous release for the offline upgrade test.
 RUN mkdir -p /release-fixtures && \
-    curl -fsSL https://gitlab.com/shingokumon-group/sumi-guard/-/releases/v0.5.0-preview/downloads/sumi-guard-v0.5.0-preview.zip -o /release-fixtures/sumi-guard-v0.5.0-preview.zip && \
-    echo "2803deb89b5e387c4ed00049e811936e13f32622074db5452e169c6040ac11bf  /release-fixtures/sumi-guard-v0.5.0-preview.zip" | sha256sum -c -
+    curl -fsSL https://gitlab.com/shingokumon-group/sumi-guard/-/releases/v0.6.0-preview/downloads/sumi-guard-v0.6.0-preview.zip -o /release-fixtures/sumi-guard-v0.6.0-preview.zip && \
+    echo "b8b97bc4269847d88c4883a484c353184bbc37f82127b642305192a891b6fe82  /release-fixtures/sumi-guard-v0.6.0-preview.zip" | sha256sum -c -
 WORKDIR /repo
 COPY . .
 ENTRYPOINT ["python3", "/repo/docker/release-check/check.py"]

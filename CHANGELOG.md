@@ -3,6 +3,18 @@
 All notable changes to SUMI Guard. Dates are JST. Each release links the
 measurement records that back its claims; a claim without a record is not made.
 
+## [0.7.0-preview] - 2026-12-20
+
+- **Sourced scripts** — `source x.sh` and `. x.sh` (also `. .\x.ps1`) are read and checked like `bash x.sh`. For shell profiles such as `~/.bashrc` and a venv `activate`, `eval` inside the file is recorded as unverified instead of stopped, and alias definitions are not treated as execution.
+- **Python** — fixed values are followed within one file: variables, lists, `+`, `join`, `split`, f-strings, `append` and `extend`, then passed to the existing rules when they reach `subprocess` or `os.system`. In `python -c`, a command that cannot be resolved stops with `SG-STOP-DYNAMIC-EXEC` (approvable). In a file it is recorded as unverified.
+- **psql files** — `psql -f`, `--file` and `<` read the SQL file and apply the SQL rules. `\i`, `\ir` and `\!` inside it are followed.
+- **Mirror push** — `git push --mirror` stops with `SG-STOP-GIT-DESTRUCTIVE` (approvable). `--dry-run` passes.
+- **Time limit** — a stop found before the inspection budget runs out is now kept. Before, a slow script in the same command could let an already detected operation through. Inspection also ends early once a stop that cannot be approved is found.
+
+The 1,116-case Linux corpus gave 0 misses and 0 false positives on the fixed cases. STOP pipeline 65/65. See [measurements](measurements/2026-12-20-close-gaps.md).
+
+Out of scope: moving a key to another file and sending it from a different session. Still not stopped in the separate synthetic limitations: SQL piped into psql, Python passed on standard input, indirect Python calls, and `source` inside shell control structures. Windows v0.7.0-preview use is unverified. See [scope and limits](docs/70-scope.md).
+
 ## [0.6.0-preview] - 2026-12-19
 
 - **Command name** — use `sumi-guard` for status, doctor, test, approve, update and uninstall. The optional `sumi` alias is installed only when no other command with that name is on PATH. An update preserves other tools' files and state. Guard-owned events move to `~/.sumi/guard/events`.

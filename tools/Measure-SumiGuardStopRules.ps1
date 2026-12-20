@@ -57,8 +57,10 @@ foreach ($group in 'stop','pass') {
         if ($case.PSObject.Properties['fixture']) { $eventData.cwd = $fixture }
         if ($case.PSObject.Properties['prelude']) {
             $eventData.session_id = $location
+            $priorSession = $location
+            if ($case.PSObject.Properties['prelude_other_session']) { $priorSession += '-other' }
             foreach ($prior in $case.prelude) {
-                $priorEvent = @{ hook_event_name = 'PreToolUse'; tool_name = $prior.tool; tool_input = $prior.tool_input; cwd = $fixture; session_id = $location }
+                $priorEvent = @{ hook_event_name = 'PreToolUse'; tool_name = $prior.tool; tool_input = $prior.tool_input; cwd = $fixture; session_id = $priorSession }
                 $priorAction = ConvertFrom-SumiGuardHookEvent -Agent $case.agent -Json (ConvertTo-Json $priorEvent -Depth 12 -Compress)
                 if (-not $priorAction.ok) { throw "Invalid prelude at $location" }
                 if (-not $Baseline) { $null = Invoke-SumiGuardInspection -Action $priorAction.action -Rules $rules -StateDirectory $state }
