@@ -202,7 +202,7 @@ function Close-SgiSession($Context) {
 }
 
 function Test-SgiScriptPath([string]$Path) {
-    return ($Path -match '(?i)(?:\.(?:sh|bash|ps1|py|js|mjs|cjs)$|(?:^|[/\\])(?:package\.json|makefile|gnumakefile)$)')
+    return ($Path -match '(?i)(?:\.(?:sh|bash|ps1|py|js|mjs|cjs|sql)$|(?:^|[/\\])(?:package\.json|makefile|gnumakefile)$)')
 }
 
 function Add-SgiWrittenScript($Context, $Action, [string]$Cwd) {
@@ -551,7 +551,7 @@ function Invoke-SumiGuardInspection {
     [CmdletBinding()]
     param($Action, [object[]]$Rules, [string]$StateDirectory, [ValidateRange(1,10000)][int]$BudgetMilliseconds = 1500)
     $watch = [Diagnostics.Stopwatch]::StartNew()
-    $context = @{ Action = $Action; Rules = $Rules; Watch = $watch; Budget = $BudgetMilliseconds; Decision = $null; Unverified = New-Object 'Collections.Generic.List[string]'; Hashes = New-Object 'Collections.Generic.List[string]'; Active = New-Object 'Collections.Generic.List[string]'; Lines = 0; Session = Get-SgiEmptySession; Lock = $null; StatePath = ''; Changed = $false }
+    $context = @{ Action = $Action; Rules = $Rules; Watch = $watch; Budget = $BudgetMilliseconds; Decision = $null; Unverified = New-Object 'Collections.Generic.List[string]'; Hashes = New-Object 'Collections.Generic.List[string]'; Active = New-Object 'Collections.Generic.List[string]'; Lines = 0; Session = Get-SgiEmptySession; Lock = $null; StatePath = ''; Changed = $false; Profile = $false }
     $timeout = $false
     $directCompleted = $false
     try {
