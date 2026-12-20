@@ -16,8 +16,8 @@ ROOT = HERE.parents[1]
 os.chdir(ROOT)
 CI = Path('.github/scripts')
 KNOWN = set((HERE / 'known-linux.txt').read_text().splitlines())
-PREVIOUS_TAG = 'v0.6.0-preview'
-PREVIOUS_SHA256 = 'B8B97BC4269847D88C4883A484C353184BBC37F82127B642305192A891B6FE82'
+PREVIOUS_TAG = 'v0.7.0-preview'
+PREVIOUS_SHA256 = '68A44BE5735813D295AA337CC6E74E413FFDD87FE32E56FDCFDF472814DE8E61'
 PREVIOUS_ZIP = Path(os.environ.get('SUMI_RELEASE_FIXTURES', '/release-fixtures')) / f'sumi-guard-{PREVIOUS_TAG}.zip'
 rows = []
 

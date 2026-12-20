@@ -88,3 +88,32 @@ PowerShell の `Set-Content` などで危険な文字列を書く形は、今ま
 **まだ止まらない形**: `{ cat x.sh; } | bash` のような囲み、`xargs`・`parallel`・`while read` で1行ずつ実行する形、`sqlite3 app.db ".read x.sql"`、`mysql -e "source x.sql"`。既知の限界の例は、止まるようになった `cat x.sql | psql` を `while read` の形に入れ替え、5件とも止まらないことを確かめた。
 
 **動かした環境**: 本人の Windows PC。測定と試験は同じ PC の Docker（Linux、通信を遮断）と、PC に入っている Windows PowerShell 5.1 で行った。
+
+## 追記: v0.8.0-preview の候補の Linux 一括検証（同日）
+
+VERSION を v0.8.0-preview にし、Linux の PowerShell 7.4 で ZIP を作った。SHA256 は `E0FEB678AA93EF52EB6F9CAC5711DBB94E9D72BAB362D9FD3E06644BFE38D613`。イメージを作るときに公開済み v0.7.0-preview の ZIP を取得して固定 SHA256 で照合し、検査は通信を切って行った。
+
+```text
+Check                                      | Result
+-------------------------------------------|---------
+CI inventory                               | PASS
+Syntax                                     | PASS
+Analyzer                                   | PASS
+Stop corpus (1276/1276 cases)              | PASS
+Known-limits corpus (6/6 cases)            | PASS
+Known inspection gaps (5/5)                | EXCLUDED
+Synthetic (15/15)                          | PASS
+Build ZIP                                  | PASS
+SHA256 + published command                 | PASS
+Install                                    | PASS
+sumi-guard doctor                          | PASS
+sumi-guard test                            | PASS
+Uninstall                                  | PASS
+Published v0.7.0-preview ZIP SHA256        | PASS
+v0.7.0-preview upgrade (no collision)      | PASS
+v0.7.0-preview upgrade (PATH collision)    | PASS
+Known Linux failures (24/24)               | EXCLUDED
+Total                                      | PASS
+```
+
+`EXCLUDED` は合格に数えていない。内訳は、止まらないと分かっている例5件と、Linux では動かない Windows 専用試験24本。候補は未公開で、Windows での導入と実際の AI での動作は未確認。

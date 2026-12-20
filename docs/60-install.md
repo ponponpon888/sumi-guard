@@ -1,11 +1,11 @@
 # SUMI Guard を PowerShell から入れる
 
-Windows PowerShell 5.1 または Windows 上の PowerShell 7 が対象です。管理者権限は不要です。**v0.7.0-preview は CAFE LAB 向けの先行版です。** コード署名はなく、ZIP の SHA256 で確認します。[v0.5.0-preview の普段の Windows での実測](../measurements/2026-12-19-windows-daily.md)も参照してください。
+Windows PowerShell 5.1 または Windows 上の PowerShell 7 が対象です。管理者権限は不要です。**v0.8.0-preview は CAFE LAB 向けの先行版です。** コード署名はなく、ZIP の SHA256 で確認します。[v0.5.0-preview の普段の Windows での実測](../measurements/2026-12-19-windows-daily.md)も参照してください。
 
 ## 入れる
 
 1. 使う AI を一度起動してから終了します。Claude Code は `~/.claude`、Codex は `~/.codex` のフォルダで検出します。両方あれば両方に登録します。独自の CODEX_HOME は対象外です。
-2. [README](../README.md) の対象版の1行を信頼できる経路で取得し、PowerShell に貼ります。v0.7.0-preview は署名なしです。ZIP の SHA256 が行内の固定値と一致する場合だけ展開し、署名状態を確認して導入します。
+2. [README](../README.md) の対象版の1行を信頼できる経路で取得し、PowerShell に貼ります。v0.8.0-preview は署名なしです。ZIP の SHA256 が行内の固定値と一致する場合だけ展開し、署名状態を確認して導入します。
 
 3. 表示された導入先と AI 名を確認し、AI を再起動します。Codex では `/hooks` で登録先とコマンドを確認し、内容を確認したフックを自分で信頼してください。フック機能が無効なら config.toml の [features] にある hooks の設定を確認してください。インストーラーは信頼設定や config.toml を変更しません。
 4. 同じ PowerShell で次を実行します。
@@ -53,7 +53,7 @@ sumi-guard approve 0123456789ab
 
 **以前の版へ戻すとき**は、記録しておいた旧版のリリースノートで設定の互換性を確認します。新旧ファイルの混在を避けるため、AI を閉じ、退避後に `sumi-guard uninstall` で本体を外します。events は残します。旧版のリリースノートにある検証付きの手順を使います。必要な個別設定だけを戻し、再診断します。更新途中に失敗した場合も自動復旧しないため、設定とバックアップを比較してください。
 
-**v0.5.0-preview・v0.6.0-preview から上げるとき**は、AI を閉じて v0.7.0-preview の導入の1行を再実行すると上書き更新できます。以後は `sumi-guard` を使います。`~/.sumi/guard/stop-rules.json` に自分用のルールを置いている場合は、そのファイルが優先され、新しい既定ルールは加わりません。旧版のインストール・上書き更新は Linux の一時ホームで検証し、Windows 実機の再検証は別途必要です。
+**v0.5.0-preview・v0.6.0-preview・v0.7.0-preview から上げるとき**は、AI を閉じて v0.8.0-preview の導入の1行を再実行すると上書き更新できます。以後は `sumi-guard` を使います。`~/.sumi/guard/stop-rules.json` に自分用のルールを置いている場合は、そのファイルが優先され、新しい既定ルールは加わりません。旧版のインストール・上書き更新は Linux の一時ホームで検証し、Windows 実機の再検証は別途必要です。
 
 v0.3.0-preview はこの導入方式より前の版です。STOP を外し、[従来版の手順](https://gitlab.com/shingokumon-group/sumi-guard/-/blob/v0.3.0-preview/README.md) を確認します。
 
