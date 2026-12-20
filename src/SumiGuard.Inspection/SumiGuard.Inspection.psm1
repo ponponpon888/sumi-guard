@@ -250,6 +250,7 @@ function Add-SgiDecision($Context, $Decision, [string]$Location = '') {
 }
 
 function Add-SgiRuleDecision($Context, [string]$Id, [string]$Location = '') {
+    if ($Id -ceq 'SG-STOP-DYNAMIC-EXEC' -and $Context.Profile) { Add-SgiUnverified -Context $Context -Code 'PROFILE_DYNAMIC'; return }
     $rule = $Context.Rules | Where-Object id -CEQ $Id | Select-Object -First 1
     if ($null -ne $rule) { Add-SgiDecision -Context $Context -Decision ([pscustomobject]@{ verdict = 'deny'; rule_id = $rule.id; reason_ja = $rule.reason_ja; approvable = $rule.approvable }) -Location $Location }
 }
@@ -324,7 +325,326 @@ function Get-SgiScriptText([string]$Path, $Context) {
     return $text
 }
 
-function Invoke-SgiScript([string]$Path, [string]$Cwd, $Context, [int]$Depth, [string]$Language) {
+# --- Python: fixed values only. Nothing is evaluated by an interpreter. ---
+$script:PythonLexer = New-Object Text.RegularExpressions.Regex((@(
+            '(?<skip>[ \t\f]+|\\\r?\n|#[^\r\n]*)'
+            '(?<nl>\r?\n)'
+            '(?<str>(?<prefix>[rRbBuUfF]{0,2})(?:"""(?<t1>(?s:(?:[^\\]|\\.)*?))"""|''''''(?<t2>(?s:(?:[^\\]|\\.)*?))''''''|"(?<s1>(?:[^"\\\r\n]|\\(?:\r?\n|.))*)"|''(?<s2>(?:[^''\\\r\n]|\\(?:\r?\n|.))*)''))'
+            '(?<name>[^\W\d]\w*)'
+            '(?<op>[+\-*/%&|^<>=!@:]=|\*\*|//|->|.)'
+        ) -join '|'), [Text.RegularExpressions.RegexOptions]::CultureInvariant, [TimeSpan]::FromMilliseconds(100))
+$script:PythonUnknown = 'UNKNOWN_VALUE'
+$script:PythonCalls = @{
+    subprocess = @('run', 'call', 'Popen', 'check_call', 'check_output', 'getoutput', 'getstatusoutput')
+    os = @('system', 'popen')
+}
+
+function New-SgiPythonValue([string]$Kind = 'unknown', [string]$Text = $script:PythonUnknown, [object[]]$Items = @(), [bool]$Known = $false) {
+    return @{ kind = $Kind; text = $Text; items = $Items; known = $Known }
+}
+
+function Get-SgiPythonToken([string]$Text, $Context) {
+    $line = 1
+    $depth = 0
+    $tokens = New-Object 'Collections.Generic.List[object]'
+    foreach ($match in $script:PythonLexer.Matches($Text)) {
+        $value = $match.Value
+        if ($match.Groups['name'].Success) { $tokens.Add(@{ type = 'name'; value = $value; line = $line; depth = $depth }) }
+        elseif ($match.Groups['str'].Success) {
+            $body = $match.Groups['t1'].Value + $match.Groups['t2'].Value + $match.Groups['s1'].Value + $match.Groups['s2'].Value
+            $tokens.Add(@{ type = 'str'; value = $body; prefix = $match.Groups['prefix'].Value.ToLowerInvariant(); line = $line; depth = $depth })
+        }
+        elseif ($match.Groups['nl'].Success) {
+            Test-SgiBudget -Context $Context
+            if ($depth -eq 0) { $tokens.Add(@{ type = 'end'; value = "`n"; line = $line; depth = 0 }) }
+        }
+        elseif ($match.Groups['op'].Success) {
+            if ($value -in ')', ']', '}' -and $depth -gt 0) { $depth-- }
+            $type = if ($value -eq ';' -and $depth -eq 0) { 'end' } else { 'op' }
+            $tokens.Add(@{ type = $type; value = $value; line = $line; depth = $depth })
+            if ($value -in '(', '[', '{') { $depth++ }
+        }
+        if ($value.Contains("`n")) { $line += $value.Split("`n").Count - 1 }
+    }
+    $tokens.Add(@{ type = 'end'; value = ''; line = $line; depth = 0 })
+    return , $tokens
+}
+
+function Get-SgiPythonString($Token, $Variables) {
+    $text = $Token.value
+    $known = $true
+    if (-not $Token.prefix.Contains('r')) {
+        $text = [regex]::Replace($text, '\\(?:x([0-9a-fA-F]{2})|u([0-9a-fA-F]{4})|(\r?\n)|(.))', [Text.RegularExpressions.MatchEvaluator]{
+                param($found)
+                $code = $found.Groups[1].Value + $found.Groups[2].Value
+                if ($code) { return [string][char][Convert]::ToInt32($code, 16) }
+                if ($found.Groups[3].Success) { return '' }
+                switch -CaseSensitive ($found.Groups[4].Value) {
+                    'n' { return "`n" }
+                    't' { return "`t" }
+                    'r' { return "`r" }
+                    { $_ -in '\', '"', "'" } { return $_ }
+                }
+                return $found.Value
+            })
+    }
+    if ($Token.prefix.Contains('f')) {
+        $builder = New-Object Text.StringBuilder
+        $last = 0
+        foreach ($part in [regex]::Matches($text, '\{\{|\}\}|\{([^{}]*)\}')) {
+            $null = $builder.Append($text.Substring($last, $part.Index - $last))
+            $last = $part.Index + $part.Length
+            if ($part.Value -in '{{', '}}') { $null = $builder.Append($part.Value[0]); continue }
+            $name = $part.Groups[1].Value.Trim()
+            if ($Variables.ContainsKey($name) -and $Variables[$name].kind -eq 'str') {
+                $null = $builder.Append($Variables[$name].text)
+                $known = $known -and $Variables[$name].known
+            }
+            else { $null = $builder.Append($script:PythonUnknown); $known = $false }
+        }
+        $text = $builder.Append($text.Substring($last)).ToString()
+    }
+    return (New-SgiPythonValue -Kind 'str' -Text $text -Known $known)
+}
+
+# Move past the rest of one argument: to a comma or closing bracket at $Depth.
+function Skip-SgiPythonArgument($Tokens, $Cursor, [int]$Depth) {
+    while ($Cursor.i -lt $Tokens.Count) {
+        $token = $Tokens[$Cursor.i]
+        if ($token.type -eq 'end' -or ($token.depth -lt $Depth) -or ($token.depth -eq $Depth -and $token.value -eq ',' -and $token.type -eq 'op')) { return }
+        $Cursor.i++
+    }
+}
+
+# literal | name | [..] | (..) | sep.join(list) | text.split(), joined by +.
+# Any other syntax keeps the fixed part that was read and marks it not known.
+function Get-SgiPythonExpression($Tokens, $Cursor, $Variables, $Context, [int]$Nesting = 0) {
+    Test-SgiBudget -Context $Context
+    $result = $null
+    $depth = $Tokens[$Cursor.i].depth
+    if ($Nesting -gt 8) { Skip-SgiPythonArgument -Tokens $Tokens -Cursor $Cursor -Depth $depth; return (New-SgiPythonValue) }
+    while ($true) {
+        $token = $Tokens[$Cursor.i]
+        $term = New-SgiPythonValue
+        if ($token.type -eq 'str') {
+            $term = New-SgiPythonValue -Kind 'str' -Text '' -Known $true
+            while ($Tokens[$Cursor.i].type -eq 'str') {
+                $piece = Get-SgiPythonString -Token $Tokens[$Cursor.i] -Variables $Variables
+                $term.text += $piece.text
+                $term.known = $term.known -and $piece.known
+                $Cursor.i++
+            }
+        }
+        elseif ($token.type -eq 'op' -and $token.value -in '[', '(') {
+            $Cursor.i++
+            $items = New-Object 'Collections.Generic.List[object]'
+            $comma = $false
+            while ($Tokens[$Cursor.i].type -ne 'end' -and $Tokens[$Cursor.i].depth -gt $depth) {
+                $items.Add((Get-SgiPythonExpression -Tokens $Tokens -Cursor $Cursor -Variables $Variables -Context $Context -Nesting ($Nesting + 1)))
+                if ($Tokens[$Cursor.i].value -eq ',' -and $Tokens[$Cursor.i].type -eq 'op') { $comma = $true; $Cursor.i++ }
+            }
+            if ($Tokens[$Cursor.i].type -eq 'op') { $Cursor.i++ }
+            if ($token.value -eq '(' -and -not $comma -and $items.Count -eq 1) { $term = $items[0] }
+            else { $term = New-SgiPythonValue -Kind 'list' -Text '' -Items $items.ToArray() -Known (@($items | Where-Object { -not $_.known }).Count -eq 0) }
+        }
+        elseif ($token.type -eq 'name') {
+            $Cursor.i++
+            if ($token.value -eq 'sys' -and $Tokens[$Cursor.i].value -eq '.' -and $Tokens[$Cursor.i + 1].value -eq 'executable') {
+                $Cursor.i += 2
+                $term = New-SgiPythonValue -Kind 'str' -Text 'python' -Known $true
+            }
+            elseif ($Variables.ContainsKey($token.value)) { $term = $Variables[$token.value] }
+        }
+        # Two fixed methods. Other methods, indexing and calls are not followed.
+        while ($Tokens[$Cursor.i].type -eq 'op' -and $Tokens[$Cursor.i].value -eq '.' -and $Tokens[$Cursor.i + 1].value -in 'join', 'split' -and $Cursor.i + 2 -lt $Tokens.Count -and $Tokens[$Cursor.i + 2].value -eq '(') {
+            $method = $Tokens[$Cursor.i + 1].value
+            $Cursor.i += 3
+            $argument = $null
+            if ($Tokens[$Cursor.i].value -ne ')' -or $Tokens[$Cursor.i].type -ne 'op') { $argument = Get-SgiPythonExpression -Tokens $Tokens -Cursor $Cursor -Variables $Variables -Context $Context -Nesting ($Nesting + 1) }
+            while ($Tokens[$Cursor.i].type -ne 'end' -and $Tokens[$Cursor.i].depth -gt $depth) { $Cursor.i++ }
+            if ($Tokens[$Cursor.i].type -eq 'op') { $Cursor.i++ }
+            if ($method -eq 'join' -and $term.kind -eq 'str' -and $null -ne $argument -and $argument.kind -eq 'list') {
+                $term = New-SgiPythonValue -Kind 'str' -Text (@($argument.items | ForEach-Object { $_.text }) -join $term.text) -Known ($term.known -and $argument.known)
+            }
+            elseif ($method -eq 'split' -and $term.kind -eq 'str' -and $null -eq $argument) {
+                $known = $term.known
+                $term = New-SgiPythonValue -Kind 'list' -Text '' -Known $known -Items @($term.text -split '\s+' | Where-Object { $_ } | ForEach-Object { New-SgiPythonValue -Kind 'str' -Text $_ -Known $known })
+            }
+            else { $term = New-SgiPythonValue }
+        }
+        if ($null -eq $result) { $result = $term }
+        elseif ($result.kind -eq 'list' -and $term.kind -eq 'list') { $result = New-SgiPythonValue -Kind 'list' -Text '' -Items (@($result.items) + @($term.items)) -Known ($result.known -and $term.known) }
+        elseif ($result.kind -eq 'list') { $result = New-SgiPythonValue -Kind 'list' -Text '' -Items (@($result.items) + @(New-SgiPythonValue)) }
+        elseif ($term.kind -eq 'list') { $result = New-SgiPythonValue -Kind 'list' -Text '' -Items (@(New-SgiPythonValue) + @($term.items)) }
+        else { $result = New-SgiPythonValue -Kind 'str' -Text ($result.text + $term.text) -Known ($result.known -and $term.known) }
+        $next = $Tokens[$Cursor.i]
+        if ($next.type -eq 'op' -and $next.value -eq '+' -and $next.depth -eq $depth) { $Cursor.i++; continue }
+        if ($next.type -eq 'end' -or $next.depth -lt $depth -or ($next.type -eq 'op' -and $next.value -eq ',' -and $next.depth -eq $depth)) { return $result }
+        # Not fully read, for example "text % value" or "a if b else c".
+        Skip-SgiPythonArgument -Tokens $Tokens -Cursor $Cursor -Depth $depth
+        $partial = $result.Clone()
+        $partial.known = $false
+        return $partial
+    }
+}
+
+function ConvertTo-SgiPythonCommand($Value) {
+    if ($Value.kind -eq 'str') { return $Value.text }
+    $parts = foreach ($item in $Value.items) {
+        # An argument stays one argument when the list is written as a command.
+        if ($item.text -match '^[\w@%+=:,./\\~-]+$') { $item.text } else { "'" + $item.text.Replace("'", "''") + "'" }
+    }
+    return ($parts -join ' ')
+}
+
+function Invoke-SgiPython([string]$Text, [string]$Cwd, $Context, [int]$Depth, [string]$Path = '', [string]$Location = '') {
+    # Most files start no process. Skip them without splitting into tokens.
+    if ($Text -notmatch 'subprocess|system|popen') { return }
+    $tokens = Get-SgiPythonToken -Text $Text -Context $Context
+    $variables = New-Object 'Collections.Generic.Dictionary[string,object]'
+    $modules = @{ subprocess = 'subprocess'; os = 'os' }
+    $functions = New-Object 'Collections.Generic.HashSet[string]'
+    $null = $functions.Add('system')
+    $start = $true
+    for ($i = 0; $i -lt $tokens.Count; $i++) {
+        $token = $tokens[$i]
+        if ($token.type -eq 'end') { $start = $true; continue }
+        $first = $start
+        $start = ($token.type -eq 'op' -and $token.value -eq ':' -and $token.depth -eq 0)
+        if ($token.type -ne 'name') { continue }
+        Test-SgiBudget -Context $Context
+        if ($first) {
+            $stop = $i
+            while ($tokens[$stop].type -ne 'end') { $stop++ }
+            $names = @(for ($n = $i + 1; $n -lt $stop; $n++) { if ($tokens[$n].type -eq 'name') { $tokens[$n].value } })
+            if ($token.value -eq 'import' -or $token.value -eq 'from') {
+                for ($n = 0; $n -lt $names.Count; $n++) {
+                    $alias = if ($n + 2 -lt $names.Count -and $names[$n + 1] -ceq 'as') { $names[$n + 2] } else { $names[$n] }
+                    if ($token.value -eq 'import' -and $names[$n] -cin 'subprocess', 'os') { $modules[$alias] = $names[$n] }
+                    elseif ($token.value -eq 'from' -and $n -ge 2 -and $names[0] -cin 'subprocess', 'os' -and $script:PythonCalls[$names[0]] -ccontains $names[$n]) { $null = $functions.Add($alias) }
+                }
+                $i = $stop - 1
+                continue
+            }
+            if ($token.value -in 'def', 'for', 'with', 'async') {
+                # Parameters and loop targets hide an earlier fixed value.
+                foreach ($name in $names) { if ($name -ceq 'in') { break }; if ($token.value -ne 'with' -or $names -ccontains 'as') { $null = $variables.Remove($name) } }
+            }
+            $equals = -1
+            for ($n = $i + 1; $n -lt $stop; $n++) { if ($tokens[$n].depth -eq 0 -and $tokens[$n].value -in '=', '+=' -and $tokens[$n].type -eq 'op') { $equals = $n; break } }
+            if ($equals -gt 0) {
+                $simple = ($equals -eq $i + 1 -or ($tokens[$i + 1].value -eq ':' -and $tokens[$i + 1].type -eq 'op'))
+                $cursor = @{ i = $equals + 1 }
+                if ($simple -and $tokens[$cursor.i].type -ne 'end') {
+                    $value = Get-SgiPythonExpression -Tokens $tokens -Cursor $cursor -Variables $variables -Context $Context
+                    if ($tokens[$cursor.i].type -ne 'end') { $value = New-SgiPythonValue }
+                    if ($tokens[$equals].value -eq '+=') {
+                        $old = if ($variables.ContainsKey($token.value)) { $variables[$token.value] } else { New-SgiPythonValue }
+                        if ($old.kind -eq 'list') { $value = New-SgiPythonValue -Kind 'list' -Text '' -Items (@($old.items) + $(if ($value.kind -eq 'list') { @($value.items) } else { @(New-SgiPythonValue) })) -Known ($old.known -and $value.known -and $value.kind -eq 'list') }
+                        else { $value = New-SgiPythonValue -Kind 'str' -Text ($old.text + $value.text) -Known ($old.known -and $value.known -and $value.kind -eq 'str') }
+                    }
+                    $variables[$token.value] = $value
+                }
+                else { for ($n = $i; $n -lt $equals; $n++) { if ($tokens[$n].type -eq 'name') { $null = $variables.Remove($tokens[$n].value) } } }
+                # The value itself may start a process: keep scanning from it.
+                if ($simple) { $i = $equals; continue }
+            }
+            elseif ($tokens[$i + 1].value -eq '.' -and $variables.ContainsKey($token.value) -and $i + 3 -lt $stop -and $tokens[$i + 3].value -eq '(') {
+                $old = $variables[$token.value]
+                $cursor = @{ i = $i + 4 }
+                $change = $tokens[$i + 2].value
+                if ($old.kind -eq 'list' -and $change -in 'append', 'extend' -and $tokens[$cursor.i].value -ne ')') {
+                    $value = Get-SgiPythonExpression -Tokens $tokens -Cursor $cursor -Variables $variables -Context $Context
+                    if ($change -eq 'append') { $added = @($value) } elseif ($value.kind -eq 'list') { $added = @($value.items) } else { $added = @(New-SgiPythonValue) }
+                    $variables[$token.value] = New-SgiPythonValue -Kind 'list' -Text '' -Items (@($old.items) + $added) -Known ($old.known -and $value.known)
+                }
+                elseif ($old.kind -eq 'list') { $changed = $old.Clone(); $changed.known = $false; $variables[$token.value] = $changed }
+            }
+        }
+        $call = -1
+        $member = ($i -gt 0 -and $tokens[$i - 1].value -eq '.' -and $tokens[$i - 1].type -eq 'op')
+        if (-not $member -and $modules.ContainsKey($token.value) -and $tokens[$i + 1].value -eq '.' -and $i + 3 -lt $tokens.Count -and $tokens[$i + 3].value -eq '(' -and $script:PythonCalls[$modules[$token.value]] -ccontains $tokens[$i + 2].value) { $call = $i + 4 }
+        elseif (-not $member -and $functions.Contains($token.value) -and $tokens[$i + 1].value -eq '(') { $call = $i + 2 }
+        elseif (-not $member -and $token.value -ceq '__import__' -and $i + 6 -lt $tokens.Count -and $tokens[$i + 2].type -eq 'str' -and $modules.ContainsKey($tokens[$i + 2].value) -and $tokens[$i + 4].value -eq '.' -and $tokens[$i + 6].value -eq '(' -and $script:PythonCalls[$modules[$tokens[$i + 2].value]] -ccontains $tokens[$i + 5].value) { $call = $i + 7 }
+        if ($call -lt 0 -or ($i -gt 0 -and $tokens[$i - 1].value -ceq 'def')) { continue }
+        if ($tokens[$call].type -eq 'op' -and $tokens[$call].value -eq ')') { continue }
+        $cursor = @{ i = $call }
+        if ($tokens[$call].value -ceq 'args' -and $tokens[$call + 1].value -eq '=') { $cursor.i += 2 }
+        $value = Get-SgiPythonExpression -Tokens $tokens -Cursor $cursor -Variables $variables -Context $Context
+        $where = if ($Path) { $Path + ':' + $token.line } else { $Location }
+        $command = ConvertTo-SgiPythonCommand -Value $value
+        if ($command -and $command -cne $script:PythonUnknown) { Invoke-SgiCommand -Text $command -Cwd $Cwd -Context $Context -Depth ($Depth + 1) -Location $where }
+        if (-not $value.known) {
+            Add-SgiUnverified -Context $Context -Code 'PYTHON_DYNAMIC'
+            # Inline code is written for this one run, so a person can decide.
+            if (-not $Path) { Add-SgiRuleDecision -Context $Context -Id 'SG-STOP-DYNAMIC-EXEC' -Location $where }
+        }
+        $i = $call - 1
+    }
+}
+
+# The program text that a shell passes to "python -c".
+function Get-SgiInlineCode([string]$Token) {
+    if ($Token.Length -lt 2 -or $Token[0] -ne $Token[-1] -or $Token[0] -notin '"', "'") { return $Token }
+    $body = $Token.Substring(1, $Token.Length - 2)
+    if ($Token[0] -eq "'") { return $body.Replace("''", "'") }
+    return [regex]::Replace($body, '\\(["\\$`])|`(["$`])', '$1$2')
+}
+
+# The files that psql would run: -f FILE, -fFILE, -qf FILE, --file[=]FILE, < FILE.
+function Get-SgiPsqlFile([object[]]$Tokens) {
+    for ($i = 1; $i -lt $Tokens.Count; $i++) {
+        $token = $Tokens[$i]
+        if ($token -in '|', '>', '>>') { return }
+        $next = if ($i + 1 -lt $Tokens.Count) { $Tokens[$i + 1] } else { $null }
+        if ($token -ceq '<' -or $token -ceq '--file' -or $token -cmatch '^-[aAbeEnqsStxXzw01]*f$' -or $token -ceq '--file=') { $next; $i++ }
+        elseif ($token -cmatch '^(?:--file=|-[aAbeEnqsStxXzw01]*f)(.+)$') { $Matches[1] }
+        elseif ($token -cmatch '^-[cdhopUvFLPRT]$|^--(?:command|dbname|host|port|username|set|variable|output|log-file)$') { $i++ }
+    }
+}
+
+function Invoke-SgiSqlFile([string]$Path, [string]$Cwd, $Context, [int]$Depth) {
+    if (-not $Path) { Add-SgiUnverified -Context $Context -Code 'PATH_UNKNOWN'; return }
+    if ($Depth -gt 4) { Add-SgiUnverified -Context $Context -Code 'DEPTH_LIMIT'; return }
+    $key = Get-SgiPathKey -Path $Path
+    if ($Context.Active.Contains($key)) { Add-SgiUnverified -Context $Context -Code 'SCRIPT_CYCLE'; return }
+    $text = Get-SgiScriptText -Path $Path -Context $Context
+    if ([string]::IsNullOrEmpty($text)) { return }
+    $Context.Active.Add($key)
+    try {
+        # Blank comments and strings but keep every offset, for the line number.
+        $plain = [regex]::Replace($text, '--[^\r\n]*|/\*(?s:.*?)\*/|''(?>[^'']|'''')*''', [Text.RegularExpressions.MatchEvaluator]{ param($found) [regex]::Replace($found.Value, '[^\r\n]', ' ') }, [Text.RegularExpressions.RegexOptions]::CultureInvariant, [TimeSpan]::FromMilliseconds(250))
+        $action = [pscustomobject]@{ kind = 'sql'; tool = $Context.Action.tool; content = $plain; cwd = $Cwd }
+        $decision = Invoke-SumiGuardStopPolicy -Action $action -Rules $Context.Rules -Watch $Context.Watch -BudgetMilliseconds $Context.Budget
+        if ($decision.verdict -eq 'deny') {
+            $line = 1
+            $rule = $Context.Rules | Where-Object id -CEQ $decision.rule_id | Select-Object -First 1
+            if ($null -ne $rule.regex) { $line = $plain.Substring(0, $rule.regex.Match($plain).Index).Split("`n").Count }
+            Add-SgiDecision -Context $Context -Decision $decision -Location ($Path + ':' + $line)
+        }
+        # psql's own commands: \! runs a shell command, \i and \ir read a file.
+        foreach ($meta in [regex]::Matches($plain, '(?m)^[ \t]*\\(?<name>!|ir?\b|include(?:_relative)?\b)[ \t]*')) {
+            Test-SgiBudget -Context $Context
+            $from = $meta.Index + $meta.Length
+            $rest = ($text.Substring($from) -split '\r?\n', 2)[0].Trim()
+            if (-not $rest) { continue }
+            if ($meta.Groups['name'].Value -eq '!') { Invoke-SgiCommand -Text $rest -Cwd $Cwd -Context $Context -Depth ($Depth + 1) -Location ($Path + ':' + $text.Substring(0, $from).Split("`n").Count) }
+            else {
+                $base = if ($meta.Groups['name'].Value -in 'ir', 'include_relative') { [IO.Path]::GetDirectoryName($Path) } else { $Cwd }
+                Invoke-SgiSqlFile -Path (Get-SgiPath -Token $rest -Cwd $base) -Cwd $Cwd -Context $Context -Depth ($Depth + 1)
+            }
+        }
+    }
+    finally { $null = $Context.Active.Remove($key) }
+}
+
+# Files a shell normally loads at start. They define aliases and run fixed
+# setup through eval, so loading one is not by itself an unknown execution.
+function Test-SgiProfilePath([string]$Path) {
+    return ($Path -match '(?:^|[/\\])(?:\.(?:bashrc|bash_profile|bash_login|bash_aliases|profile|zshrc|zprofile|zshenv)|bin[/\\]activate|Scripts[/\\][Aa]ctivate(?:\.ps1)?|nvm\.sh)$')
+}
+
+function Invoke-SgiScript([string]$Path, [string]$Cwd, $Context, [int]$Depth, [string]$Language, [switch]$Sourced) {
     if (-not $Path) { Add-SgiUnverified -Context $Context -Code 'PATH_UNKNOWN'; return }
     $key = Get-SgiPathKey -Path $Path
     if ($Context.Active.Contains($key)) { Add-SgiUnverified -Context $Context -Code 'SCRIPT_CYCLE'; return }
@@ -332,8 +652,19 @@ function Invoke-SgiScript([string]$Path, [string]$Cwd, $Context, [int]$Depth, [s
     $text = Get-SgiScriptText -Path $Path -Context $Context
     if ($null -eq $text) { return }
     $Context.Active.Add($key)
+    $outer = $Context.Profile
+    $Context.Profile = ($Sourced -and ($outer -or (Test-SgiProfilePath -Path $Path)))
     try {
         $lines = $text -split '\r?\n'
+        if ($Language -eq 'python') {
+            $Context.Lines += $lines.Count
+            if ($Context.Lines -gt $script:MaxLines) {
+                Add-SgiUnverified -Context $Context -Code 'LINE_LIMIT'
+                $text = @($lines | Select-Object -First ([Math]::Max(0, $lines.Count - ($Context.Lines - $script:MaxLines)))) -join "`n"
+            }
+            Invoke-SgiPython -Text $text -Cwd $Cwd -Context $Context -Depth $Depth -Path $Path
+            return
+        }
         $offset = 0
         foreach ($line in $lines) {
             $offset++
@@ -342,7 +673,9 @@ function Invoke-SgiScript([string]$Path, [string]$Cwd, $Context, [int]$Depth, [s
             $source = $line.Trim()
             if (-not $source -or $source.StartsWith('#') -or $source.StartsWith('//')) { continue }
             $location = $Path + ':' + $offset
-            if ($Language -in 'python','node') {
+            # An alias in a profile is only defined here, not run.
+            if ($Context.Profile -and $source -match '^alias\s+[\w.-]+=(?:''[^'']*''|"[^"$`]*")$') { continue }
+            if ($Language -eq 'node') {
                 # Recognize common literal subprocess/child-process calls. Do
                 # not treat print/log strings as executable shell commands.
                 $call = [regex]::Match($source, '(?:^|[=;]\s*|\breturn\s+)(?:await\s+)?(?:(?:os\.)?system|subprocess\.(?:run|call|Popen|check_call|check_output)|(?:(?:[\w.]+|require\(["''](?:node:)?child_process["'']\))\.)?(?:execSync|execFileSync|execFile|exec|spawnSync|spawn))\s*\(\s*(?<arg>\[[^\]]*\]|"(?:[^"\\]|\\.)*"|''(?:[^''\\]|\\.)*'')(?:\s*,\s*(?<args>\[[^\]]*\]))?')
@@ -357,7 +690,7 @@ function Invoke-SgiScript([string]$Path, [string]$Cwd, $Context, [int]$Depth, [s
             else { Invoke-SgiCommand -Text $source -Cwd $Cwd -Context $Context -Depth ($Depth + 1) -Location $location }
         }
     }
-    finally { $null = $Context.Active.Remove($key) }
+    finally { $null = $Context.Active.Remove($key); $Context.Profile = $outer }
 }
 
 function Invoke-SgiPackage([string]$Target, [string]$Cwd, $Context, [int]$Depth) {
@@ -495,6 +828,20 @@ function Invoke-SgiCommand([string]$Text, [string]$Cwd, $Context, [int]$Depth = 
             if ($next -and [IO.Directory]::Exists($next)) { $Cwd = $next }
             continue
         }
+        # psql is often started with its password variable or as another user.
+        $psql = [regex]::Match($segment, '^(?:\w+=(?:"[^"]*"|''[^'']*''|[^\s"'']*)\s+|(?:sudo|env|time|command)\s+(?:-u\s+\S+\s+|-\S+\s+)*|&\s*)*(?=["'']?(?:[\w.:/\\~-]*[/\\])?psql(?:\.exe)?["'']?(?:\s|$))')
+        if ($psql.Success) {
+            foreach ($name in @(Get-SgiPsqlFile -Tokens @(Get-SgiToken -Text $segment.Substring($psql.Length)))) {
+                if ($name -and $name -ne '-') { Invoke-SgiSqlFile -Path (Get-SgiPath -Token $name -Cwd $Cwd) -Cwd $Cwd -Context $Context -Depth ($Depth + 1) }
+            }
+            continue
+        }
+        if ($exe -in 'source','.') {
+            # Process substitution, "source <(...)", has no file to read.
+            if ($tokens.Count -lt 2 -or $tokens[1] -in '<','>','|') { Add-SgiUnverified -Context $Context -Code 'PATH_UNKNOWN'; continue }
+            Invoke-SgiScript -Path (Get-SgiPath -Token $tokens[1] -Cwd $Cwd) -Cwd $Cwd -Context $Context -Depth ($Depth + 1) -Language 'shell' -Sourced
+            continue
+        }
         $fileToken = $null
         $language = 'shell'
         if ($shell -or $exe -match '^(?:python[\d.]*|node)$') {
@@ -503,6 +850,10 @@ function Invoke-SgiCommand([string]$Text, [string]$Cwd, $Context, [int]$Depth = 
             if ($shell -and $index -gt 0 -and $tokens[$index] -in '-file','-f' -and $tokens.Count -gt ($index + 1)) { $fileToken = $tokens[$index + 1] }
             else {
                 for ($i = 1; $i -lt $tokens.Count; $i++) {
+                    if ($language -eq 'python' -and $tokens[$i] -ceq '-c') {
+                        if ($i + 1 -lt $tokens.Count) { Invoke-SgiPython -Text (Get-SgiInlineCode -Token $tokens[$i + 1]) -Cwd $Cwd -Context $Context -Depth ($Depth + 1) -Location $Location }
+                        break
+                    }
                     if ($tokens[$i] -in '-c','-e','-m','-p','-Command','-EncodedCommand') { break }
                     if ($tokens[$i].StartsWith('-')) { continue }
                     if ($tokens[$i] -notin '|','>','>>') { $fileToken = $tokens[$i] }
@@ -563,7 +914,9 @@ function Invoke-SumiGuardInspection {
             $cwd = [string]$Action.cwd
             if (-not $cwd) { $cwd = (Get-Location).ProviderPath }
             if ($Action.kind -eq 'shell' -or $null -eq $context.Decision) { Open-SgiSession -Context $context -Action $Action -StateDirectory $StateDirectory }
-            if ($Action.kind -eq 'shell') { Invoke-SgiCommand -Text $Action.content -Cwd $cwd -Context $context }
+            # Nothing found in a script can change a stop that cannot be approved.
+            if ($null -ne $context.Decision -and -not $context.Decision.approvable) { }
+            elseif ($Action.kind -eq 'shell') { Invoke-SgiCommand -Text $Action.content -Cwd $cwd -Context $context }
             elseif ($null -eq $context.Decision) { Add-SgiWrittenScript -Context $context -Action $Action -Cwd $cwd }
         }
         Test-SgiBudget -Context $context
@@ -579,7 +932,8 @@ function Invoke-SumiGuardInspection {
     finally { Close-SgiSession -Context $context }
     if ($watch.ElapsedMilliseconds -ge $BudgetMilliseconds) { $timeout = $true; Add-SgiUnverified -Context $context -Code 'TIME_LIMIT' }
     $decision = $context.Decision
-    if ($timeout -or $null -eq $decision) { $decision = [pscustomobject]@{ verdict = 'none'; rule_id = 'none'; reason_ja = ''; approvable = $false; location = '' } }
+    # A stop found before the time ran out stays. Only the rest is unverified.
+    if ($null -eq $decision) { $decision = [pscustomobject]@{ verdict = 'none'; rule_id = 'none'; reason_ja = ''; approvable = $false; location = '' } }
     $approvalHash = $Action.content_hash
     if ($context.Hashes.Count) { $approvalHash = Get-SumiGuardContentHash -Kind $Action.kind -Tool $Action.tool -Content ($Action.content_hash + "`n" + ($context.Hashes -join "`n")) }
     return [pscustomobject]@{ decision = $decision; content_hash = $approvalHash; unverified = $context.Unverified.ToArray(); elapsed_ms = $watch.ElapsedMilliseconds; timed_out = $timeout }
