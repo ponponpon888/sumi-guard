@@ -542,6 +542,34 @@
 {"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"echo start\nbash safe.sh\necho done"},"expect_rule":"none"}
 {"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat > notes.md <<EOF\nbash unsafe.sh\npsql -f unsafe.sql\nEOF\ngit status"},"expect_rule":"none"}
 {"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"git commit -m \"Explain the test\n\nbash unsafe.sh\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat unsafe.txt | less"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat unsafe.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat unsafe.sql | head -5 | wc -l"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"psql -c \"select 1\" < unsafe.txt"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat unsafe.sql | grep psql"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"grep -n bash unsafe.sh | sort"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"wc -l < unsafe.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat unsafe.sh | bash safe.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"bash safe.sh < unsafe.sql"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat unsafe.sql | python3 -c \"import sys; print(len(sys.stdin.read()))\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat unsafe.py | python3 safe.py"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat unsafe.py | python3 -m json.tool"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat unsafe.sh | ssh app@example.invalid 'cat > run.sh'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat unsafe.sql | docker exec -i db sh -c 'cat > seed.sql'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat safe.sh | bash"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"bash < safe.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat safe.sql | psql app"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"sqlite3 app.db < safe.sql"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"sqlite3 app.db \"select 1\" < unsafe.sql"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"mysql app -e \"select 1\" | cat"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"psql -c \"select 1\" | cat"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"psql app > unsafe.sql"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"bash < missing.sh"},"expect_rule":"none","expect_unverified":"FILE_UNREADABLE"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat missing.sql | mysql app"},"expect_rule":"none","expect_unverified":"FILE_UNREADABLE"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat \"$FILE\" | bash"},"expect_rule":"none","expect_unverified":"PATH_UNKNOWN"}
+{"agent":"codex","tool":"PowerShell","fixture":true,"tool_input":{"command":"Get-Content unsafe.ps1 | Select-Object -First 3"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","fixture":true,"tool_input":{"command":"Get-Content safe.ps1 | iex"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","fixture":true,"tool_input":{"command":"Get-Content unsafe.ps1 -Raw | Out-String"},"expect_rule":"none"}
 {"agent":"claude-code","tool":"mcp__github__create_or_update_file","tool_input":{"owner":"example","repo":"app","path":"db/seed.sql","message":"Add seed","content":"TRUNCATE logs;","branch":"feature/x"},"expect_rule":"none"}
 {"agent":"claude-code","tool":"mcp__claude_ai_GitHub__push_files","tool_input":{"owner":"example","repo":"app","branch":"feature/x","message":"Add fixtures","files":[{"path":"a.sql","content":"DELETE FROM logs;"},{"path":"b.sql","content":"DROP VIEW v;"}]},"expect_rule":"none"}
 {"agent":"codex","tool":"mcp__filesystem__write_file","tool_input":{"path":"tests/unsafe.sql","content":"DROP TABLE logs;"},"expect_rule":"none"}

@@ -66,6 +66,7 @@ v0.7.0-preview で増えたもの（Linux の固定合成入力で確認）。
 
 - **止めません**：シェルで、危険な文字列をファイルに書くだけの操作。`cat > f <<'E'`、`tee f <<'E'`、`echo … > f`、`printf … > f`、書くだけと確かめられる Python・Node のコードです。
 - **止めます**：書いた中身が動く操作。`bash <<'E'`、`psql <<'E'`、`| bash`、`eval` と、書いたファイルを同じコマンドで実行する形です。書いたスクリプトを同じセッションで後から実行するときも、中身を調べます。
+- **流し込みも止めます**：`cat x.sh | bash`、`bash < x.sh`、`cat x.sql | psql`、`mysql < x.sql`、`sqlite3 app.db < x.sql`、`Get-Content x.ps1 | iex` など。`docker exec` や `ssh` の先で動かす形も含みます。`cat x.sql` や `cat x.txt | less` のように読むだけなら止めません。
 - **迷ったら止めます**：書くだけと確かめられない形は、今までどおり止まります。`.bashrc` や `.git/hooks` など、後で自動的に動くファイルへの書き込みも同じです。
 - **MCP**：ファイル、コミット、Issue などを保存する道具の本文にある SQL だけでは止めません。DB を操作する道具と、種類の分からない道具は止めます。
 - **鍵と SUMI Guard 自身の保護は例外です。** 書くだけでも今までどおり止まります。
@@ -82,9 +83,9 @@ MCP では、本番への反映、公開、クラウドの削除を道具の名�
   - 共通：コンパイル済みプログラム、ライブラリ内部の任意の処理、複雑な別名・変数・間接参照・複数行のコード生成、外部から読み込むスクリプト、make の変数・include・生成規則など。スクリプトの文法全体や実行時の分岐は解釈しません。
   - SUMI Guard：`~/.codex/config.toml` での hooks の無効化、標準の場所以外に置いた本体や設定の削除、プロセスの停止、hooks に触れない編集で設定ファイルを壊す操作
   - Git：`branch -M old main`、`update-ref -d`、`reset --keep`、reflog の消去
-  - データ：`cat x.sql | psql` のようにパイプで渡す SQL ファイル、psql 以外の道具に渡す SQL ファイル、`WHERE true` を付けた更新、Python などのライブラリからの消去、mongo のコレクション単位の削除
+  - データ：psql・mysql・sqlite3・sqlcmd・duckdb・clickhouse-client 以外の道具に渡す SQL ファイル、`WHERE true` を付けた更新、Python などのライブラリからの消去、mongo のコレクション単位の削除
   - Python：`python - <<'EOF'` のように標準入力で渡すコード、`getattr` などの間接呼び出し、関数の引数や条件分岐で決まる値（ファイル内なら「中身未確認」を記録して通します）
-  - 書いた後の実行：`cat x.sh | bash`、`bash < x.sh`、`cat x.sql | psql`、`mysql < x.sql` のように、前のコマンドで書いたファイルを流し込む形。v0.7.0-preview では書く時点で止まることがありましたが、次の版では書く操作も通ります。
+  - 流し込み：`{ cat x.sh; } | bash` のような囲み、`xargs` や `while read` で1行ずつ実行する形、`sqlite3 app.db ".read x.sql"`、`mysql -e "source x.sql"`。v0.7.0-preview では書く時点で止まることがありましたが、次の版では書く操作が通ります。
   - PowerShell：複数行のコマンドの2行目以降で実行するスクリプトの中身
   - シェル：`if …; then . x.sh; fi` のような制御構文の中の読み込み
   - PC：Defender の除外設定の追加、ファイアウォールの無効化、`chmod -R 666`

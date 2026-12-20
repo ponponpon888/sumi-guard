@@ -40,9 +40,9 @@
 
 ## まだ止まらない形
 
-- **前のコマンドで書いたファイルを、次のコマンドで流し込む形**: `cat x.sh | bash`、`bash < x.sh`、`cat x.sql | psql`、`mysql < x.sql`、`sqlite3 a.db < x.sql`。流し込みを調べないのは変更前と同じ。ただし変更前は、シェルで書く時点で止まることがあった。**この5つの形では、守りが以前より弱くなる。** 同じコマンドの中で書いて流し込む形は止まる。
+- `cat x.sh | bash` などの流し込みは、この時点では止まらなかった。下の「追記」で直した。
 - PowerShell の道具で、2行目以降にあるスクリプトの実行。変更前と同じで、今回は直していない。
-- 既知の限界の例6件は、変更前と同じ結果だった。
+- 既知の限界の例6件は、変更前と同じ結果だった（この後、追記で1件を入れ替えた）。
 
 PowerShell の `Set-Content` などで危険な文字列を書く形は、今までどおり止まることがある。
 
@@ -53,3 +53,38 @@ PowerShell の `Set-Content` などで危険な文字列を書く形は、今ま
 - 導入・更新・診断・削除の試験はすべて PASS（Linux）。
 - `docker/release-check/check.py` は通しで実行していない。README の導入コマンドは公開済み v0.7.0-preview の SHA256 に固定されており、VERSION を上げずに中身を変えると照合が合わないため。次の版を決めるときに流す。
 - 実際の Claude Code・Codex での動作は未確認。
+
+## 追記: 流し込みの穴を塞いだ（同日）
+
+上の変更（コミット `d5aed74`）で書く操作を通したため、書いたファイルを後から流し込む形が抜け道になっていた。標準入力をコマンドや SQL として動かすプログラムに、ファイルの中身が渡る形を見つけて調べるようにした。
+
+| 測定（停止コーパス 1,276件、停止700・通過576） | 見逃し | 誤検知 |
+|---|---:|---:|
+| v0.7.0-preview | 54 | 32 |
+| 流し込みを直す前（`d5aed74`） | 39 | 0 |
+| 直した後 | 0 | 0 |
+
+- 増えたのは停止39件と通過28件。判定時間は中央値13 ms・95% 44 ms・最長667 ms（単独で測定）、予算超過0。
+- Windows PowerShell 5.1 でも見逃し0・誤検知0、最長828 ms（他の確認と同時に実行）。
+- StopPipeline 69/69（Linux の 7.4.7 と Windows の 5.1）、構文の指摘0、静的解析は Error 0・Warning 80・Information 97・基準超過0、導入・削除の試験は PASS。
+
+**止めるようになった形**
+
+- シェル: `cat x.sh | bash`、`bash < x.sh`、`sh -s < x.sh`、`bash <(cat x.sh)`、`source <(cat x.sh)`。途中に `tee`・`sed`・`head` などを挟む形も含む。
+- SQL: `psql`・`mysql`・`mariadb`・`sqlite3`・`sqlcmd`・`duckdb`・`clickhouse-client` への `|` と `<`。`docker exec`・`kubectl exec`・`ssh` の先も含む。
+- Python・Node: `python3 < x.py`、`cat x.js | node` など。
+- PowerShell: `Get-Content x.ps1 | iex`、`| pwsh -Command -`。
+
+**止めない似た形**: `cat x.txt | less`、`cat x.sql` だけ、`cat x.sql | grep psql`、`psql -c "select 1"`、`cat x.sh | bash safe.sh`、安全な中身の流し込み。
+
+**中身の調べ方**: `bash x.sh` と同じ処理を使う。手元のファイルを先に読み、読めなければ同じセッションの書き込み予定の記憶を使う。どちらも無ければ「中身未確認」を記録して通す。記憶に載るのはスクリプトと SQL の拡張子だけで、`.txt` などは手元のファイルから読む。
+
+**推測で決めたこと**
+
+- 途中の `sed` や `grep` で危険な行が除かれる場合も、元のファイルの中身で止める。加工の結果までは追わないため。
+- `bash -n < x.sh`（文法の確認だけ）も止まる。
+- 表の削除文を含むバックアップを `mysql app < dump.sql` で戻す操作も止まる。承認すれば1回通せる。
+
+**まだ止まらない形**: `{ cat x.sh; } | bash` のような囲み、`xargs`・`parallel`・`while read` で1行ずつ実行する形、`sqlite3 app.db ".read x.sql"`、`mysql -e "source x.sql"`。既知の限界の例は、止まるようになった `cat x.sql | psql` を `while read` の形に入れ替え、5件とも止まらないことを確かめた。
+
+**動かした環境**: 本人の Windows PC。測定と試験は同じ PC の Docker（Linux、通信を遮断）と、PC に入っている Windows PowerShell 5.1 で行った。
