@@ -86,7 +86,7 @@ v0.6.0-preview の [Linux 合成測定](measurements/2026-12-19-script-inspectio
 
 v0.7.0-preview の [Linux 合成測定](measurements/2026-12-20-close-gaps.md) は1,116件一致（停止607・通過509）、見逃し・誤検知各0件です。Linux 一括配布検証と同じ検査は、コンテナを使わない実行で Total PASS でした。
 
-v0.8.0-preview の [合成測定](measurements/2026-12-20-write-only-fp.md) は1,276件一致（停止700・通過576）、見逃し・誤検知各0件です。Linux と、Windows PC の Windows PowerShell 5.1 で確認しました。Docker での Linux 一括配布検証は Total PASS で、公開済み v0.7.0-preview からの上書き更新も確認しました。v0.8.0-preview の Windows での導入と、実際の Claude Code・Codex での停止は未確認です。
+v0.8.0-preview の [合成測定](measurements/2026-12-20-write-only-fp.md) は1,276件一致（停止700・通過576）、見逃し・誤検知各0件です。Linux と、Windows PC の Windows PowerShell 5.1 で確認しました。Docker での Linux 一括配布検証は Total PASS を確認し、公開済み v0.7.0-preview からの上書き更新も確認しました。ただし通し5回のうち3回は、静的解析の項目だけが不合格でした（解析ツールの内部エラーとみています）。v0.8.0-preview の Windows での導入と、実際の Claude Code・Codex での停止は未確認です。
 
 ## 手動で更新する
 
