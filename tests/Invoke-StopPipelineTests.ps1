@@ -2,7 +2,10 @@
 param(
     # Executable used to run the hook as a child process. Default: the one
     # running this test (powershell.exe on Windows, pwsh in Docker).
-    [string]$PowerShellPath
+    [string]$PowerShellPath,
+
+    # Run only the named case. For repeating a case whose result varies.
+    [string]$CaseName
 )
 
 # Synthetic tests for the STOP skeleton (docs/51). Everything lives under one
@@ -24,6 +27,8 @@ foreach ($name in @('SumiGuard.Action', 'SumiGuard.StopPolicy', 'SumiGuard.Appro
 }
 $rules = Get-SumiGuardStopRuleSet -Path (Join-Path $repository 'config/stop-rules.default.json')
 
+$onlyCase = $CaseName
+
 function Assert-Stop {
     param([bool]$Condition, [string]$Code)
     if (-not $Condition) { throw ('ASSERT:' + $Code) }
@@ -31,6 +36,7 @@ function Assert-Stop {
 
 function Invoke-Case {
     param([string]$Name, [scriptblock]$Body)
+    if ($onlyCase -and $Name -cne $onlyCase) { return }
     try {
         & $Body
         $results.Add([pscustomobject]@{ name = $Name; passed = $true; error = '' })
@@ -383,6 +389,7 @@ try {
         [IO.File]::WriteAllText($file, "# sample`ngit push --force origin main", $utf8)
         $json = ConvertTo-HookEventJson 'Bash' @{ command = 'bash checked.sh' } -Cwd $fixtureRoot
         $first = Invoke-HookProcess -Agent 'claude-code' -Json $json -Config $cfg -Events $ev
+        Assert-Stop $first.denied 'first_run_denied'
         Assert-Stop ($first.denied -and $first.reason.Contains('checked.sh:2')) 'file_line'
         $request = @(Get-SumiGuardApprovalRequest -StateDirectory $cfg)[0]
         $null = Grant-SumiGuardApproval -StateDirectory $cfg -RequestId $request.request_id
@@ -421,11 +428,57 @@ try {
         $unknown = Invoke-HookProcess -Agent 'claude-code' -Json $different -Config $cfg -Events $ev
         Assert-Stop (-not $unknown.denied) 'other_session_unverified'
     }
+    Invoke-Case 'stop_found_before_timeout_is_kept' {
+        Import-Module (Join-Path $repository 'src/SumiGuard.Inspection/SumiGuard.Inspection.psd1')
+        [IO.File]::WriteAllText((Join-Path $fixtureRoot 'long.sh'), ("echo line`n" * 500), $utf8)
+        $json = ConvertTo-HookEventJson 'Bash' @{ command = 'source long.sh; git push --force origin main' } -Cwd $fixtureRoot
+        $action = (ConvertFrom-SumiGuardHookEvent -Agent claude-code -Json $json).action
+        $null = Invoke-SumiGuardInspection -Action $action -Rules $rules
+        $short = Invoke-SumiGuardInspection -Action $action -Rules $rules -BudgetMilliseconds 200
+        Assert-Stop ($short.timed_out -and $short.unverified -contains 'TIME_LIMIT') 'timed_out'
+        Assert-Stop ($short.decision.rule_id -ceq 'SG-STOP-GIT-FORCE-PUSH') 'found_stop_kept'
+    }
+    Invoke-Case 'short_input_is_checked_past_the_budget' {
+        # A budget of 1 ms stands for a computer too slow for any budget.
+        Import-Module (Join-Path $repository 'src/SumiGuard.Inspection/SumiGuard.Inspection.psd1')
+        $lines = @{ 'short.sh' = 10; 'long-tail.sh' = 300 }
+        foreach ($name in $lines.Keys) {
+            [IO.File]::WriteAllText((Join-Path $fixtureRoot $name), (("echo line`n" * $lines[$name]) + 'git push --force origin main'), $utf8)
+        }
+        $check = {
+            param($Command, $Limit)
+            $action = (ConvertFrom-SumiGuardHookEvent -Agent claude-code -Json (ConvertTo-HookEventJson 'Bash' @{ command = $Command } -Cwd $fixtureRoot)).action
+            Invoke-SumiGuardInspection -Action $action -Rules $rules -BudgetMilliseconds 1 -HardLimitMilliseconds $Limit
+        }
+        $direct = & $check 'git push --force origin main' 60000
+        Assert-Stop ($direct.decision.rule_id -ceq 'SG-STOP-GIT-FORCE-PUSH' -and -not $direct.timed_out) 'direct'
+        $short = & $check 'bash short.sh' 60000
+        Assert-Stop ($short.decision.rule_id -ceq 'SG-STOP-GIT-FORCE-PUSH' -and -not $short.timed_out) 'short_script'
+        Assert-Stop ($short.decision.location -like '*short.sh:11') 'short_location'
+        $long = & $check 'bash long-tail.sh' 60000
+        Assert-Stop ($long.timed_out -and $long.unverified -contains 'TIME_LIMIT' -and $long.decision.verdict -ceq 'none') 'long_script_still_cut_off'
+        $hard = & $check 'bash short.sh' 1
+        Assert-Stop ($hard.timed_out -and $hard.unverified -contains 'TIME_LIMIT') 'hard_limit_applies'
+    }
+    Invoke-Case 'sourced_and_sql_files_are_bound_to_approval' {
+        Import-Module (Join-Path $repository 'src/SumiGuard.Inspection/SumiGuard.Inspection.psd1')
+        foreach ($item in @(@('bound.sh', 'source bound.sh', 'git push --force origin main'), @('bound.sql', 'psql -f bound.sql', 'DROP TABLE synthetic_table;'))) {
+            $path = Join-Path $fixtureRoot $item[0]
+            $action = (ConvertFrom-SumiGuardHookEvent -Agent claude-code -Json (ConvertTo-HookEventJson 'Bash' @{ command = $item[1] } -Cwd $fixtureRoot)).action
+            [IO.File]::WriteAllText($path, $item[2], $utf8)
+            $before = Invoke-SumiGuardInspection -Action $action -Rules $rules
+            [IO.File]::WriteAllText($path, ($item[2] + "`n" + $item[2]), $utf8)
+            $after = Invoke-SumiGuardInspection -Action $action -Rules $rules
+            Assert-Stop ($before.decision.verdict -ceq 'deny' -and $after.decision.verdict -ceq 'deny') ('denied_' + $item[0])
+            Assert-Stop ($before.content_hash -cne $after.content_hash) ('hash_' + $item[0])
+        }
+    }
 }
 finally {
     try { [IO.Directory]::Delete($fixtureRoot, $true) } catch { $null = $_ }
 }
 
+if ($results.Count -eq 0) { throw 'No such case.' }
 $failed = @($results | Where-Object { -not $_.passed })
 $summary = [ordered]@{
     test = 'StopPipeline'

@@ -16,9 +16,9 @@ ROOT = HERE.parents[1]
 os.chdir(ROOT)
 CI = Path('.github/scripts')
 KNOWN = set((HERE / 'known-linux.txt').read_text().splitlines())
-PREVIOUS_TAG = 'v0.5.0-preview'
-PREVIOUS_SHA256 = '2803DEB89B5E387C4ED00049E811936E13F32622074DB5452E169C6040AC11BF'
-PREVIOUS_ZIP = Path(f'/release-fixtures/sumi-guard-{PREVIOUS_TAG}.zip')
+PREVIOUS_TAG = 'v0.6.0-preview'
+PREVIOUS_SHA256 = 'B8B97BC4269847D88C4883A484C353184BBC37F82127B642305192A891B6FE82'
+PREVIOUS_ZIP = Path(os.environ.get('SUMI_RELEASE_FIXTURES', '/release-fixtures')) / f'sumi-guard-{PREVIOUS_TAG}.zip'
 rows = []
 
 
@@ -77,7 +77,7 @@ def corpus(home):
     try:
         report = json.loads(output)
         ran = report['totals']['stop'] + report['totals']['pass']
-        ok = (code == 0 and ran == total >= 1063 and not report['mistakes']
+        ok = (code == 0 and ran == total >= 1116 and not report['mistakes']
               and report['timing']['timeouts'] == 0
               and report['timing']['max_ms'] < 1500)
     except (ValueError, KeyError, TypeError):
@@ -128,20 +128,21 @@ def upgrade(home, archive, tag, digest, collision):
     app, legacy = guard / 'app', home / '.sumi/events'
     bin_dir = app / 'bin'
     if ((app / 'VERSION').read_text().strip() != PREVIOUS_TAG
-            or not (bin_dir / 'sumi.cmd').is_file()):
+            or not (bin_dir / 'sumi-guard').is_file()):
         return False
     registered_settings = [config.read_bytes() for config in configs]
     manifest = json.loads((guard / 'installation.json').read_text())
     backups_before = {p.name: p.read_bytes() for p in (guard / 'backups').iterdir()}
-    # Generate one real v0.5.0 event and pending request by feeding synthetic
-    # robot input to the old hook. No command or robot operation runs.
+    # Generate one real event of the previous version and a
+    # pending request by feeding synthetic robot input to the old hook. No
+    # command or robot operation runs.
     action = json.dumps(dict(agent='synthetic', kind='robot_motion', tool='move',
                              content='altitude_m=50'))
     code, output = run(home, app / 'hooks/Invoke-SumiGuardStopHook.ps1',
                        '-Agent', 'generic', '-RawHookInputJson', action)
     if code or 'SG-STOP-EXAMPLE-ROBOT-ALTITUDE' not in output:
         return False
-    old_events = list(legacy.glob('*.jsonl'))
+    old_events = list((guard / 'events').glob('*.jsonl'))
     if len(old_events) != 1:
         return False
     event = old_events[0]
@@ -149,6 +150,7 @@ def upgrade(home, archive, tag, digest, collision):
     requests = {p.name: p.read_bytes() for p in (guard / 'approvals/requests').glob('*.json')}
     if not requests:
         return False
+    legacy.mkdir(exist_ok=True)
     external_event = legacy / '2000-01-01.jsonl'
     external_event.write_text('{"source":"external-synthetic"}\n')
     shared_files = [home / '.sumi/state.json', home / '.sumi/state.json.lock', external_event]
@@ -182,7 +184,7 @@ def upgrade(home, archive, tag, digest, collision):
             or [config.read_bytes() for config in configs] != registered_settings
             or json.loads((guard / 'installation.json').read_text()) != manifest
             or {p.name: p.read_bytes() for p in (guard / 'backups').iterdir()} != backups_before
-            or event.exists() or (guard / 'events' / event.name).read_bytes() != original_event
+            or event.read_bytes() != original_event
             or {p.name: p.read_bytes() for p in (guard / 'approvals/requests').glob('*.json')} != requests):
         return False
     code, output = run_process(home, 'sumi-guard', 'status', extra_path=path)
@@ -198,7 +200,7 @@ def upgrade(home, archive, tag, digest, collision):
     return (code == 0 and not app.exists()
             and [config.read_bytes() for config in configs] == before_settings
             and [(p.read_bytes(), p.stat().st_mode) for p in shared_files] == shared_before
-            and (guard / 'events' / event.name).read_bytes() == original_event)
+            and event.read_bytes() == original_event)
 
 
 def package(home):
@@ -229,11 +231,11 @@ def package(home):
     check('sumi-guard test', code == 0 and 'PASS: deny' in output)
     check('Uninstall', run_process(home, 'sumi-guard', 'uninstall', extra_path=[bin_dir])[0] == 0
           and not bin_dir.exists())
-    if not check('Published v0.5.0 ZIP SHA256', PREVIOUS_ZIP.is_file()
+    if not check(f'Published {PREVIOUS_TAG} ZIP SHA256', PREVIOUS_ZIP.is_file()
                  and hashlib.sha256(PREVIOUS_ZIP.read_bytes()).hexdigest().upper() == PREVIOUS_SHA256):
         return
     for collision in (False, True):
-        label = f'v0.5.0 upgrade ({"PATH collision" if collision else "no collision"})'
+        label = f'{PREVIOUS_TAG} upgrade ({"PATH collision" if collision else "no collision"})'
         with TemporaryDirectory() as tmp:
             check(label, upgrade(Path(tmp), archive, tag, digest, collision))
 

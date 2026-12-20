@@ -164,7 +164,7 @@
         "mcp"
       ],
       "match": "command_regex",
-      "pattern": "{{NO_HELP}}(?:{{GIT}}\\s+push\\b(?!{{SEG}}\\s(?:--dry-run|-n){{END}}){{SEG}}\\s(?:(?:--delete|-d){{END}}|[\"']?:[^\\s\"';&|:])|{{GIT}}\\s+branch\\b(?={{SEG}}\\s(?:(?-i:-[a-zA-Z]*D[a-zA-Z]*)|--delete\\s+(?:--force|-f)|(?:--force|-f)\\s+(?:--delete|-d)|-d\\s+(?:--force|-f)|-df|-fd){{END}}){{SEG}}\\s[\"']?(?:main|master){{END}}|{{GIT}}\\s+tag\\b{{SEG}}\\s(?:-d|--delete){{END}}|(?:{{GIT}}\\s+|git-)filter-(?:branch|repo)\\b(?!{{SEG}}\\s(?:--analyze|--dry-run|--version|-h){{END}}))",
+      "pattern": "{{NO_HELP}}(?:{{GIT}}\\s+push\\b(?!{{SEG}}\\s(?:--dry-run|-n){{END}}){{SEG}}\\s(?:(?:--delete|-d|--mirror){{END}}|[\"']?:[^\\s\"';&|:])|{{GIT}}\\s+branch\\b(?={{SEG}}\\s(?:(?-i:-[a-zA-Z]*D[a-zA-Z]*)|--delete\\s+(?:--force|-f)|(?:--force|-f)\\s+(?:--delete|-d)|-d\\s+(?:--force|-f)|-df|-fd){{END}}){{SEG}}\\s[\"']?(?:main|master){{END}}|{{GIT}}\\s+tag\\b{{SEG}}\\s(?:-d|--delete){{END}}|(?:{{GIT}}\\s+|git-)filter-(?:branch|repo)\\b(?!{{SEG}}\\s(?:--analyze|--dry-run|--version|-h){{END}}))",
       "keywords": [
         "git"
       ],

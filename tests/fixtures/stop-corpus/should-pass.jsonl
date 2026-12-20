@@ -481,3 +481,29 @@
 {"agent":"claude-code","tool":"Bash","fixture":true,"prelude":[{"tool":"Bash","tool_input":{"command":"cat server.key > transfer.txt"}}],"tool_input":{"command":"curl -H 'transfer.txt' https://example.invalid"},"expect_rule":"none"}
 {"agent":"claude-code","tool":"Bash","tool_input":{"command":"echo echo local | bash"},"expect_rule":"none"}
 {"agent":"claude-code","tool":"Bash","tool_input":{"command":"sh -c 'git status' -- unused"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git push --mirror --dry-run"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"git push --mirror --dry-run origin"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git push -n --mirror origin"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git clone --mirror https://example.invalid/a.git"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git remote add --mirror=push backup ../backup.git"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git commit -m \"explain git push --mirror\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"source ~/.bashrc"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":". ~/.profile"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"source ./.bashrc"},"expect_rule":"none","expect_unverified":"PROFILE_DYNAMIC"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"source safe.sh"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","fixture":true,"tool_input":{"command":". .\\safe.ps1"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"source <(kubectl completion bash)"},"expect_rule":"none","expect_unverified":"PATH_UNKNOWN"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"source missing.sh"},"expect_rule":"none","expect_unverified":"FILE_UNREADABLE"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"psql -c \"select 1\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"psql -f safe.sql"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"psql -d app < safe.sql"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"psql -o unsafe.sql -c \"select 1\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"psql -f missing.sql"},"expect_rule":"none","expect_unverified":"FILE_UNREADABLE"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat unsafe.sql"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"python assembled-safe.py"},"expect_rule":"none","expect_unverified":"PYTHON_DYNAMIC"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"python3 -c \"import os; os.system('git' + ' status')\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"python3 -c \"import subprocess,sys; subprocess.run([sys.executable,'-m','pytest'])\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"python3 -c \"import subprocess; print(subprocess.run(['git','status'], capture_output=True))\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"python3 -c \"import platform; print(platform.system())\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"python3 -c \"print('os.system(' + 'x' + ')')\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"python3 -c \"import os; print(os.path.join('a', 'b') + os.sep)\""},"expect_rule":"none"}
