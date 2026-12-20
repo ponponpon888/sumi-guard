@@ -72,6 +72,23 @@ if (@(& $cli status | Select-String 'registered=True').Count -ne 2) { throw 'Sta
 if ((& $cli test) -notlike 'PASS*') { throw 'Probe.' }
 'PASS merge, repeat install and CLI'
 
+# The installed copy must hold every module the hook loads on demand. A missing
+# one denies every command of more than one line (fail closed).
+$hookState = Join-Path $HOME 'hook-state'
+$null = [IO.Directory]::CreateDirectory($hookState)
+$hookCases = @(
+    @{ denied = $false; command = "echo one`necho two" }
+    @{ denied = $false; command = "cat > cases.json <<'E'`n[`"git push --force origin main`"]`nE" }
+    @{ denied = $true; command = "cat > run.sh <<'E'`ngit push --force origin main`nE`nbash run.sh" }
+)
+foreach ($case in $hookCases) {
+    $event1 = ConvertTo-Json -Compress -Depth 4 @{ session_id = 'install-test'; cwd = $hookState; hook_event_name = 'PreToolUse'; tool_name = 'Bash'; tool_input = @{ command = $case.command } }
+    $answer = & pwsh -NoProfile -File "$HOME/.sumi/guard/app/hooks/Invoke-SumiGuardStopHook.ps1" -Agent claude-code -ConfigDirectory $hookState -EventsDirectory "$hookState/events" -RawHookInputJson $event1 2>&1 | Out-String
+    if (($answer -match '"deny"') -ne $case.denied -or $answer -match 'RULE_STAGE_FAILED') { throw "Installed hook: $($case.command) $answer" }
+}
+[IO.Directory]::Delete($hookState, $true)
+'PASS installed hook reads multi-line commands'
+
 $report = @(& $cli doctor)
 $report
 if ($report -cnotcontains $messages.doctor.conflict) { throw 'Doctor conflict warning missing.' }

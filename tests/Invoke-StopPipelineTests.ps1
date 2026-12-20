@@ -428,6 +428,40 @@ try {
         $unknown = Invoke-HookProcess -Agent 'claude-code' -Json $different -Config $cfg -Events $ev
         Assert-Stop (-not $unknown.denied) 'other_session_unverified'
     }
+    Invoke-Case 'shell_written_script_is_checked_when_run_later' {
+        $cfg = Join-Path $fixtureRoot 'inspection4'; $ev = Join-Path $fixtureRoot 'inspection4-events'
+        $write = ConvertTo-HookEventJson 'Bash' @{ command = "cat > shell-written.sh <<'E'`necho ready`ngit push --force origin main`nE" } -Cwd $fixtureRoot -Session 'one'
+        $written = Invoke-HookProcess -Agent 'claude-code' -Json $write -Config $cfg -Events $ev
+        Assert-Stop (-not $written.denied) 'write_not_denied'
+        $execute = ConvertTo-HookEventJson 'Bash' @{ command = 'bash shell-written.sh' } -Cwd $fixtureRoot -Session 'one'
+        $denied = Invoke-HookProcess -Agent 'claude-code' -Json $execute -Config $cfg -Events $ev
+        Assert-Stop ($denied.denied -and $denied.reason.Contains('shell-written.sh:2')) 'run_later_denied'
+        $different = ConvertTo-HookEventJson 'Bash' @{ command = 'bash shell-written.sh' } -Cwd $fixtureRoot -Session 'two'
+        $unknown = Invoke-HookProcess -Agent 'claude-code' -Json $different -Config $cfg -Events $ev
+        Assert-Stop (-not $unknown.denied) 'other_session_unverified'
+    }
+    Invoke-Case 'written_data_setting_is_validated_and_never_weakens_secrets' {
+        $source = [IO.File]::ReadAllText((Join-Path $repository 'config/stop-rules.default.json'))
+        $path = Join-Path $fixtureRoot 'written-data-rules.json'
+        foreach ($value in '"yes"', '1') {
+            [IO.File]::WriteAllText($path, $source.Replace('"skip_written_data": true', ('"skip_written_data": ' + $value)), $utf8)
+            $message = ''
+            try { $null = Get-SumiGuardStopRuleSet -Path $path } catch { $message = $_.Exception.Message }
+            Assert-Stop ($message -like '*STOP_RULE_SKIP_WRITTEN_DATA_INVALID*') ('rejected_' + $value)
+        }
+        foreach ($rule in $rules) {
+            $protected = $rule.id -match '^SG-STOP-(?:SECRET-|GUARD-TAMPER|DYNAMIC-EXEC)'
+            Assert-Stop (-not ($protected -and $rule.skip_written)) ('kept_strict_' + $rule.id)
+        }
+        Assert-Stop (@($rules | Where-Object { $_.skip_written }).Count -eq 15) 'expected_rule_count'
+    }
+    Invoke-Case 'unreadable_shell_text_keeps_the_stop' {
+        # No end marker, and text longer than the reader accepts.
+        foreach ($command in "cat > a.txt <<'E'`ngit push --force origin main", ("cat > a.txt <<'E'`ngit push --force origin main`n" + ('x' * 131072) + "`nE")) {
+            $result = Get-Verdict -Agent 'claude-code' -Json (ConvertTo-HookEventJson 'Bash' @{ command = $command })
+            Assert-Stop ($result.rule_id -ceq 'SG-STOP-GIT-FORCE-PUSH') ('kept_' + $command.Length)
+        }
+    }
     Invoke-Case 'stop_found_before_timeout_is_kept' {
         Import-Module (Join-Path $repository 'src/SumiGuard.Inspection/SumiGuard.Inspection.psd1')
         [IO.File]::WriteAllText((Join-Path $fixtureRoot 'long.sh'), ("echo line`n" * 500), $utf8)

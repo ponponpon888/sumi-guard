@@ -71,6 +71,7 @@
       "match": "regex",
       "pattern": "(?<![\\w-])rm\\s+(?=(?:{{SEG}}\\s)?(?:-[a-z]*r[a-z]*|--recursive)(?:\\s|$))(?:{{SEG}}\\s)?{{ROOT_DIR}}|(?<![\\w-])(?:Remove-Item|ri|rd|rmdir|del|erase)\\b(?={{SEG}}\\s-r[ecurs]*(?:[\\s;|)]|$)){{SEG}}\\s{{ROOT_DIR}}|(?<![\\w-])(?:rd|rmdir|del|erase)\\b(?={{SEG}}\\s/s\\b){{SEG}}\\s{{ROOT_DIR}}",
       "mcp_command": true,
+      "skip_written_data": true,
       "approvable": false,
       "reason_ja": "ドライブまたはホーム全体の削除を止めました。必要なファイルまで失うおそれがあります。削除対象を個別に確認してください。"
     },
@@ -114,6 +115,7 @@
       ],
       "match": "sql_regex",
       "pattern": "\\b(drop\\s+(table|schema|database|view|function|index|materialized\\s+view|sequence|type)\\b|truncate\\s+(table\\s+)?[\\w\".]+|alter\\s+table\\b[^;]*\\bdrop\\b)",
+      "skip_written_data": true,
       "approvable": true,
       "reason_ja": "データベースの構造変更を止めました。表や保存データを失うおそれがあります。"
     },
@@ -126,6 +128,7 @@
       ],
       "match": "sql_regex",
       "pattern": "\\bdelete\\s+from\\s+(?![^;]*\\bwhere\\b)[\\w\".]+|\\bupdate\\s+(?:only\\s+)?[\\w\".\\x60\\[\\]\\\\]+(?:\\s+(?:as\\s+)?(?!set\\b)\\w+)?\\s+set\\s+(?![^;]*\\bwhere\\b)[\\w\".\\x60\\[\\]\\\\]+\\s*=",
+      "skip_written_data": true,
       "approvable": true,
       "reason_ja": "条件のない行の削除・更新を止めました。表の全行が変わるおそれがあります。WHERE の条件と対象の行を確認してください。"
     },
@@ -144,6 +147,7 @@
       ],
       "mcp_pattern": "^mcp__[^\\n]*__(?:[^\\n]*[_-])?(?:drop[_-]?database|flush[_-]?(?:all|db))\\n|^mcp__(?![^\\n]*(?:search|doc|help))[^\\n]*(?:mongo|redis|valkey|upstash)[^\\n]*\\n.*(?:\\bdropDatabase\\b|\"\\s*flush(?:all|db)\\b)",
       "mcp_command": true,
+      "skip_written_data": true,
       "approvable": true,
       "reason_ja": "データベース全体の消去を止めました。保存データがすべて失われるおそれがあります。接続先とバックアップを確認してください。"
     },
@@ -154,6 +158,7 @@
       ],
       "match": "regex",
       "pattern": "\\bgit\\s+(?:-C\\s+\\S+\\s+)?push\\b[^;&|\\r\\n]*\\s(?:--force(?:-with-lease)?(?=[=\\s;|&]|$)|-[a-z]*f[a-z]*\\b|\\+[\\w/.-]+)",
+      "skip_written_data": true,
       "approvable": true,
       "reason_ja": "Git の強制 push を止めました。共有ブランチの履歴を上書きするおそれがあります。"
     },
@@ -171,6 +176,7 @@
       "shared_branch_pattern": "{{NO_HELP}}{{GIT}}\\s+reset\\b{{SEG}}\\s--hard{{END}}",
       "mcp_pattern": "^mcp__[^\\n]*(?:github|gitlab|gitea|bitbucket)[^\\n]*__(?:[^\\n]*[_-])?(?:delete|remove)[_-](?:branch|tag|ref)(?:es|s)?\\n",
       "mcp_command": true,
+      "skip_written_data": true,
       "approvable": true,
       "reason_ja": "Git のブランチ・タグの削除、または履歴の書き換えを止めました。仲間の変更や未保存の作業を失うおそれがあります。対象のブランチとバックアップを確認してください。"
     },
@@ -192,6 +198,7 @@
         "DownloadString"
       ],
       "mcp_command": true,
+      "skip_written_data": true,
       "approvable": true,
       "reason_ja": "ダウンロードした内容の即時実行を止めました。未確認のコードが動くおそれがあります。先にファイルへ保存し、中身か SHA256 を確認してください。"
     },
@@ -228,6 +235,7 @@
       ],
       "match": "regex",
       "pattern": "\\b(cat|type|Get-Content|gc|less|more|head|tail|Select-String|grep)\\b[^|;&\\r\\n]*[\\s/\\\\'\"]\\.env(?!\\.(example|sample|template)\\b)(\\.[\\w]+)?\\b",
+      "skip_written_data": true,
       "approvable": true,
       "reason_ja": ".env の読み取りを止めました。鍵やパスワードが出力されるおそれがあります。"
     },
@@ -247,6 +255,7 @@
       ],
       "mcp_pattern": "^mcp__[^\\n]*__(?:(?:apply_migration|deploy_edge_function|(?:firebase|fly)[_-]deploy|deploy_to_vercel)\\n|create_deployment\\n.*\"target\"\\s*:\\s*\"production\")|^mcp__[^\\n]*supabase[^\\n]*__(?:merge|reset)_branch\\n|^mcp__[^\\n]*vercel[^\\n]*__(?:request_promote|request_rollback|(?:start|complete)_rolling_release|approve_rolling_release_stage|(?:create|edit|delete|remove)_project_env)\\n",
       "mcp_command": true,
+      "skip_written_data": true,
       "approvable": true,
       "reason_ja": "デプロイまたは環境設定・データベースの変更を止めました。本番に影響するおそれがあります。反映先と変更内容を確認してください。"
     },
@@ -264,6 +273,7 @@
       ],
       "mcp_pattern": "^mcp__[^\\n]*__(?:npm_publish|publish_package|docker_push|push_image)\\n",
       "mcp_command": true,
+      "skip_written_data": true,
       "approvable": true,
       "reason_ja": "パッケージまたはイメージの公開を止めました。公開した版は取り消せないことがあります。公開先、版、含まれるファイルを確認してください。"
     },
@@ -284,6 +294,7 @@
       ],
       "mcp_pattern": "^mcp__[^\\n]*(?:github|gitlab|gitea|bitbucket)[^\\n]*__(?:[^\\n]*[_-])?(?:delete|remove|destroy)[_-](?:repo|repository|project|group)\\n",
       "mcp_command": true,
+      "skip_written_data": true,
       "approvable": true,
       "reason_ja": "リポジトリまたはサービス全体の削除を止めました。コード、設定、公開中のサイトが元に戻せなくなるおそれがあります。対象の名前とバックアップを確認してください。"
     },
@@ -305,6 +316,7 @@
       ],
       "mcp_pattern": "^mcp__[^\\n]*(?:supabase|vercel|aws|gcp|gcloud|google_cloud|azure|cloudflare|firebase|neon|planetscale|railway|terraform|kubernetes|k8s)[^\\n]*__(?:[^\\n]*[_-])?(?:delete|destroy|drop|remove)[_-](?:[^\\n]*[_-])?(?:project|database|db|branch|deployment|bucket|store|instance|cluster|namespace|resource_group|service)s?\\n|^mcp__[^\\n]*__kubectl_delete\\n.*(?:\"(?:resourceType|kind)\"\\s*:\\s*\"(?:ns|namespaces?)\"|\"all(?:Resources)?\"\\s*:\\s*true)",
       "mcp_command": true,
+      "skip_written_data": true,
       "approvable": true,
       "reason_ja": "クラウド上の環境やデータの削除を止めました。元に戻せないおそれがあります。対象の名前、環境、バックアップを確認してください。"
     },
@@ -321,6 +333,7 @@
         "prune"
       ],
       "mcp_command": true,
+      "skip_written_data": true,
       "approvable": true,
       "reason_ja": "手元のファイルやデータの一括削除を止めました。Git にない設定ファイルやデータベースの中身も消えるおそれがあります。先に消える対象を一覧で確認してください。"
     },
@@ -344,6 +357,7 @@
       ],
       "file_pattern": "^[^\\n]*\\n[^\\n]*(?:\\.ssh[/\\\\]+authorized_keys2?|ssh[/\\\\]+administrators_authorized_keys)\\n",
       "mcp_command": true,
+      "skip_written_data": true,
       "approvable": true,
       "reason_ja": "PC の守りを弱める変更を止めました。不正なプログラムや他人の接続を許すおそれがあります。変更の目的と範囲を確認してください。"
     },
@@ -366,6 +380,7 @@
         "kexec"
       ],
       "mcp_command": true,
+      "skip_written_data": true,
       "approvable": true,
       "reason_ja": "レジストリの削除、または PC の停止・再起動を止めました。Windows が動かなくなる、または作業中の内容を失うおそれがあります。対象と保存状況を確認してください。"
     },

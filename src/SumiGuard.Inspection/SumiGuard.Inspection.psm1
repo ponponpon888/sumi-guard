@@ -11,6 +11,7 @@ $script:LifetimeMinutes = 30
 $script:AssuredWork = 64
 $script:MaxSessions = 64
 $script:Utf8 = New-Object Text.UTF8Encoding($false, $true)
+$script:ShellViewCommand = $null
 $script:TokenPattern = '(?:"(?:[^"\\`]|\\.|`.)*"|''(?:[^'']|'''')*''|&&|\|\||>>|[;&|<>]|[^\s"'';&|<>]+)'
 $script:Tokenizer = New-Object Text.RegularExpressions.Regex($script:TokenPattern, [Text.RegularExpressions.RegexOptions]::CultureInvariant, [TimeSpan]::FromMilliseconds(100))
 $script:SecretName = '(?i)(?:^|[/\\])(?:\.env(?!\.(?:example|sample|template)(?:$|\.))(?:\.[\w.-]+)?|id_(?:rsa|dsa|ecdsa|ed25519)(?!\.pub)|[\w.-]+\.(?:pem|key|pfx|p12)|\.npmrc|\.netrc|\.pgpass|\.git-credentials|credentials\.json|service-account[\w.-]*\.json)$'
@@ -325,7 +326,80 @@ function Invoke-SgiRule([string]$Text, [string]$Cwd, $Context, [string]$Location
     Test-SgiTaint -Context $Context -Text $Text -Cwd $Cwd -Location $Location
 }
 
+# Content that this same command writes before the file is run. The disk still
+# has the old file, or none. A file of the same name elsewhere is added to what
+# is on disk, because "cd" may have changed the directory in between.
+function Get-SgiPlannedText([string]$Path, $Context) {
+    $leaf = [IO.Path]::GetFileName($Path)
+    $planned = @($Context.Planned | Where-Object { $_.leaf -eq $leaf })
+    if (-not $planned.Count) { return $null }
+    $text = ''
+    if ([IO.File]::Exists($Path)) { $text = [string](Read-SgiLocalText -Path $Path -Context $Context) }
+    foreach ($item in $planned) {
+        if ($item.path -eq $Path -and -not $item.append) { $text = $item.body; continue }
+        if ($text -and -not $text.EndsWith("`n")) { $text += "`n" }
+        $text += $item.body
+    }
+    return $text
+}
+
+# Remember what a shell command writes, like a file-writing tool. Content that
+# may run in this same command is inspected now.
+function Get-SgiShellView([string]$Text, $Context, [int]$Depth) {
+    if ([string]$Context.Action.tool -ceq 'PowerShell') { return $null }
+    # A script is already inspected line by line; a direct command is not.
+    $writes = ($Text -match '<<|>|\btee\b|\bopen\(|write_(?:text|bytes)|(?:write|append)File' -and $Text -match '\b(?:cat|tee|echo|printf|python[\d.]*|node)\b')
+    if (-not $writes -and ($Depth -gt 0 -or -not $Text.Contains("`n"))) { return $null }
+    if ($null -eq $script:ShellViewCommand) {
+        $module = Import-Module (Join-Path (Split-Path -Parent $PSScriptRoot) 'SumiGuard.ShellWrite/SumiGuard.ShellWrite.psd1') -PassThru
+        $script:ShellViewCommand = $module.ExportedFunctions['Get-SumiGuardShellView']
+    }
+    return (& $script:ShellViewCommand -Text $Text)
+}
+
+function Add-SgiShellWrite($View, [string]$Cwd, $Context, [int]$Depth) {
+    $checks = New-Object 'Collections.Generic.List[object]'
+    foreach ($write in $View.writes) {
+        if ($script:Utf8.GetByteCount($write.body) -gt $script:MaxBytes) { Add-SgiUnverified -Context $Context -Code 'PAYLOAD_TOO_LARGE'; continue }
+        $path = Get-SgiPath -Token $write.path -Cwd $Cwd
+        if (-not $path) {
+            # The directory is a variable: the name is enough to find it again.
+            $leaf = ($write.path -replace '["'']', '').Split([char[]]'/\')[-1] -replace '[^\w.-]', '_'
+            if (-not $leaf) { $leaf = '_' }
+            $path = [IO.Path]::GetFullPath((Join-Path $Cwd $leaf))
+        }
+        $Context.Planned.Add(@{ path = $path; leaf = [IO.Path]::GetFileName($path); body = $write.body; append = $write.append })
+        if ($write.inspect) { $checks.Add(@{ path = $path; body = $write.body }) }
+        if ($null -ne $Context.Lock -and (Test-SgiScriptPath -Path $path)) {
+            $key = Get-SgiPathKey -Path $path
+            $known = Get-SgiPlannedText -Path $path -Context $Context
+            if ($write.append -and -not [IO.File]::Exists($path) -and $Context.Session.files.ContainsKey($key)) { $known = [string]$Context.Session.files[$key].text + "`n" + $write.body }
+            if ($script:Utf8.GetByteCount($known) -le $script:MaxBytes) { Add-SgiObservation -Context $Context -Kind 'files' -Key $key -Text $known }
+        }
+    }
+    foreach ($item in $checks) {
+        $path = $item.path
+        $next = @{ Cwd = $Cwd; Context = $Context; Depth = ($Depth + 1) }
+        if ($path -match '\.sql$') { Invoke-SgiSqlFile -Path $path @next; continue }
+        if ($path -match '[/\\]package\.json$') {
+            try { $scripts = Get-SgiProperty -Object (ConvertFrom-Json $item.body) -Name 'scripts' } catch { $scripts = $null }
+            if ($null -ne $scripts) { foreach ($entry in $scripts.PSObject.Properties) { if ($entry.Value -is [string]) { Invoke-SgiCommand -Text $entry.Value -Location $path @next } } }
+            continue
+        }
+        $language = 'shell'
+        if ($path -match '\.py$') { $language = 'python' } elseif ($path -match '\.(?:js|mjs|cjs)$') { $language = 'node' }
+        Invoke-SgiScript -Path $path -Language $language @next
+    }
+}
+
 function Get-SgiScriptText([string]$Path, $Context) {
+    if ($Path -and $Context.Planned.Count) {
+        $text = Get-SgiPlannedText -Path $Path -Context $Context
+        if ($null -ne $text) {
+            $Context.Hashes.Add((Get-SgiKey -Value ($Path + "`n" + $text)))
+            return $text
+        }
+    }
     $text = Read-SgiLocalText -Path $Path -Context $Context
     if ($null -eq $text -and $Path -and -not [IO.File]::Exists($Path)) {
         $key = Get-SgiPathKey -Path $Path
@@ -765,8 +839,13 @@ function Invoke-SgiCommand([string]$Text, [string]$Cwd, $Context, [int]$Depth = 
     # A second direct pass on separated commands could lose a branch switch
     # or turn heredoc data into a command. Nested source gets its own pass.
     if ($Depth -gt 0) { Invoke-SgiRule -Text $Text -Cwd $Cwd -Context $Context -Location $Location }
+    $view = Get-SgiShellView -Text $Text -Context $Context -Depth $Depth
+    if ($null -ne $view -and $view.writes.Count) { Add-SgiShellWrite -View $view -Cwd $Cwd -Context $Context -Depth $Depth }
     $Text = [regex]::Replace($Text, '(?m)<<[ \t]*''(\w+)''[^\r\n]*\r?\n(?s:.*?)^\1\r?$', '')
-    foreach ($segment in @(Get-SgiSegment -Text $Text)) {
+    # A new line starts a new command, so "bash x.sh" on line 2 is read as well.
+    $lines = @($Text)
+    if ($null -ne $view -and $view.lines.Count) { $lines = $view.lines }
+    foreach ($segment in @($lines | ForEach-Object { Get-SgiSegment -Text $_ })) {
         if (-not $segment -or $segment.StartsWith('#')) { continue }
         $Context.Work++
         Test-SgiBudget -Context $Context
@@ -916,7 +995,7 @@ function Invoke-SumiGuardInspection {
     param($Action, [object[]]$Rules, [string]$StateDirectory, [ValidateRange(1,10000)][int]$BudgetMilliseconds = 1500, [ValidateRange(0,60000)][int]$HardLimitMilliseconds = 0)
     if ($HardLimitMilliseconds -eq 0) { $HardLimitMilliseconds = $BudgetMilliseconds * 4 }
     $watch = [Diagnostics.Stopwatch]::StartNew()
-    $context = @{ Action = $Action; Rules = $Rules; Watch = $watch; Budget = $BudgetMilliseconds; HardLimit = $HardLimitMilliseconds; Work = 0; Decision = $null; Unverified = New-Object 'Collections.Generic.List[string]'; Hashes = New-Object 'Collections.Generic.List[string]'; Active = New-Object 'Collections.Generic.List[string]'; Lines = 0; Session = Get-SgiEmptySession; Lock = $null; StatePath = ''; Changed = $false; Profile = $false }
+    $context = @{ Action = $Action; Rules = $Rules; Watch = $watch; Budget = $BudgetMilliseconds; HardLimit = $HardLimitMilliseconds; Work = 0; Decision = $null; Unverified = New-Object 'Collections.Generic.List[string]'; Hashes = New-Object 'Collections.Generic.List[string]'; Active = New-Object 'Collections.Generic.List[string]'; Lines = 0; Session = Get-SgiEmptySession; Lock = $null; StatePath = ''; Changed = $false; Profile = $false; Planned = New-Object 'Collections.Generic.List[object]' }
     $timeout = $false
     $directCompleted = $false
     try {

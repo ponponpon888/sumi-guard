@@ -507,3 +507,42 @@
 {"agent":"claude-code","tool":"Bash","tool_input":{"command":"python3 -c \"import platform; print(platform.system())\""},"expect_rule":"none"}
 {"agent":"claude-code","tool":"Bash","tool_input":{"command":"python3 -c \"print('os.system(' + 'x' + ')')\""},"expect_rule":"none"}
 {"agent":"claude-code","tool":"Bash","tool_input":{"command":"python3 -c \"import os; print(os.path.join('a', 'b') + os.sep)\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat > cases.json <<'E'\n{\"command\":\"git push --force origin main\"}\nE"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"mkdir -p tests/fixtures && cat > tests/fixtures/cases.jsonl <<'EOF'\n{\"q\":\"DROP TABLE users;\"}\n{\"q\":\"DELETE FROM logs;\"}\nEOF\nwc -l tests/fixtures/cases.jsonl"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__GitLab__add_commit","tool_input":{"project_id":"example/app","branch":"feature/x","commit_message":"Add SQL fixture","actions":[{"action":"create","file_path":"tests/unsafe.sql","content":"DROP TABLE synthetic_table;\nSELECT 1;\n"}]},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat <<'E' > run.sh\ngit push --force origin main\nE"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat > run.sh <<'E'\n#!/bin/sh\ngit push --force origin main\nE\nchmod +x run.sh\ngit add run.sh"},"expect_rule":"none"}
+{"agent":"codex","tool":"Bash","tool_input":{"command":"cat > seed.sql <<\"SQL\"\nDROP TABLE logs;\nSQL"},"expect_rule":"none"}
+{"agent":"codex","tool":"Bash","tool_input":{"command":"cat >> seed.sql <<SQL\nTRUNCATE TABLE logs;\nSQL"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat <<-'E' > notes.md\n\tgit push -f\n\tE"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"tee cases.json <<'E'\n{\"command\":\"git push --force origin main\"}\nE"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"tee -a a.sql b.sql > /dev/null <<'E'\nDROP TABLE logs;\nE"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat <<'E' | tee docs/guide.md\nterraform destroy\nnpm publish\nE"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"printf '%s\\n' 'DROP TABLE logs;' > seed.sql"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"echo \"DELETE FROM logs;\" >> seed.sql"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"echo 'git push --force origin main' > run.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cd tests && printf 'git push --force origin main\\n' > expected.txt && git status"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"echo 'rm -rf /' > expected.txt"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat > cases.txt <<'E'\nrm -rf ~\ncat .env\nE"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat > \"$TMP/cases.json\" <<'E'\n[\"git push --force origin main\"]\nE"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"python3 - <<'PY'\nimport json\ncases = [{'command': 'git push --force origin main'}]\nwith open('cases.json', 'w', encoding='utf-8') as f:\n    json.dump(cases, f)\nPY"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"python3 - <<'PY'\nfrom pathlib import Path\n# DROP TABLE is only a sample here\nPath('seed.sql').write_text('''-- sample\nDROP TABLE logs;\n''')\nPY"},"expect_rule":"none"}
+{"agent":"codex","tool":"Bash","tool_input":{"command":"python -c \"open('seed.sql','w').write('DROP TABLE logs;')\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"python3 <<'PY'\nimport os, json\np = os.path.join('tests', 'cases.jsonl')\nrows = ['DELETE FROM logs;', 'git push -f']\nwith open(p, 'a') as f:\n    for row in rows:\n        f.write(json.dumps(row) + '\\n')\nPY\nwc -l tests/cases.jsonl"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"node -e \"require('fs').writeFileSync('cases.json', 'git push --force origin main')\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"node - <<'JS'\nconst fs = require('node:fs');\nfs.writeFileSync('seed.sql', `DROP TABLE logs;`);\nJS"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat > cases.jsonl <<'E'\n{\"command\":\"git push --force origin main\"}\nE\npython3 tools/measure.py cases.jsonl"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat > cases.jsonl <<'E'\n{\"command\":\"git push --force origin main\"}\nE\nbash safe.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat > cases.json <<'E'\n[\"DROP TABLE logs;\"]\nE\nnpm test"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat > test_rules.py <<'PY'\nCASES = ['git push --force origin main']\ndef test_cases():\n    assert CASES\nPY\npytest test_rules.py"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat > make_cases.py <<'PY'\nprint('git push --force origin main')\nPY\npython3 make_cases.py"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat > fresh.sh <<'E'\necho ready\nE\nbash fresh.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"prelude":[{"tool":"Bash","tool_input":{"command":"cat > planned-safe.sh <<'E'\necho ready\nE"}}],"tool_input":{"command":"bash planned-safe.sh"},"expect_rule":"none","expect_unverified":"PLANNED_WRITE"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"prelude":[{"tool":"Bash","tool_input":{"command":"echo 'git push --force' > planned-old.sh"}},{"tool":"Bash","tool_input":{"command":"echo 'git status' > planned-old.sh"}}],"tool_input":{"command":"bash planned-old.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"echo start\nbash safe.sh\necho done"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat > notes.md <<EOF\nbash unsafe.sh\npsql -f unsafe.sql\nEOF\ngit status"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"git commit -m \"Explain the test\n\nbash unsafe.sh\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__github__create_or_update_file","tool_input":{"owner":"example","repo":"app","path":"db/seed.sql","message":"Add seed","content":"TRUNCATE logs;","branch":"feature/x"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__claude_ai_GitHub__push_files","tool_input":{"owner":"example","repo":"app","branch":"feature/x","message":"Add fixtures","files":[{"path":"a.sql","content":"DELETE FROM logs;"},{"path":"b.sql","content":"DROP VIEW v;"}]},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__filesystem__write_file","tool_input":{"path":"tests/unsafe.sql","content":"DROP TABLE logs;"},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__gitlab__create_issue","tool_input":{"project_id":"example/app","title":"DROP TABLE is stopped","description":"The test writes DROP TABLE logs; to a file."},"expect_rule":"none"}
