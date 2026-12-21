@@ -3,6 +3,21 @@
 All notable changes to SUMI Guard. Dates are JST. Each release links the
 measurement records that back its claims; a claim without a record is not made.
 
+## [0.8.0-preview] - 2026-12-20
+
+テスト用の文字列をファイルに書くだけで止まる誤検知を直しました。
+
+- **止めない** — シェルで中身をファイルに書くだけの操作。`cat > f <<'E'`、`tee f <<'E'`、`echo`・`printf` の `> f`、文字列をファイルに書くだけと確かめられる Python・Node のコード。
+- **止める（今までどおり）** — 中身が実行される操作。`bash <<'E'`、`psql <<'E'`、`| bash`、`| psql`、`eval` など。
+- **書いた後の実行** — 書いたスクリプトを覚えておき、同じコマンドの中や、同じセッションの後のコマンドで実行するときに中身を調べて止めます。2行目以降にある `bash x.sh` や `psql -f x.sql` も調べます。以前は1行目だけでした。
+- **流し込み** — `cat x.sh | bash`、`bash < x.sh`、`cat x.sql | psql`、`mysql < x.sql`、`sqlite3 app.db < x.sql`、`Get-Content x.ps1 | iex` のように、ファイルの中身を流し込んで実行する形も、中身を調べて止めます。
+- **MCP** — ファイル、コミット、Issue などを保存する道具では、本文にある SQL だけでは止めません。DB を操作する道具と、種類の分からない道具は今までどおり調べます。
+- 鍵の規則（SECRET-*）、SUMI Guard 自身の保護、`eval "$x"` のような中身不明の実行の規則は弱めていません。
+
+停止コーパス1,276件で見逃し0・誤検知0。STOP パイプライン69/69。止まらない形も含めて[測定記録](measurements/2026-12-20-write-only-fp.md)に書きました。
+
+まだ止まらない形: 別のセッションをまたぐ鍵の移動、`{ cat x.sh; } | bash` のような囲み、`xargs` や `while read` で1行ずつ実行する形、標準入力で渡す Python の組み立てたコマンド、`getattr` などの間接呼び出し、`if …; then . x.sh; fi` の中の読み込み。実際の Claude Code・Codex での v0.8.0-preview の動作は未確認です。[対応範囲と限界](docs/70-scope.md)をご覧ください。
+
 ## [0.7.0-preview] - 2026-12-20
 
 - **Sourced scripts** — `source x.sh` and `. x.sh` (also `. .\x.ps1`) are read and checked like `bash x.sh`. For shell profiles such as `~/.bashrc` and a venv `activate`, `eval` inside the file is recorded as unverified instead of stopped, and alias definitions are not treated as execution.

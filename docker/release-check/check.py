@@ -11,13 +11,15 @@ import signal
 import subprocess
 import zipfile
 
+from analyzer import run_analyzer
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 os.chdir(ROOT)
 CI = Path('.github/scripts')
 KNOWN = set((HERE / 'known-linux.txt').read_text().splitlines())
-PREVIOUS_TAG = 'v0.6.0-preview'
-PREVIOUS_SHA256 = 'B8B97BC4269847D88C4883A484C353184BBC37F82127B642305192A891B6FE82'
+PREVIOUS_TAG = 'v0.7.0-preview'
+PREVIOUS_SHA256 = '68A44BE5735813D295AA337CC6E74E413FFDD87FE32E56FDCFDF472814DE8E61'
 PREVIOUS_ZIP = Path(os.environ.get('SUMI_RELEASE_FIXTURES', '/release-fixtures')) / f'sumi-guard-{PREVIOUS_TAG}.zip'
 rows = []
 
@@ -245,9 +247,15 @@ included = suite.split('$includedTests = @(')[1].split('$excludedTests = @(')[0]
 names = re.findall(r"name = '([^']+\.ps1)'", included) + ['Invoke-OneCommandInstallTests.ps1']
 check('CI inventory', len(KNOWN) == 24 and KNOWN <= set(names) and len(set(names)) >= 39)
 with TemporaryDirectory() as tmp:
-    for label, args in [('Syntax', []), ('Analyzer', ['-FailOnSeverity', 'Error'])]:
-        code, output = run(Path(tmp), CI / f'Invoke-SumiGuard{label}Check.ps1', *args)
-        check(label, code == 0 and not re.search(r'"success":\s*false', output))
+    code, output = run(Path(tmp), CI / 'Invoke-SumiGuardSyntaxCheck.ps1')
+    check('Syntax', code == 0 and not re.search(r'"success":\s*false', output))
+    retry_code, retry_output = run_process(Path(tmp), 'python3', HERE / 'test_analyzer.py')
+    check('Analyzer retry test', retry_code == 0)
+    status, failed_attempts = run_analyzer(lambda: run(
+        Path(tmp), CI / 'Invoke-SumiGuardAnalyzerCheck.ps1', '-FailOnSeverity', 'Error'))
+    rows.append(('Analyzer', status))
+    if retry_code:
+        failed_attempts.append(('Analyzer retry test', retry_output))
     corpus(Path(tmp))
 with ThreadPoolExecutor(max_workers=4) as pool:
     results = list(pool.map(test, names))
@@ -266,4 +274,6 @@ print('Check                                      | Result')
 print('-------------------------------------------|---------')
 for label, status in rows:
     print(f'{label:42} | {status}')
+for label, output in failed_attempts:
+    print(f'\n--- {label}\n{output}')
 raise SystemExit(0 if success else 1)

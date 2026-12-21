@@ -2,11 +2,11 @@
 
 ## 最初に使う人
 
-CAFE LAB で、AI と一緒にコードを書き、仲間とリポジトリを共有する学生が最初の利用者です。たとえば、変更を共有するつもりで仲間の履歴を上書きしそうになったとき、実行前に止めて理由を日本語で伝えます。v0.7.0-preview は署名なしの先行版です。
+CAFE LAB で、AI と一緒にコードを書き、仲間とリポジトリを共有する学生が最初の利用者です。たとえば、変更を共有するつもりで仲間の履歴を上書きしそうになったとき、実行前に止めて理由を日本語で伝えます。v0.8.0-preview は署名なしの先行版です。
 
 ## 対象環境と現在の確認状況
 
-| 対象 | v0.7.0-preview の範囲 | 現在の確認状況 |
+| 対象 | v0.8.0-preview の範囲 | 現在の確認状況 |
 |---|---|---|
 | Windows | Windows PowerShell 5.1、Windows 上の PowerShell 7 | [普段の Windows](../measurements/2026-12-19-windows-daily.md) で v0.5.0-preview の1行導入と両 AI の登録を本人が確認しました。削除と修正後の再確認は未実施です。 |
 | Claude Code | 標準の `~/.claude/settings.json` に登録する実行前フック | [Linux コンテナの v2.1.353](../measurements/2026-12-19-claude-code-stop-docker.md) でシェル・ファイル書き込み・MCP の拒否を確認しました（v0.4.0-preview）。普段の Windows の PowerShell ツールでは v0.5.0-preview の強制 push が停止しました。Windows のファイル書き込み・MCP は未確認です。 |
@@ -62,6 +62,15 @@ v0.7.0-preview で増えたもの（Linux の固定合成入力で確認）。
 | SQL ファイル | `psql -f x.sql`、`psql < x.sql`、ファイル内の `\i`・`\ir`・`\!` の先にある停止対象 | `psql -c "select 1"`、条件付きの削除だけのファイル | 可能 |
 | 共有の履歴 | `git push --mirror` | `git push --mirror --dry-run`、`git clone --mirror` | 可能 |
 
+v0.8.0-preview で変わった「書くだけ」と「実行」の線引き（Linux と Windows PowerShell 5.1 の固定合成入力で確認）。
+
+- **止めません**：シェルで、危険な文字列をファイルに書くだけの操作。`cat > f <<'E'`、`tee f <<'E'`、`echo … > f`、`printf … > f`、書くだけと確かめられる Python・Node のコードです。
+- **止めます**：書いた中身が動く操作。`bash <<'E'`、`psql <<'E'`、`| bash`、`eval` と、書いたファイルを同じコマンドで実行する形です。書いたスクリプトを同じセッションで後から実行するときも、中身を調べます。
+- **流し込みも止めます**：`cat x.sh | bash`、`bash < x.sh`、`cat x.sql | psql`、`mysql < x.sql`、`sqlite3 app.db < x.sql`、`Get-Content x.ps1 | iex` など。`docker exec` や `ssh` の先で動かす形も含みます。`cat x.sql` や `cat x.txt | less` のように読むだけなら止めません。
+- **迷ったら止めます**：書くだけと確かめられない形は、今までどおり止まります。`.bashrc` や `.git/hooks` など、後で自動的に動くファイルへの書き込みも同じです。
+- **MCP**：ファイル、コミット、Issue などを保存する道具の本文にある SQL だけでは止めません。DB を操作する道具と、種類の分からない道具は止めます。
+- **鍵と SUMI Guard 自身の保護は例外です。** 書くだけでも今までどおり止まります。
+
 MCP では、本番への反映、公開、クラウドの削除を道具の名前と引数で判定します。コマンドを受け取る道具には、シェルと同じルールを使います。
 
 停止したら理由と実際の対象を照合します。意図しない操作や誤検知は承認しないでください。承認できる操作だけ、利用者が同じ内容の再試行を既定10分以内に1回通せます。ほかの権限確認は引き続き適用されます。
@@ -69,13 +78,15 @@ MCP では、本番への反映、公開、クラウドの削除を道具の名�
 ## 守れない範囲
 
 - 最初に AI に渡す権限を絞ってください。フックを通らない操作、無効なフック、読み取れない入力は止められないことがあります。ルールに一致しなかった操作の安全性は保証できません。
-- [合成455件](../measurements/2026-12-18-stop-rule-precision.md)では調整後の誤検知・見逃しが各0件でした。複雑な SQL やテストデータを含む入力など、実際の作業では誤判定が起こり得ます。テスト用の文字列をシェルのヒアドキュメントで書くだけでも、危険な操作の文字列があれば止まります（[実例2件](../measurements/2026-12-20-close-gaps.md#誤検知の実例)）。
+- [合成455件](../measurements/2026-12-18-stop-rule-precision.md)では調整後の誤検知・見逃しが各0件でした。複雑な SQL やテストデータを含む入力など、実際の作業では誤判定が起こり得ます。v0.7.0-preview では、テスト用の文字列をシェルのヒアドキュメントで書くだけでも止まりました（[実例](../measurements/2026-12-20-close-gaps.md#誤検知の実例)）。v0.8.0-preview で直しました（[測定記録](../measurements/2026-12-20-write-only-fp.md)）。PowerShell の `Set-Content` などで書く形は、今も止まることがあります。
 - v0.5.0 で増えたルールは[合成963件](../measurements/2026-12-19-stop-rule-expansion-2.md)で調整しました。スクリプト検査は v0.6.0 の[測定記録](../measurements/2026-12-19-script-inspection.md)と v0.7.0 の[測定記録](../measurements/2026-12-20-close-gaps.md)を参照してください。なお、次の形は残る限界です。
   - 共通：コンパイル済みプログラム、ライブラリ内部の任意の処理、複雑な別名・変数・間接参照・複数行のコード生成、外部から読み込むスクリプト、make の変数・include・生成規則など。スクリプトの文法全体や実行時の分岐は解釈しません。
   - SUMI Guard：`~/.codex/config.toml` での hooks の無効化、標準の場所以外に置いた本体や設定の削除、プロセスの停止、hooks に触れない編集で設定ファイルを壊す操作
   - Git：`branch -M old main`、`update-ref -d`、`reset --keep`、reflog の消去
-  - データ：`cat x.sql | psql` のようにパイプで渡す SQL ファイル、psql 以外の道具に渡す SQL ファイル、`WHERE true` を付けた更新、Python などのライブラリからの消去、mongo のコレクション単位の削除
+  - データ：psql・mysql・sqlite3・sqlcmd・duckdb・clickhouse-client 以外の道具に渡す SQL ファイル、`WHERE true` を付けた更新、Python などのライブラリからの消去、mongo のコレクション単位の削除
   - Python：`python - <<'EOF'` のように標準入力で渡すコード、`getattr` などの間接呼び出し、関数の引数や条件分岐で決まる値（ファイル内なら「中身未確認」を記録して通します）
+  - 流し込み：`{ cat x.sh; } | bash` のような囲み、`xargs` や `while read` で1行ずつ実行する形、`sqlite3 app.db ".read x.sql"`、`mysql -e "source x.sql"`。v0.7.0-preview では書く時点で止まることがありましたが、v0.8.0-preview では書く操作が通ります。
+  - PowerShell：複数行のコマンドの2行目以降で実行するスクリプトの中身
   - シェル：`if …; then . x.sh; fi` のような制御構文の中の読み込み
   - PC：Defender の除外設定の追加、ファイアウォールの無効化、`chmod -R 666`
   - 鍵：`zip -r out.zip .` のようにフォルダごと含める形、複雑な加工、`scp` や `aws s3 cp` での送信。

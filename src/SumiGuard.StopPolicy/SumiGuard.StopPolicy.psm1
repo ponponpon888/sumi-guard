@@ -13,6 +13,7 @@ $ErrorActionPreference = 'Stop'
 $script:RegexTimeout = [TimeSpan]::FromMilliseconds(250)
 $script:KnownKinds = @('shell', 'file_write', 'mcp', 'sql', 'http', 'robot_motion', 'other')
 $script:SecretScannerCommand = $null
+$script:ShellViewCommand = $null
 
 # command_regex patterns only start where a shell would start a command, so a
 # rule does not fire on the same words inside a message or a search term.
@@ -149,6 +150,10 @@ function Get-SumiGuardStopRuleSet {
         if (($null -ne $mcpRegex -or $mcpCommand) -and ($match -notin 'regex','command_regex' -or $kinds -cnotcontains 'mcp')) {
             throw ('STOP_RULE_MCP_FIELDS_UNUSED:' + $id)
         }
+        # Optional, for shell actions. A match inside text that the command only
+        # writes to a file does not count (see SumiGuard.ShellWrite).
+        $skipWritten = Get-SgpProperty $raw 'skip_written_data'
+        if ($null -ne $skipWritten -and ($skipWritten -isnot [bool] -or $kinds -cnotcontains 'shell')) { throw ('STOP_RULE_SKIP_WRITTEN_DATA_INVALID:' + $id) }
         $approvable = Get-SgpProperty $raw 'approvable'
         if ($approvable -isnot [bool]) { $approvable = $false }
         $reason = Get-SgpProperty $raw 'reason_ja'
@@ -163,6 +168,7 @@ function Get-SumiGuardStopRuleSet {
                 mcp_command = ($mcpCommand -eq $true)
                 file_regex = $fileRegex
                 branch_regex = $branchRegex
+                skip_written = ($skipWritten -eq $true)
                 approvable = $approvable
                 reason_ja = $reason
             })
@@ -180,6 +186,39 @@ function Test-SgpSecret {
     }
     $hits = @(& $script:SecretScannerCommand -Text $Text -Path 'action-content')
     return ($hits.Count -gt 0)
+}
+
+# A tool that stores text (a commit, a file, an issue, a message) does not run
+# the SQL inside it. Only the text fields of such tools are left out. A database
+# tool, a tool with an SQL argument and any unknown tool are scanned in full.
+$script:McpDatabase = '(?:sql|postgres|maria|mongo|redis|supabase|neon|planetscale|bigquery|snowflake|redshift|duckdb|clickhouse|oracle|cockroach|turso|prisma|database|warehouse|(?:^|_)(?:db|d1|query|execute|exec|run|migration|migrate)(?:_|$))'
+$script:McpStore = '(?:^|_)(?:add|create|update|edit|write|save|push|put|upload|append|insert|post|reply)(?:_\w+)*_(?:commits?|files?|blobs?|snippets?|issues?|work_items?|merge_requests?|pull_requests?|reviews?|comments?|notes?|pages?|docs?|documents?|wikis?|gists?|releases?|messages?)(?:_|$)'
+$script:McpTextField = @('content', 'contents', 'file_content', 'file_text', 'new_content', 'old_content', 'new_string', 'old_string', 'new_text', 'old_text', 'text', 'body', 'description', 'title', 'message', 'commit_message', 'diff', 'patch')
+
+function Get-SgpMcpRest {
+    param($Value, [int]$Depth = 0)
+    if ($Depth -gt 8) { return $Value }
+    if ($Value -is [array]) { return , @($Value | ForEach-Object { Get-SgpMcpRest -Value $_ -Depth ($Depth + 1) }) }
+    if ($Value -isnot [pscustomobject]) { return $Value }
+    $rest = [ordered]@{}
+    foreach ($field in $Value.PSObject.Properties) {
+        if ($field.Value -is [string] -and $script:McpTextField -contains $field.Name) { continue }
+        $rest[$field.Name] = Get-SgpMcpRest -Value $field.Value -Depth ($Depth + 1)
+    }
+    return [pscustomobject]$rest
+}
+
+function Get-SgpMcpSqlSource {
+    param([string]$Tool, [string]$Content)
+    # createIssue, create-issue and create_issue are the same name here.
+    $name = ([regex]::Replace($Tool, '([a-z])([A-Z])', '$1_$2') -replace '[-. ]', '_').ToLowerInvariant()
+    $action = ($name -split '__')[-1]
+    if ($name -match $script:McpDatabase -or $action -notmatch $script:McpStore) { return $Content }
+    if (-not $Content.TrimStart().StartsWith('{')) { return $Content }
+    try { $inputData = ConvertFrom-Json -InputObject $Content -ErrorAction Stop }
+    catch { return $Content }
+    if ([regex]::IsMatch($Content, '"(?:sql|query|queries|statements?)"\s*:', [Text.RegularExpressions.RegexOptions]::IgnoreCase, $script:RegexTimeout)) { return $Content }
+    return (ConvertTo-Json -InputObject (Get-SgpMcpRest -Value $inputData) -Depth 12 -Compress)
 }
 
 # Only opt-in SQL rules use this view. Keep the original action and hash intact.
@@ -200,6 +239,7 @@ function Get-SgpSqlText {
         $text = $arg.Groups[1].Value + $arg.Groups[2].Value
     }
     elseif ($Action.kind -eq 'mcp') {
+        $text = Get-SgpMcpSqlSource -Tool ([string]$Action.tool) -Content $text
         # Decode the single string argument used by common SQL tools.
         # Preserve the broad scan for other payloads.
         if (-not $text.TrimStart().StartsWith('{')) { return $text }
@@ -364,6 +404,34 @@ function Test-SgpPattern {
     return $false
 }
 
+# The action without text that its command only writes to a file, or $null when
+# there is none. PowerShell source is not read by this shell view.
+function Get-SgpExecutedAction {
+    param($Action)
+    if ($Action.kind -cne 'shell' -or [string]$Action.tool -ceq 'PowerShell') { return $null }
+    if ($null -eq $script:ShellViewCommand) {
+        $modulePath = Join-Path (Split-Path -Parent $PSScriptRoot) 'SumiGuard.ShellWrite/SumiGuard.ShellWrite.psd1'
+        $module = Import-Module $modulePath -PassThru
+        $script:ShellViewCommand = $module.ExportedFunctions['Get-SumiGuardShellView']
+    }
+    $view = & $script:ShellViewCommand -Text ([string]$Action.content)
+    if ($null -eq $view -or $view.text -ceq [string]$Action.content) { return $null }
+    $executed = $Action | Select-Object -Property *
+    $executed.content = $view.text
+    return $executed
+}
+
+function Test-SgpRule {
+    param($Rule, $Action, $Cache)
+    if ($Rule.match -in 'regex','command_regex') { return (Test-SgpPattern -Rule $Rule -Action $Action) }
+    if ($Rule.match -ceq 'sql_regex') {
+        if (-not $Cache.ContainsKey('sql')) { $Cache.sql = Get-SgpSqlText $Action }
+        return $Rule.regex.IsMatch($Cache.sql)
+    }
+    if ($Rule.match -ceq 'secret_scan') { return (Test-SgpSecret -Text ([string]$Action.content)) }
+    return $false
+}
+
 function Invoke-SumiGuardStopPolicy {
     <#
     .SYNOPSIS
@@ -381,17 +449,20 @@ function Invoke-SumiGuardStopPolicy {
         [int]$BudgetMilliseconds = 1500
     )
 
-    $sqlText = $null
+    $cache = @{}
+    $executedCache = @{}
+    $executed = $null
+    $viewed = $false
     foreach ($rule in $Rules) {
         if ($null -ne $Watch -and $Watch.ElapsedMilliseconds -ge $BudgetMilliseconds) { throw 'INSPECTION_TIMEOUT' }
         if ($rule.kinds -cnotcontains $Action.kind) { continue }
-        $hit = $false
-        if ($rule.match -in 'regex','command_regex') { $hit = Test-SgpPattern -Rule $rule -Action $Action }
-        elseif ($rule.match -ceq 'sql_regex') {
-            if ($null -eq $sqlText) { $sqlText = Get-SgpSqlText $Action }
-            $hit = $rule.regex.IsMatch($sqlText)
+        $hit = Test-SgpRule -Rule $rule -Action $Action -Cache $cache
+        # Only a match is looked at again, so this can never add a stop and
+        # costs nothing for a command that no rule matches.
+        if ($hit -and $rule.skip_written) {
+            if (-not $viewed) { $executed = Get-SgpExecutedAction -Action $Action; $viewed = $true }
+            if ($null -ne $executed) { $hit = Test-SgpRule -Rule $rule -Action $executed -Cache $executedCache }
         }
-        elseif ($rule.match -ceq 'secret_scan') { $hit = Test-SgpSecret -Text ([string]$Action.content) }
         if ($hit) {
             return [pscustomobject][ordered]@{
                 verdict = 'deny'

@@ -11,6 +11,7 @@ $script:LifetimeMinutes = 30
 $script:AssuredWork = 64
 $script:MaxSessions = 64
 $script:Utf8 = New-Object Text.UTF8Encoding($false, $true)
+$script:ShellViewCommand = $null
 $script:TokenPattern = '(?:"(?:[^"\\`]|\\.|`.)*"|''(?:[^'']|'''')*''|&&|\|\||>>|[;&|<>]|[^\s"'';&|<>]+)'
 $script:Tokenizer = New-Object Text.RegularExpressions.Regex($script:TokenPattern, [Text.RegularExpressions.RegexOptions]::CultureInvariant, [TimeSpan]::FromMilliseconds(100))
 $script:SecretName = '(?i)(?:^|[/\\])(?:\.env(?!\.(?:example|sample|template)(?:$|\.))(?:\.[\w.-]+)?|id_(?:rsa|dsa|ecdsa|ed25519)(?!\.pub)|[\w.-]+\.(?:pem|key|pfx|p12)|\.npmrc|\.netrc|\.pgpass|\.git-credentials|credentials\.json|service-account[\w.-]*\.json)$'
@@ -325,7 +326,80 @@ function Invoke-SgiRule([string]$Text, [string]$Cwd, $Context, [string]$Location
     Test-SgiTaint -Context $Context -Text $Text -Cwd $Cwd -Location $Location
 }
 
+# Content that this same command writes before the file is run. The disk still
+# has the old file, or none. A file of the same name elsewhere is added to what
+# is on disk, because "cd" may have changed the directory in between.
+function Get-SgiPlannedText([string]$Path, $Context) {
+    $leaf = [IO.Path]::GetFileName($Path)
+    $planned = @($Context.Planned | Where-Object { $_.leaf -eq $leaf })
+    if (-not $planned.Count) { return $null }
+    $text = ''
+    if ([IO.File]::Exists($Path)) { $text = [string](Read-SgiLocalText -Path $Path -Context $Context) }
+    foreach ($item in $planned) {
+        if ($item.path -eq $Path -and -not $item.append) { $text = $item.body; continue }
+        if ($text -and -not $text.EndsWith("`n")) { $text += "`n" }
+        $text += $item.body
+    }
+    return $text
+}
+
+# Remember what a shell command writes, like a file-writing tool. Content that
+# may run in this same command is inspected now.
+function Get-SgiShellView([string]$Text, $Context, [int]$Depth) {
+    if ([string]$Context.Action.tool -ceq 'PowerShell') { return $null }
+    # A script is already inspected line by line; a direct command is not.
+    $writes = ($Text -match '<<|>|\btee\b|\bopen\(|write_(?:text|bytes)|(?:write|append)File' -and $Text -match '\b(?:cat|tee|echo|printf|python[\d.]*|node)\b')
+    if (-not $writes -and ($Depth -gt 0 -or -not $Text.Contains("`n"))) { return $null }
+    if ($null -eq $script:ShellViewCommand) {
+        $module = Import-Module (Join-Path (Split-Path -Parent $PSScriptRoot) 'SumiGuard.ShellWrite/SumiGuard.ShellWrite.psd1') -PassThru
+        $script:ShellViewCommand = $module.ExportedFunctions['Get-SumiGuardShellView']
+    }
+    return (& $script:ShellViewCommand -Text $Text)
+}
+
+function Add-SgiShellWrite($View, [string]$Cwd, $Context, [int]$Depth) {
+    $checks = New-Object 'Collections.Generic.List[object]'
+    foreach ($write in $View.writes) {
+        if ($script:Utf8.GetByteCount($write.body) -gt $script:MaxBytes) { Add-SgiUnverified -Context $Context -Code 'PAYLOAD_TOO_LARGE'; continue }
+        $path = Get-SgiPath -Token $write.path -Cwd $Cwd
+        if (-not $path) {
+            # The directory is a variable: the name is enough to find it again.
+            $leaf = ($write.path -replace '["'']', '').Split([char[]]'/\')[-1] -replace '[^\w.-]', '_'
+            if (-not $leaf) { $leaf = '_' }
+            $path = [IO.Path]::GetFullPath((Join-Path $Cwd $leaf))
+        }
+        $Context.Planned.Add(@{ path = $path; leaf = [IO.Path]::GetFileName($path); body = $write.body; append = $write.append })
+        if ($write.inspect) { $checks.Add(@{ path = $path; body = $write.body }) }
+        if ($null -ne $Context.Lock -and (Test-SgiScriptPath -Path $path)) {
+            $key = Get-SgiPathKey -Path $path
+            $known = Get-SgiPlannedText -Path $path -Context $Context
+            if ($write.append -and -not [IO.File]::Exists($path) -and $Context.Session.files.ContainsKey($key)) { $known = [string]$Context.Session.files[$key].text + "`n" + $write.body }
+            if ($script:Utf8.GetByteCount($known) -le $script:MaxBytes) { Add-SgiObservation -Context $Context -Kind 'files' -Key $key -Text $known }
+        }
+    }
+    foreach ($item in $checks) {
+        $path = $item.path
+        $next = @{ Cwd = $Cwd; Context = $Context; Depth = ($Depth + 1) }
+        if ($path -match '\.sql$') { Invoke-SgiSqlFile -Path $path @next; continue }
+        if ($path -match '[/\\]package\.json$') {
+            try { $scripts = Get-SgiProperty -Object (ConvertFrom-Json $item.body) -Name 'scripts' } catch { $scripts = $null }
+            if ($null -ne $scripts) { foreach ($entry in $scripts.PSObject.Properties) { if ($entry.Value -is [string]) { Invoke-SgiCommand -Text $entry.Value -Location $path @next } } }
+            continue
+        }
+        $language = 'shell'
+        if ($path -match '\.py$') { $language = 'python' } elseif ($path -match '\.(?:js|mjs|cjs)$') { $language = 'node' }
+        Invoke-SgiScript -Path $path -Language $language @next
+    }
+}
+
 function Get-SgiScriptText([string]$Path, $Context) {
+    if ($Path -and $Context.Planned.Count) {
+        $text = Get-SgiPlannedText -Path $Path -Context $Context
+        if ($null -ne $text) {
+            $Context.Hashes.Add((Get-SgiKey -Value ($Path + "`n" + $text)))
+            return $text
+        }
+    }
     $text = Read-SgiLocalText -Path $Path -Context $Context
     if ($null -eq $text -and $Path -and -not [IO.File]::Exists($Path)) {
         $key = Get-SgiPathKey -Path $Path
@@ -757,6 +831,173 @@ function Invoke-SgiMake([string]$Target, [string]$Cwd, $Context, [int]$Depth) {
     if ($selected) { Invoke-SgiMakeTarget -Target $selected -Targets $targets -Visited (New-Object 'Collections.Generic.List[string]') -Path $path -Cwd $Cwd -Context $Context -Depth $Depth }
 }
 
+# --- A file fed to a program that runs its standard input ---
+$script:FeedShell = @('sh', 'bash', 'zsh', 'dash', 'ksh', 'ash', 'pwsh', 'powershell')
+$script:FeedSql = @('psql', 'mysql', 'mariadb', 'sqlite3', 'sqlcmd', 'duckdb', 'clickhouse-client')
+$script:FeedWrapper = @('sudo', 'env', 'time', 'command', 'nohup', 'exec', 'nice', 'stdbuf', 'if', 'then', 'else', 'elif', 'do', 'while', 'until', '!', '{', '(', '&')
+$script:FeedRemote = @('docker', 'podman', 'docker-compose', 'kubectl', 'ssh', 'wsl')
+$script:FeedReader = @('cat', 'bat', 'type', 'gc', 'get-content', 'tac')
+$script:FeedFilter = @('head', 'tail', 'sed', 'awk', 'gawk', 'grep', 'egrep', 'tr', 'cut', 'sort', 'uniq', 'envsubst')
+
+function Get-SgiCommandName([string]$Token) {
+    return (($Token.Trim('"', "'", '(', ')').Replace('\', '/') -replace '^.*/', '') -replace '\.exe$', '').ToLowerInvariant()
+}
+
+# Drop variables and prefixes such as "sudo -u app" in front of a program.
+function Get-SgiBareCommand([object[]]$Tokens) {
+    $i = 0
+    while ($i -lt $Tokens.Count) {
+        $token = [string]$Tokens[$i]
+        if ($token -match '^\w+=') { $i++; if ($token.EndsWith('=') -and $i -lt $Tokens.Count -and $Tokens[$i] -match '^["'']') { $i++ }; continue }
+        # "< x.sh bash" is the same as "bash < x.sh".
+        if ($token -in '<', '>', '>>' -and $i + 2 -lt $Tokens.Count -and $Tokens[$i + 1] -notmatch '^[<>&(]') { $i += 2; continue }
+        $name = $token.ToLowerInvariant()
+        if ($name -eq 'timeout') { $i++; while ($i -lt $Tokens.Count -and $Tokens[$i] -match '^(?:-\S*|[\d.]+[smhd]?)$') { $i++ }; continue }
+        if ($script:FeedWrapper -cnotcontains $name) { break }
+        $i++
+        while ($i -lt $Tokens.Count -and $Tokens[$i] -match '^-') { if ($Tokens[$i] -cmatch '^-[ugnC]$') { $i++ }; $i++ }
+    }
+    return , @($Tokens | Select-Object -Skip $i)
+}
+
+# The language that a command reads from standard input and runs, or ''.
+function Get-SgiFeedLanguage([object[]]$Tokens, [int]$Nesting = 0) {
+    $Tokens = Get-SgiBareCommand -Tokens $Tokens
+    if (-not $Tokens.Count -or $Nesting -gt 3) { return '' }
+    $name = Get-SgiCommandName -Token $Tokens[0]
+    if ($script:FeedRemote -ccontains $name) {
+        # "ssh host 'bash -s'" holds the remote command in one argument.
+        $rest = @($Tokens | Select-Object -Skip 1 | ForEach-Object {
+                $literal = $null
+                if ($_ -match '\s') { $literal = Get-SgiLiteral -Token $_ }
+                if ($name -eq 'ssh' -and $literal) { Get-SgiToken -Text $literal } else { $_ }
+            })
+        for ($i = $rest.Count - 1; $i -ge 0; $i--) {
+            $inner = Get-SgiCommandName -Token $rest[$i]
+            if ($script:FeedShell -ccontains $inner -or $script:FeedSql -ccontains $inner -or $inner -match '^(?:python[\d.]*|node)$') {
+                return (Get-SgiFeedLanguage -Tokens @($rest | Select-Object -Skip $i) -Nesting ($Nesting + 1))
+            }
+        }
+        return ''
+    }
+    $language = ''
+    if ($script:FeedShell -ccontains $name -or $name -in 'iex', 'invoke-expression') { $language = 'shell' }
+    elseif ($script:FeedSql -ccontains $name) { $language = 'sql' }
+    elseif ($name -match '^python[\d.]*$') { $language = 'python' }
+    elseif ($name -eq 'node') { $language = 'node' }
+    if (-not $language) { return '' }
+    $plain = 0
+    for ($i = 1; $i -lt $Tokens.Count; $i++) {
+        $token = [string]$Tokens[$i]
+        $next = ''
+        if ($i + 1 -lt $Tokens.Count) { $next = [string]$Tokens[$i + 1] }
+        if ($token -in '<', '>', '>>') { $i++; if ($next -eq '&') { $i++ }; continue }
+        if ($token -match '^(?:&|\d|\)|\})$') { continue }
+        if ($language -eq 'sql') {
+            if ($token -cmatch '^(?:-\w*c|--command(?:=.*)?)$' -and $name -in 'psql', 'duckdb') { return '' }
+            if ($token -cmatch '^(?:-\w*e|-e.+|--execute(?:=.*)?)$' -and $name -in 'mysql', 'mariadb') { return '' }
+            if ($token -cmatch '^(?:-[Qqi]|--query(?:=.*)?)$' -and $name -in 'sqlcmd', 'clickhouse-client') { return '' }
+            if ($name -eq 'sqlite3' -and -not $token.StartsWith('-') -and ++$plain -gt 1) { return '' }
+            continue
+        }
+        if ($token -in '-', '/dev/stdin') { return $language }
+        if ($language -eq 'shell') {
+            if ($token -ceq '-s') { return $language }
+            if ($token -match '^(?:-[a-z]*c|-command|-file|-f)$') {
+                if ($next -eq '-') { return $language }
+                if ($token -in '-file', '-f') { return '' }
+                # "sh -c 'psql app'" hands its input on to psql.
+                $literal = Get-SgiLiteral -Token $next
+                if (-not $literal) { return '' }
+                $stage = New-Object 'Collections.Generic.List[string]'
+                foreach ($part in @(Get-SgiToken -Text $literal)) { if ($part -in '|', ';', '&&', '||') { break }; $stage.Add($part) }
+                return (Get-SgiFeedLanguage -Tokens $stage.ToArray() -Nesting ($Nesting + 1))
+            }
+            if ($token -match '^(?:-[a-z]*o|-executionpolicy|-ep|-ex)$') { $i++; continue }
+        }
+        elseif ($token -cmatch '^(?:-c|-m|-e|-p|--eval|--print)$') { return '' }
+        if ($token.StartsWith('-')) { continue }
+        return ''
+    }
+    return $language
+}
+
+# Files whose text a command writes to standard output.
+function Get-SgiFeedSource([object[]]$Tokens, [string]$Cwd, $Context) {
+    $Tokens = Get-SgiBareCommand -Tokens $Tokens
+    if (-not $Tokens.Count) { return }
+    $name = Get-SgiCommandName -Token $Tokens[0]
+    $reader = $script:FeedReader -ccontains $name
+    for ($i = 1; $i -lt $Tokens.Count; $i++) {
+        $token = [string]$Tokens[$i]
+        if ($token -in '>', '>>') { $i++; continue }
+        if ($token -eq '<') { continue }
+        $after = ($Tokens[$i - 1] -eq '<' -and ($i -lt 2 -or $Tokens[$i - 2] -ne '<'))
+        if (-not $after -and -not $reader -and $script:FeedFilter -cnotcontains $name) { continue }
+        if ($token -match '^-') { if ($token -in '-encoding', '-totalcount', '-tail', '-head', '-readcount', '-delimiter') { $i++ }; continue }
+        if ($token -match '^\(' -or $token -in '&', ')', '}') { continue }
+        $path = Get-SgiPath -Token $token.TrimEnd(')') -Cwd $Cwd
+        # "head -n 5 x.sh": a number or a pattern is not a missing file.
+        if (-not $after -and -not $reader) {
+            if (-not $path) { continue }
+            if (-not [IO.File]::Exists($path) -and -not $Context.Session.files.ContainsKey((Get-SgiPathKey -Path $path)) -and -not @($Context.Planned | Where-Object { $_.path -eq $path }).Count) { continue }
+        }
+        [string]$path
+    }
+}
+
+function Invoke-SgiFeed([string]$Segment, [object[]]$Tokens, [string]$Cwd, $Context, [int]$Depth) {
+    if ($Segment -notmatch '[|<]' -or $Segment -notmatch '(?i)\b(?:(?:ba|z|da|k|a)?sh|pwsh|powershell|iex|invoke-expression|psql|mysql|mariadb|sqlite3|sqlcmd|duckdb|clickhouse-client|python[\d.]*|node|source)\b|(?:^|\s)\.\s') { return }
+    $stages = New-Object 'Collections.Generic.List[object]'
+    $stage = New-Object 'Collections.Generic.List[string]'
+    foreach ($token in $Tokens) {
+        if ($token -ceq '|') { $stages.Add($stage.ToArray()); $stage = New-Object 'Collections.Generic.List[string]' } else { $stage.Add($token) }
+    }
+    $stages.Add($stage.ToArray())
+    $feeds = New-Object 'Collections.Generic.List[object]'
+    for ($i = 0; $i -lt $stages.Count; $i++) {
+        if (-not $stages[$i].Count) { continue }
+        $bare = Get-SgiBareCommand -Tokens $stages[$i]
+        if (-not $bare.Count) { continue }
+        $name = Get-SgiCommandName -Token $bare[0]
+        $language = Get-SgiFeedLanguage -Tokens $stages[$i]
+        $sources = @()
+        if ($language) {
+            for ($n = 0; $n -lt $stages[$i].Count - 1; $n++) {
+                # One "<" only: "<<" and "<<<" hold text, "<(" a command.
+                if ($stages[$i][$n] -ne '<' -or ($n -gt 0 -and $stages[$i][$n - 1] -eq '<') -or $stages[$i][$n + 1] -match '^[<(]') { continue }
+                # psql started directly reads this file through its own path.
+                if ($i -eq 0 -and $name -eq 'psql') { continue }
+                $sources += [string](Get-SgiPath -Token $stages[$i][$n + 1].TrimEnd(')') -Cwd $Cwd)
+            }
+            if ($i -gt 0) { $sources += @(Get-SgiFeedSource -Tokens $stages[0] -Cwd $Cwd -Context $Context) }
+        }
+        # bash <(cat x.sh), source <(cat x.sh), bash <<< "$(cat x.sh)"
+        $inner = [regex]::Match(($stages[$i] -join ' '), '< ?\((?<command>[^()]*)\)|< < < "?\$\((?<command>[^()]*)\)')
+        if ($inner.Success) {
+            $kind = $language
+            if ($script:FeedShell -ccontains $name -or $name -in 'source', '.') { $kind = 'shell' }
+            elseif ($script:FeedSql -ccontains $name) { $kind = 'sql' }
+            if ($kind) {
+                $language = $kind
+                $command = $inner.Groups['command'].Value.Trim()
+                if ($command.StartsWith('<')) { $command = 'cat ' + $command.Substring(1) }
+                $sources += @(Get-SgiFeedSource -Tokens @(Get-SgiToken -Text $command) -Cwd $Cwd -Context $Context)
+            }
+        }
+        foreach ($source in @($sources | Select-Object -Unique)) { $feeds.Add(@{ path = $source; language = $language; encoded = ($i -gt 1 -and $Segment -match '\|\s*base64\s+(?:-d|--decode)\s*\|') }) }
+    }
+    foreach ($feed in $feeds) {
+        # "cat x | base64 -d | sh" is checked like "base64 -d x | sh".
+        if ($feed.encoded -and $feed.language -eq 'shell' -and $feed.path -and -not $feed.path.Contains("'")) {
+            Invoke-SgiCommand -Text ("base64 -d '" + $feed.path + "' | sh") -Cwd $Cwd -Context $Context -Depth ($Depth + 1)
+            continue
+        }
+        $next = @{ Path = $feed.path; Cwd = $Cwd; Context = $Context; Depth = ($Depth + 1) }
+        if ($feed.language -eq 'sql') { Invoke-SgiSqlFile @next } else { Invoke-SgiScript -Language $feed.language @next }
+    }
+}
+
 function Invoke-SgiCommand([string]$Text, [string]$Cwd, $Context, [int]$Depth = 0, [string]$Location = '') {
     Test-SgiBudget -Context $Context
     if ($Depth -gt 4) { Add-SgiUnverified -Context $Context -Code 'DEPTH_LIMIT'; return }
@@ -765,8 +1006,13 @@ function Invoke-SgiCommand([string]$Text, [string]$Cwd, $Context, [int]$Depth = 
     # A second direct pass on separated commands could lose a branch switch
     # or turn heredoc data into a command. Nested source gets its own pass.
     if ($Depth -gt 0) { Invoke-SgiRule -Text $Text -Cwd $Cwd -Context $Context -Location $Location }
+    $view = Get-SgiShellView -Text $Text -Context $Context -Depth $Depth
+    if ($null -ne $view -and $view.writes.Count) { Add-SgiShellWrite -View $view -Cwd $Cwd -Context $Context -Depth $Depth }
     $Text = [regex]::Replace($Text, '(?m)<<[ \t]*''(\w+)''[^\r\n]*\r?\n(?s:.*?)^\1\r?$', '')
-    foreach ($segment in @(Get-SgiSegment -Text $Text)) {
+    # A new line starts a new command, so "bash x.sh" on line 2 is read as well.
+    $lines = @($Text)
+    if ($null -ne $view -and $view.lines.Count) { $lines = $view.lines }
+    foreach ($segment in @($lines | ForEach-Object { Get-SgiSegment -Text $_ })) {
         if (-not $segment -or $segment.StartsWith('#')) { continue }
         $Context.Work++
         Test-SgiBudget -Context $Context
@@ -836,6 +1082,7 @@ function Invoke-SgiCommand([string]$Text, [string]$Cwd, $Context, [int]$Depth = 
             }
         }
         Test-SgiTaint -Context $Context -Text $segment -Cwd $Cwd -Location $Location
+        Invoke-SgiFeed -Segment $segment -Tokens $tokens -Cwd $Cwd -Context $Context -Depth $Depth
         if ($exe -in 'cd','set-location','pushd' -and $tokens.Count -eq 2) {
             $next = Get-SgiPath -Token $tokens[1] -Cwd $Cwd
             if ($next -and [IO.Directory]::Exists($next)) { $Cwd = $next }
@@ -869,7 +1116,10 @@ function Invoke-SgiCommand([string]$Text, [string]$Cwd, $Context, [int]$Depth = 
                     }
                     if ($tokens[$i] -in '-c','-e','-m','-p','-Command','-EncodedCommand') { break }
                     if ($tokens[$i].StartsWith('-')) { continue }
-                    if ($tokens[$i] -notin '|','>','>>') { $fileToken = $tokens[$i] }
+                    # "bash < x.sh" was read as a feed above. "bash <(...)" has
+                    # no file to read unless the feed found one.
+                    if ($tokens[$i] -eq '<' -and $i + 1 -lt $tokens.Count -and $tokens[$i + 1].StartsWith('(')) { Add-SgiUnverified -Context $Context -Code 'PATH_UNKNOWN' }
+                    if ($tokens[$i] -notin '|','<','>','>>') { $fileToken = $tokens[$i] }
                     break
                 }
             }
@@ -916,7 +1166,7 @@ function Invoke-SumiGuardInspection {
     param($Action, [object[]]$Rules, [string]$StateDirectory, [ValidateRange(1,10000)][int]$BudgetMilliseconds = 1500, [ValidateRange(0,60000)][int]$HardLimitMilliseconds = 0)
     if ($HardLimitMilliseconds -eq 0) { $HardLimitMilliseconds = $BudgetMilliseconds * 4 }
     $watch = [Diagnostics.Stopwatch]::StartNew()
-    $context = @{ Action = $Action; Rules = $Rules; Watch = $watch; Budget = $BudgetMilliseconds; HardLimit = $HardLimitMilliseconds; Work = 0; Decision = $null; Unverified = New-Object 'Collections.Generic.List[string]'; Hashes = New-Object 'Collections.Generic.List[string]'; Active = New-Object 'Collections.Generic.List[string]'; Lines = 0; Session = Get-SgiEmptySession; Lock = $null; StatePath = ''; Changed = $false; Profile = $false }
+    $context = @{ Action = $Action; Rules = $Rules; Watch = $watch; Budget = $BudgetMilliseconds; HardLimit = $HardLimitMilliseconds; Work = 0; Decision = $null; Unverified = New-Object 'Collections.Generic.List[string]'; Hashes = New-Object 'Collections.Generic.List[string]'; Active = New-Object 'Collections.Generic.List[string]'; Lines = 0; Session = Get-SgiEmptySession; Lock = $null; StatePath = ''; Changed = $false; Profile = $false; Planned = New-Object 'Collections.Generic.List[object]' }
     $timeout = $false
     $directCompleted = $false
     try {

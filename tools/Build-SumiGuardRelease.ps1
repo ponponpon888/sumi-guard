@@ -27,7 +27,7 @@ $files = @(
     'tools/Test-SumiGuardAction.ps1','tools/Get-SumiGuardUpdate.ps1',
     'src/SumiGuard.SecretScanner/SumiGuard.SecretScanner.messages.json'
 )
-foreach ($name in 'Action','Approval','EventExport','StopPolicy','SecretScanner','Inspection') {
+foreach ($name in 'Action','Approval','EventExport','StopPolicy','SecretScanner','Inspection','ShellWrite') {
     $module = "src/SumiGuard.$name/SumiGuard.$name"
     $files += "$module.psd1", "$module.psm1"
 }
@@ -45,7 +45,7 @@ try {
             Where-Object { $_.Extension -in '.ps1','.psm1','.psd1' } | Select-Object -ExpandProperty FullName)
         if (-not (& $signer -Path $scripts @sign)) { throw 'Signing requested but unavailable.' }
     }
-    elseif ($tag -cnotin 'v0.5.0-preview','v0.6.0-preview','v0.7.0-preview') { throw 'This release requires a signing certificate.' }
+    elseif ($tag -cnotin 'v0.5.0-preview','v0.6.0-preview','v0.7.0-preview','v0.8.0-preview') { throw 'This release requires a signing certificate.' }
 
     # Stable entry order, timestamps and paths: README and release notes
     # are outside the archive so updating their digest cannot change it.
