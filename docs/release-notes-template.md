@@ -17,7 +17,7 @@ CAFE LAB 向けの先行版です。**コード署名はありません。** ZIP
 ## 確認済みの範囲
 
 - 合成1,276件（停止700・通過576）が一致。規則別見逃し・誤検知0件。STOP パイプライン69/69。Linux の PowerShell 7.4 と、Windows PC の Windows PowerShell 5.1 で確認しました。[測定記録](https://gitlab.com/shingokumon-group/sumi-guard/-/blob/v0.8.0-preview/measurements/2026-12-20-write-only-fp.md)
-- Docker での Linux 一括検証は Total PASS。公開済み v0.7.0-preview の ZIP を固定 SHA256 で照合し、PATH 競合あり・なしの両方で上書き更新と削除を確認しました。ただし通し5回のうち3回は、静的解析の項目だけが不合格でした。解析ツールの内部エラーとみています（測定記録に詳細）。
+- Docker での Linux 一括検証は Total PASS。公開済み v0.7.0-preview の ZIP を固定 SHA256 で照合し、PATH 競合あり・なしの両方で上書き更新と削除を確認しました。静的解析は、解析ツール自体の内部エラーのときだけ最大2回やり直し、指摘が出たときは1回で不合格にします。通しを10回流して10回とも Total PASS、やり直しは1回でした（測定記録に詳細）。
 - v0.8.0-preview の Windows での導入・更新、実際の Claude Code・Codex での停止、Windows 専用試験24本は未確認です。
 
 ## 対象外と、まだ止まらない形

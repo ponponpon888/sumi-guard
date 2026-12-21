@@ -118,8 +118,33 @@ Total                                      | PASS
 
 `EXCLUDED` は合格に数えていない。内訳は、止まらないと分かっている例5件と、Linux では動かない Windows 専用試験24本。候補は未公開で、Windows での導入と実際の AI での動作は未確認。
 
-**静的解析がときどき落ちる**: 上の表は合格した回のもの。通しの検査は5回行い、2回が Total PASS、3回は Analyzer だけが FAIL だった。他の項目は5回とも同じ結果。
+**静的解析がときどき落ちる件（当初）**: 上の表は合格した回のもの。この時点の通しの検査は5回中3回が Analyzer だけ FAIL だった。同じイメージで静的解析だけを38回動かすと、2回は PSScriptAnalyzer 1.25.0 が `Object reference not set to an instance of an object.` を出して途中で終わり、コードへの指摘が増えた回はなかった。
 
-- 同じイメージで静的解析だけを38回動かすと、36回は合格、2回は PSScriptAnalyzer 1.25.0 が `Object reference not set to an instance of an object.` を出して途中で終わった。コードへの指摘が増えた回はない。
-- 通しの検査は解析の出力を残さないため、3回の FAIL が同じエラーだったことは直接には確かめていない。
-- 検査の道具は直していない。このエラーのときだけやり直す案がある。
+## 追記: 静的解析の内部エラーだけやり直す（2026-12-21）
+
+`docker/release-check/check.py` の Analyzer の段を `docker/release-check/analyzer.py` に分けた。
+
+- 解析ツール自体の内部エラーのときだけ、最大2回やり直す。内部エラーと判定するのは、終了コードが1で、出力全体が `Invoke-ScriptAnalyzer` の `Object reference not set to an instance of an object.` のエラー1件だけのとき。
+- 指摘（Error 深刻度、ルール別件数の基準超過）が出た回、ほかのエラー、判定できない出力は、今までどおり1回で FAIL。内部エラーのあとに指摘が出た場合も FAIL。
+- 失敗した回の出力は表の後ろにそのまま出す。表には `Analyzer | PASS (retried N)` とやり直し回数を出す。
+- `docker/release-check/test_analyzer.py` で、一時フォルダの HOME に置いた偽の PSScriptAnalyzer を本物の検査スクリプトから呼ばせ、内部エラー・指摘・ほかのエラー・混ざった出力の扱いを確かめる（7件）。入っている本物の解析ツールには触らない。通しの検査で `Analyzer retry test` として毎回流す。
+
+同じ Windows PC の Docker で、同じイメージの通しの検査を10回続けて流した。
+
+| 回 | Total | Analyzer | 秒 |
+|---|---|---|---|
+| 1 | PASS | PASS (retried 1) | 208 |
+| 2 | PASS | PASS | 209 |
+| 3 | PASS | PASS | 202 |
+| 4 | PASS | PASS | 202 |
+| 5 | PASS | PASS | 200 |
+| 6 | PASS | PASS | 203 |
+| 7 | PASS | PASS | 217 |
+| 8 | PASS | PASS | 205 |
+| 9 | PASS | PASS | 250 |
+| 10 | PASS | PASS | 231 |
+
+- 10回とも Total PASS。指摘による FAIL は0回。他の項目は10回とも同じ結果。
+- やり直しは1回目の1回だけ。そのとき残った出力は `Invoke-SumiGuardAnalyzerCheck.ps1:52` の `Invoke-ScriptAnalyzer` で起きた `Object reference not set to an instance of an object.` の1件で、判定の条件に合った。
+- 解析ツール（PSScriptAnalyzer 1.25.0）の内部エラーそのものは直していない。やり直しで隠れるのは、この形の内部エラーだけ。
+- 候補の ZIP の SHA256 は `E0FEB678AA93EF52EB6F9CAC5711DBB94E9D72BAB362D9FD3E06644BFE38D613` のまま変わっていない。
