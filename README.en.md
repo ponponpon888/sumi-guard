@@ -1,5 +1,13 @@
 # SUMI Guard
 
+> [!IMPORTANT]
+> **Development and releases have moved to GitLab. Get the latest version from [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases).**
+>
+> SUMI Guard is now a Windows tool that stops dangerous Claude Code and Codex operations before they run and explains why in Japanese.
+> The code and releases on GitHub (up to v0.2.0-preview) are an older version, last updated in November 2026. The text below describes that older version.
+>
+> [Current documentation and installation](https://gitlab.com/shingokumon-group/sumi-guard) · [Issues and requests](https://gitlab.com/shingokumon-group/sumi-guard/-/issues)
+
 [![Windows PowerShell 5.1 CI](https://github.com/ponponpon888/sumi-guard/actions/workflows/windows-powershell-5.1-check.yml/badge.svg)](https://github.com/ponponpon888/sumi-guard/actions/workflows/windows-powershell-5.1-check.yml)
 
 <img src="docs/assets/sumi-guard-social-preview.png" alt="SUMI Guard — Local-First AI Tool Audit" width="100%">
