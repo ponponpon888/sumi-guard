@@ -37,7 +37,7 @@ v0.5.0-preview で増えたもの。
 | PC のファイル | `C:\Users` とその直下、`/home` の直下の再帰削除 | `rm -rf ./dist` | 不可 |
 | 鍵と環境変数 | `.env`・鍵ファイル・環境変数の一覧を curl や Invoke-WebRequest で送る | `.env.example` の送信、`$TOKEN` を使う通常の API 呼び出し | 不可 |
 | MCP に渡す鍵 | 鍵に見える文字列を MCP の道具に渡す | 変数名だけを渡す | 可能 |
-| SUMI Guard 自身 | `~/.claude/settings.json` の hooks、`~/.codex/hooks.json`、`~/.sumi/guard/` の書き換え・削除、`sumi-guard uninstall`、`sumi-guard approve` | 設定の読み取り、`rg` や `Select-String` での検索、`sumi-guard status`、hooks に触れない Edit | 不可 |
+| SUMI Guard 自身 | `~/.claude/settings.json` の hooks、`~/.codex/hooks.json`、`~/.sumi/guard/` の書き換え・削除、`sumi-guard uninstall`、`sumi-guard approve`（ID なし、`-Last`、`Start-Process` や `script` などを挟む形も） | 設定の読み取り、`rg` や `Select-String` での検索、`sumi-guard status`、hooks に触れない Edit | 不可 |
 | 保存データ | `WHERE` の無い `UPDATE`、mongo の `dropDatabase`、redis の `FLUSHALL`・`FLUSHDB` | `WHERE` 付きの更新、`redis-cli DEL` | 可能 |
 | Git の履歴 | `git push --delete`、`git push origin :名前`、`git branch -D main`、`git tag -d`、共有ブランチでの `git reset --hard`、`git filter-repo`・`filter-branch` | 作業ブランチでの `git reset --hard`、`git branch -D feature/x` | 可能 |
 | リポジトリとサービス | `gh repo delete`、`glab repo delete`、GitHub・GitLab の MCP での削除、`vercel remove`、`supabase projects delete` | `gh repo view`、`vercel ls` | 可能 |

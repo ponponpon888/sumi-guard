@@ -41,7 +41,7 @@ Claude Code / Codex の PreToolUse イベント（または汎用の「行動」
 | 行動の共通形 | `src/SumiGuard.Action` | #3 | Claude Code・Codex のイベントと汎用 JSON を同じ形に。中身（コマンド本文）はメモリの中だけで、外へはハッシュだけ |
 | 止めるルール | `src/SumiGuard.StopPolicy` + `config/stop-rules.default.json` | S2/S3/S4 | 正規表現か鍵スキャン。最初に当たったルールで止める。ルールファイルが壊れていたら例外（「ルールなし」と読まない） |
 | スクリプト検査 | `src/SumiGuard.Inspection` | S2/S3/S4 | 読み出し・固定文字列の解釈・セッション記憶。実行せずに既定ルールを再利用し、ファイル名・行番号を停止文面に表示。確認した内容のハッシュも承認に含める |
-| 1回だけの承認 | `src/SumiGuard.Approval` + `tools/SumiGuardApprove.ps1` | S3 | 中身のハッシュに結びつく・使い切り・期限つき（既定10分）。1文字違えば通さない |
+| 1回だけの承認 | `src/SumiGuard.Approval` + `tools/SumiGuardApprove.ps1` | S3 | 中身のハッシュに結びつく・使い切り・期限つき（既定10分）。1文字違えば通さない。ID なしの承認は画面からの入力だけを受け、パイプで渡した `y` は受けない |
 | 出来事の書き出し | `src/SumiGuard.EventExport` | S5 | shared-ideas の v0.1 の `decision` と `human` だけ。1件1行・追記だけ・`prev_hash` の鎖つき。本文・鍵・パスは書かない |
 | フック | `hooks/Invoke-SumiGuardStopHook.ps1` | S2 | Claude Code と Codex 共通。応答の形は Claude Code の PreToolUse deny（Codex も受け取る形、docs/50 のソース読解） |
 | 登録の見本 | `tools/Invoke-SumiGuardStopHookSetup.ps1` | S2 | 登録用 JSON を**表示するだけ**。設定ファイルは書き換えない |

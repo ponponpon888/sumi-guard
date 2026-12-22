@@ -9,7 +9,7 @@ Windows では `~` は利用者のホームです。標準の保存先を示し�
 | 場所 | 内容 |
 |---|---|
 | `~/.sumi/guard/events/YYYY-MM-DD.jsonl` | 日本時間の日付別。停止、承認による通過、人の承認・却下を1行ずつ追記します。通常の素通りは記録しません。 |
-| `~/.sumi/guard/approvals/` | requests は保留、grants は承認済み、used は使用済み、closed は終了した依頼です。ID、操作のハッシュ、規則、期限などを記録します。 |
+| `~/.sumi/guard/approvals/` | requests は保留、grants は承認済み、used は使用済み、closed は終了した依頼です。ID、操作のハッシュ、規則、期限などを記録します。v0.8.0-preview の次の版からは、承認の画面に出すため、シェルの操作の要約も入ります。要約は `git push --force` のように決まった単語だけで作り、引数・パス・値は入りません。 |
 | `~/.sumi/guard/backups/` | AI 設定の日時付きコピー。**元のパス、環境変数、鍵などがそのまま含まれる場合があります。** |
 | `~/.sumi/guard/installation.json` | 登録先 AI、フック起動コマンドとパス、バックアップ名、設定のハッシュ、PATH 追加の有無。 |
 | `~/.sumi/guard/app/` | 本体と既定設定。個別ルールと緊急停止ファイルは1階層上の guard に置きます。 |

@@ -336,6 +336,92 @@ try {
         Assert-Stop ($r.exit -eq 0 -and -not $r.denied -and $r.stdout.Trim().Length -eq 0) 'silent'
         Assert-Stop (-not [IO.Directory]::Exists($ev)) 'no_event_for_none'
     }
+    # --- Approve without an ID ---
+    function Add-SyntheticRequest {
+        param([string]$State, [string]$Command, [int]$Hours = 24)
+        $action = (ConvertFrom-SumiGuardHookEvent -Agent claude-code -Json (ConvertTo-HookEventJson 'Bash' @{ command = $Command })).action
+        $decision = [pscustomobject]@{ rule_id = 'SG-STOP-GIT-FORCE-PUSH'; reason_ja = 'synthetic' }
+        return (New-SumiGuardApprovalRequest -StateDirectory $State -Action $action -Decision $decision -RequestLifetimeHours $Hours)
+    }
+    Invoke-Case 'approval_list_returns_each_request' {
+        # Two or more requests used to come back as one nested array.
+        $state = Join-Path $fixtureRoot 'approval2'
+        foreach ($n in 1..3) { $null = Add-SyntheticRequest -State $state -Command ('git push --force origin b' + $n) }
+        $items = @(Get-SumiGuardApprovalRequest -StateDirectory $state)
+        Assert-Stop ($items.Count -eq 3 -and @($items | Where-Object { $_.request_id -cmatch '^[a-f0-9]{12}$' }).Count -eq 3) ('count_' + $items.Count)
+        $null = Grant-SumiGuardApproval -StateDirectory $state -RequestId $items[1].request_id
+        Assert-Stop (@(Get-SumiGuardApprovalRequest -StateDirectory $state).Count -eq 2) 'two_left'
+        $grants = @(Get-SumiGuardApprovalGrant -StateDirectory $state)
+        Assert-Stop ($grants.Count -eq 1 -and $grants[0].request_id -ceq $items[1].request_id) 'one_grant'
+    }
+    Invoke-Case 'approval_errors_say_why' {
+        $state = Join-Path $fixtureRoot 'approval3'
+        $request = Add-SyntheticRequest -State $state -Command 'git push --force'
+        $id = $request.request_id
+        $code = { param($Id) try { $null = Grant-SumiGuardApproval -StateDirectory $state -RequestId $Id; 'none' } catch { $_.Exception.Message } }
+        Assert-Stop ((& $code $id.Substring(3)) -ceq 'APPROVAL_REQUEST_ID_INVALID') 'cut_id'
+        Assert-Stop ((& $code '000000000000') -ceq 'APPROVAL_REQUEST_NOT_FOUND') 'unknown_id'
+        Assert-Stop ((& $code $id) -ceq 'none') 'granted'
+        Assert-Stop ((& $code $id) -ceq 'APPROVAL_ALREADY_GRANTED') 'again'
+        $null = Use-SumiGuardApproval -StateDirectory $state -ContentHash $request.content_hash
+        Assert-Stop ((& $code $id) -ceq 'APPROVAL_ALREADY_USED') 'used'
+        $old = Add-SyntheticRequest -State $state -Command 'git push --force' -Hours -1
+        Assert-Stop ((& $code $old.request_id) -ceq 'APPROVAL_REQUEST_CLOSED') 'expired_request'
+        # An expired request must not be offered again for the same operation.
+        $stale = Add-SyntheticRequest -State $state -Command 'git push --force' -Hours -1
+        $fresh = Add-SyntheticRequest -State $state -Command 'git push --force'
+        Assert-Stop ($fresh.request_id -cne $stale.request_id) 'expired_not_reused'
+    }
+    Invoke-Case 'approval_grant_expires' {
+        $state = Join-Path $fixtureRoot 'approval4'
+        $request = Add-SyntheticRequest -State $state -Command 'git push --force'
+        $null = Grant-SumiGuardApproval -StateDirectory $state -RequestId $request.request_id
+        $file = Join-Path $state ('approvals/grants/' + $request.request_id + '.json')
+        $grant = ConvertFrom-Json ([IO.File]::ReadAllText($file))
+        $grant.expires_utc = [DateTime]::UtcNow.AddMinutes(-1).ToString('o')
+        [IO.File]::WriteAllText($file, (ConvertTo-Json $grant), $utf8)
+        Assert-Stop (@(Get-SumiGuardApprovalGrant -StateDirectory $state).Count -eq 0) 'not_listed'
+        Assert-Stop ($null -eq (Use-SumiGuardApproval -StateDirectory $state -ContentHash $request.content_hash)) 'not_usable'
+    }
+    Invoke-Case 'approval_works_east_of_utc' {
+        # PowerShell 7 read a UTC time as local time, so in Japan every approval
+        # had expired at once. TZ only has an effect outside Windows.
+        $state = Join-Path $fixtureRoot 'approval5'
+        $request = Add-SyntheticRequest -State $state -Command 'git push --force'
+        $old = $env:TZ
+        try {
+            $env:TZ = 'Asia/Tokyo'
+            $module = Join-Path $repository 'src/SumiGuard.Approval/SumiGuard.Approval.psd1'
+            $body = "Import-Module '$module'; `$null = Grant-SumiGuardApproval -StateDirectory '$state' -RequestId $($request.request_id); `$null -ne (Use-SumiGuardApproval -StateDirectory '$state' -ContentHash '$($request.content_hash)')"
+            $answer = & $PowerShellPath -NoProfile -Command $body
+        }
+        finally { $env:TZ = $old }
+        Assert-Stop ([string]$answer -ceq 'True') 'usable_in_japan'
+    }
+    Invoke-Case 'approval_summary_holds_fixed_words_only' {
+        $state = Join-Path $fixtureRoot 'approval6'
+        $summary = (Add-SyntheticRequest -State $state -Command 'git status && git -C /home/taro/hidden-place push --force https://taro:hunter2@example.test/x.git main').summary
+        Assert-Stop ($summary -ceq 'git status / git push --force') ('got_' + $summary)
+        $null = Add-SyntheticRequest -State $state -Command "mysql -u root -phunter2 --password=hunter2 -e 'DROP TABLE hidden_place'"
+        $null = Add-SyntheticRequest -State $state -Command "API_KEY=hunter2 unknown-hunter2 hidden_place"
+        foreach ($file in [IO.Directory]::GetFiles((Join-Path $state 'approvals/requests'))) {
+            Assert-Stop ([IO.File]::ReadAllText($file) -notmatch 'hunter2|hidden|taro|example\.test') 'no_values_on_disk'
+        }
+    }
+    Invoke-Case 'approve_without_id_refuses_piped_answers' {
+        $state = Join-Path $fixtureRoot 'approval7'; $ev = Join-Path $fixtureRoot 'approval7-events'
+        $script = Join-Path $repository 'tools/SumiGuardApprove.ps1'
+        foreach ($n in 1..2) {
+            $null = Add-SyntheticRequest -State $state -Command ('git push --force origin b' + $n)
+            foreach ($extra in @(@(), @('-Last'))) {
+                $null = 'y', '1' | & $PowerShellPath -NoProfile -ExecutionPolicy Bypass -File $script Approve @extra -ConfigDirectory $state -EventsDirectory $ev
+                Assert-Stop ($LASTEXITCODE -eq 1) 'exit_code'
+            }
+        }
+        Assert-Stop (@(Get-SumiGuardApprovalGrant -StateDirectory $state).Count -eq 0) 'nothing_granted'
+        Assert-Stop (@(Get-SumiGuardApprovalRequest -StateDirectory $state).Count -eq 2) 'still_pending'
+        Assert-Stop (-not [IO.Directory]::Exists($ev)) 'no_event'
+    }
     Invoke-Case 'hook_deny_approve_once_then_deny' {
         $cfg = Join-Path $fixtureRoot 'hook2'; $ev = Join-Path $fixtureRoot 'hook2-events'
         $json = ConvertTo-HookEventJson 'Bash' @{ command = 'git push origin main --force' }
@@ -343,11 +429,11 @@ try {
         Assert-Stop ($r1.denied -and $r1.reason.Contains('SG-STOP-GIT-FORCE-PUSH')) 'first_denied'
         $pending = @(Get-SumiGuardApprovalRequest -StateDirectory $cfg)
         Assert-Stop ($pending.Count -eq 1 -and $r1.reason.Contains($pending[0].request_id)) 'request_id_in_reason'
-        Assert-Stop ($r1.reason.Contains('sumi-guard approve ' + $pending[0].request_id)) 'primary_command_in_reason'
+        Assert-Stop ($r1.reason.Contains("`nsumi-guard approve`n")) 'primary_command_in_reason'
         $launcher = 'bin/sumi-guard'
         if ([Environment]::OSVersion.Platform -eq 'Win32NT') { $launcher += '.cmd' }
         $fallback = [Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent((Join-Path $repository $launcher))
-        Assert-Stop ($r1.reason.Contains("& '$fallback' approve " + $pending[0].request_id)) 'full_path_in_reason'
+        Assert-Stop ($r1.reason.Contains("& '$fallback' approve`n")) 'full_path_in_reason'
         $null = Grant-SumiGuardApproval -StateDirectory $cfg -RequestId $pending[0].request_id
         $r2 = Invoke-HookProcess -Agent 'claude-code' -Json $json -Config $cfg -Events $ev
         Assert-Stop (-not $r2.denied -and $r2.stdout.Trim().Length -eq 0) 'approved_once_passes'

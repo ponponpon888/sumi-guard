@@ -3,6 +3,17 @@
 All notable changes to SUMI Guard. Dates are JST. Each release links the
 measurement records that back its claims; a claim without a record is not made.
 
+## [Unreleased]
+
+承認の操作を短くしました。
+
+- **ID なしの承認** — `sumi-guard approve` だけで、止まっている操作を見て `y` で承認できます。複数あるときは番号で選びます。`-Last`（`--last`、`last` も同じ）は一番新しい1件だけを出します。`sumi-guard approve <ID>` も今までどおり使えます。
+- **結果の表示** — 承認できたか、できなかった理由（ID の形が違う、期限切れ、使用済みなど）を日本語で出します。`sumi-guard status` に、承認待ちと、まだ使っていない承認を出します。
+- **直した不具合** — 依頼が2件以上あると一覧の表示が崩れる。期限切れの依頼の ID をもう一度案内する。PowerShell 7 でフックを動かすと、日本時間では承認がすぐ期限切れになる（Windows の標準の登録は 5.1 なので対象外）。
+- **守りを強めた** — AI が `sumi-guard -Command approve` のようにオプションを先に書く形や、`Start-Process`・`script`・`tmux` などを挟んで承認する形も止めます。ID なしの承認は、パイプで渡した `y` を受け付けません。承認は今までどおり1回だけ・10分です。
+
+[測定記録](measurements/2026-12-22-easy-approve.md)。Windows PowerShell 5.1 と実際の AI での動作は未確認です。
+
 ## [0.8.0-preview] - 2026-12-20
 
 テスト用の文字列をファイルに書くだけで止まる誤検知を直しました。
