@@ -2,11 +2,11 @@
 
 ## 最初に使う人
 
-CAFE LAB で、AI と一緒にコードを書き、仲間とリポジトリを共有する学生が最初の利用者です。たとえば、変更を共有するつもりで仲間の履歴を上書きしそうになったとき、実行前に止めて理由を日本語で伝えます。v0.8.0-preview は署名なしの先行版です。
+CAFE LAB で、AI と一緒にコードを書き、仲間とリポジトリを共有する学生が最初の利用者です。たとえば、変更を共有するつもりで仲間の履歴を上書きしそうになったとき、実行前に止めて理由を日本語で伝えます。v0.9.0-preview は署名なしの先行版です。
 
 ## 対象環境と現在の確認状況
 
-| 対象 | v0.8.0-preview の範囲 | 現在の確認状況 |
+| 対象 | v0.9.0-preview の範囲 | 現在の確認状況 |
 |---|---|---|
 | Windows | Windows PowerShell 5.1、Windows 上の PowerShell 7 | [普段の Windows](../measurements/2026-12-19-windows-daily.md) で v0.5.0-preview の1行導入と両 AI の登録を本人が確認しました。削除と修正後の再確認は未実施です。 |
 | Claude Code | 標準の `~/.claude/settings.json` に登録する実行前フック | [Linux コンテナの v2.1.353](../measurements/2026-12-19-claude-code-stop-docker.md) でシェル・ファイル書き込み・MCP の拒否を確認しました（v0.4.0-preview）。普段の Windows の PowerShell ツールでは v0.5.0-preview の強制 push が停止しました。Windows のファイル書き込み・MCP は未確認です。 |
