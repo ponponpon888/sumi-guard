@@ -3,7 +3,7 @@
 All notable changes to SUMI Guard. Dates are JST. Each release links the
 measurement records that back its claims; a claim without a record is not made.
 
-## [Unreleased]
+## [0.9.0-preview] - 2026-12-22
 
 承認の操作を短くしました。
 
