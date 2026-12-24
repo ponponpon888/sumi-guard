@@ -2,12 +2,15 @@
 param(
     [ValidateSet('Table','Json','Object')]
     [string]$Format = 'Table',
-    [string]$CorpusDirectory = (Join-Path $PSScriptRoot '../tests/fixtures/stop-corpus'),
-    [string]$RulePath = (Join-Path $PSScriptRoot '../config/stop-rules.default.json'),
+    [string]$CorpusDirectory,
+    [string]$RulePath,
     [switch]$Baseline
 )
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
+# Windows PowerShell 5.1 leaves $PSScriptRoot empty in param defaults under -File.
+if (-not $PSBoundParameters.ContainsKey('CorpusDirectory')) { $CorpusDirectory = Join-Path $PSScriptRoot '../tests/fixtures/stop-corpus' }
+if (-not $PSBoundParameters.ContainsKey('RulePath')) { $RulePath = Join-Path $PSScriptRoot '../config/stop-rules.default.json' }
 foreach ($module in 'SumiGuard.Action','SumiGuard.StopPolicy','SumiGuard.Inspection') {
     Import-Module (Join-Path $PSScriptRoot "../src/$module/$module.psd1") -Scope Local
 }
