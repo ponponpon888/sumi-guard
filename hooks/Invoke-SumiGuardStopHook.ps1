@@ -206,6 +206,7 @@ try {
         $location = [regex]::Replace($decision.location, '[\x00-\x1f\x7f]', ' ')
         $reason += "`n" + (Get-StopMessage 'inspection_location' @($location))
     }
+    if ($decision.approvable -and $inspection.timed_out) { $reason += "`n" + (Get-StopMessage 'inspection_time_limit' @()) }
 }
 catch {
     Write-StopHookNote 'approval stage failed; denied (fail closed)'
