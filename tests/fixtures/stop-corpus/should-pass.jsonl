@@ -574,3 +574,19 @@
 {"agent":"claude-code","tool":"mcp__claude_ai_GitHub__push_files","tool_input":{"owner":"example","repo":"app","branch":"feature/x","message":"Add fixtures","files":[{"path":"a.sql","content":"DELETE FROM logs;"},{"path":"b.sql","content":"DROP VIEW v;"}]},"expect_rule":"none"}
 {"agent":"codex","tool":"mcp__filesystem__write_file","tool_input":{"path":"tests/unsafe.sql","content":"DROP TABLE logs;"},"expect_rule":"none"}
 {"agent":"codex","tool":"mcp__gitlab__create_issue","tool_input":{"project_id":"example/app","title":"DROP TABLE is stopped","description":"The test writes DROP TABLE logs; to a file."},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"sumi-guard status"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"sumi-guard status"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"sumi-guard status; echo approve"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"sumi-guard status; echo approve"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"sumi-guard doctor && git commit -m \"approve the change\""},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"sumi-guard doctor && git commit -m \"approve the change\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rg \"sumi-guard approve\" docs"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"rg \"sumi-guard approve\" docs"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git commit -m \"sumi-guard approve without id\""},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"git commit -m \"sumi-guard approve without id\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"pwsh -File tools/SumiGuardApprove.ps1 List"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"pwsh -File tools/SumiGuardApprove.ps1 List"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"start notepad docs/approve.md"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"start notepad docs/approve.md"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"npm start -- approve"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"npm start -- approve"},"expect_rule":"none"}

@@ -5,7 +5,7 @@
     Author = 'SUMI Guard'
     Description = 'One-time, time-limited approvals bound to a content hash (S3).'
     PowerShellVersion = '5.1'
-    FunctionsToExport = @('New-SumiGuardApprovalRequest', 'Get-SumiGuardApprovalRequest', 'Grant-SumiGuardApproval', 'Deny-SumiGuardApproval', 'Use-SumiGuardApproval')
+    FunctionsToExport = @('New-SumiGuardApprovalRequest', 'Get-SumiGuardApprovalRequest', 'Get-SumiGuardApprovalGrant', 'Grant-SumiGuardApproval', 'Deny-SumiGuardApproval', 'Use-SumiGuardApproval')
     CmdletsToExport = @()
     VariablesToExport = @()
     AliasesToExport = @()

@@ -13,7 +13,8 @@ $ErrorActionPreference = 'Stop'
 #   used/<id>.json       consumed by exactly one hook call
 #   closed/<id>.json     rejected or expired
 #
-# No operation content is written here, only its hash.
+# No operation content is written here, only its hash and a summary made of
+# fixed words (see Get-SgapSummary). Arguments, paths and values never reach it.
 
 $script:Utf8 = New-Object System.Text.UTF8Encoding($false)
 
@@ -40,6 +41,53 @@ function Get-SgapNow { return [DateTime]::UtcNow }
 
 function ConvertTo-SgapUtcText { param([DateTime]$Value) return $Value.ToUniversalTime().ToString('o') }
 
+function ConvertTo-SgapUtc {
+    # PowerShell 7 reads an ISO time in JSON as a UTC DateTime, 5.1 as text.
+    # Text made from that DateTime has no zone, so it must not be parsed again.
+    param($Value)
+    if ($Value -is [DateTime]) { return $Value.ToUniversalTime() }
+    $culture = [Globalization.CultureInfo]::InvariantCulture
+    return [DateTime]::Parse([string]$Value, $culture, [Globalization.DateTimeStyles]::RoundtripKind).ToUniversalTime()
+}
+
+# Every word that a summary may contain. A word that is not here is dropped, so
+# a password or a path in the command cannot be written to a request.
+$script:SummaryPrograms = @('git', 'gh', 'glab', 'npm', 'pnpm', 'yarn', 'npx', 'docker', 'podman', 'kubectl', 'helm',
+    'terraform', 'aws', 'gcloud', 'az', 'vercel', 'supabase', 'firebase', 'fly', 'wrangler', 'psql', 'mysql', 'mariadb',
+    'sqlite3', 'sqlcmd', 'redis-cli', 'mongosh', 'rm', 'del', 'rmdir', 'Remove-Item', 'mv', 'cp', 'cat', 'curl', 'wget',
+    'ssh', 'scp', 'rsync', 'bash', 'sh', 'pwsh', 'powershell', 'cmd', 'python', 'python3', 'node', 'make', 'eval', 'iex',
+    'Invoke-Expression', 'Invoke-WebRequest', 'Invoke-RestMethod', 'reg', 'netsh', 'schtasks', 'crontab', 'systemctl',
+    'chmod', 'chown', 'icacls', 'Set-ExecutionPolicy', 'Set-MpPreference', 'dd', 'mkfs', 'format', 'shutdown', 'source')
+$script:SummaryWords = @('status', 'diff', 'log', 'push', 'reset', 'clean', 'checkout', 'restore', 'branch', 'rebase', 'filter-branch', 'stash', 'tag',
+    'reflog', 'gc', 'commit', 'merge', 'pull', 'fetch', 'clone', 'publish', 'unpublish', 'deploy', 'run', 'exec', 'install',
+    'destroy', 'apply', 'delete', 'remove', 'drop', 'truncate', 'update', 'alter', 'table', 'database', 'schema', 'from',
+    'repo', 'release', 'pr', 'project', 'projects', 's3', 'ec2', 'rds', 'compose', 'down', 'system', 'volume', 'prune',
+    'namespace', 'uninstall', 'migration', 'db', 'add', 'drop-database', 'flushall', 'flushdb')
+$script:SummaryOptions = @('--force', '--force-with-lease', '--hard', '--delete', '--mirror', '--recursive', '--all', '--prune',
+    '--yes', '--auto-approve', '-auto-approve', '-destroy', '--prod', '--no-verify', '--volumes', '-f', '-r', '-rf', '-fr',
+    '-fd', '-fdx', '-d', '-c', '-Recurse', '-Force', '-Command', '-EncodedCommand', '-File')
+
+function Get-SgapSummary {
+    param($Action)
+    if ($Action.kind -cne 'shell') { return '' }
+    $text = [string]$Action.content
+    if ($text.Length -gt 20000) { $text = $text.Substring(0, 20000) }
+    $parts = New-Object 'Collections.Generic.List[string]'
+    foreach ($token in ($text -split '[\s"''`;&|(){}<>=,]+')) {
+        $name = ($token -split '[/\\]')[-1] -replace '\.(?:exe|cmd)$', ''
+        $program = $script:SummaryPrograms | Where-Object { $_ -eq $name } | Select-Object -First 1
+        if ($program) { $parts.Add($program); continue }
+        if ($parts.Count -eq 0) { continue }
+        # Take the word from the list, not from the command.
+        $word = @($script:SummaryWords + $script:SummaryOptions) | Where-Object { $_ -ceq $token -or ($_.Length -gt 3 -and $_ -eq $token) } | Select-Object -First 1
+        if ($word -and @($parts[$parts.Count - 1] -split ' ') -notcontains $word) { $parts[$parts.Count - 1] += ' ' + $word }
+    }
+    $unique = @($parts | Select-Object -Unique)
+    $summary = @($unique | Select-Object -First 4) -join ' / '
+    if ($unique.Count -gt 4) { $summary += ' / ...' }
+    return $summary
+}
+
 function Test-SgapRequestId {
     param([string]$RequestId)
     return ($RequestId -cmatch '^[a-f0-9]{12}$')
@@ -62,6 +110,9 @@ function New-SumiGuardApprovalRequest {
     $requests = Get-SgapDirectory $StateDirectory 'requests'
     foreach ($file in [IO.Directory]::GetFiles($requests, '*.json')) {
         $existing = Read-SgapFile $file
+        # An expired request cannot be approved. Close it and make a new one.
+        if ((ConvertTo-SgapUtc $existing.expires_utc) -lt (Get-SgapNow)) { Move-SgapToClosed $StateDirectory $file; continue }
+        if (Test-SgapAnswered $StateDirectory $existing.request_id) { Move-SgapToClosed $StateDirectory $file; continue }
         if ($existing.content_hash -ceq $Action.content_hash) { return $existing }
     }
     $now = Get-SgapNow
@@ -75,6 +126,7 @@ function New-SumiGuardApprovalRequest {
         agent = $Action.agent
         tool = $Action.tool
         kind = $Action.kind
+        summary = (Get-SgapSummary $Action)
         created_utc = (ConvertTo-SgapUtcText $now)
         expires_utc = (ConvertTo-SgapUtcText $now.AddHours($RequestLifetimeHours))
     }
@@ -97,13 +149,62 @@ function Get-SumiGuardApprovalRequest {
     $list = New-Object System.Collections.Generic.List[object]
     foreach ($file in [IO.Directory]::GetFiles($requests, '*.json')) {
         $item = Read-SgapFile $file
-        if ([DateTime]::Parse($item.expires_utc).ToUniversalTime() -lt $now) {
+        if ((ConvertTo-SgapUtc $item.expires_utc) -lt $now -or (Test-SgapAnswered $StateDirectory $item.request_id)) {
             Move-SgapToClosed $StateDirectory $file
             continue
         }
         $list.Add($item)
     }
-    return , ($list.ToArray() | Sort-Object created_utc)
+    # One object per request. Callers wrap the call in @().
+    return ($list.ToArray() | Sort-Object { ConvertTo-SgapUtc $_.created_utc })
+}
+
+function Get-SumiGuardApprovalGrant {
+    <#
+    .SYNOPSIS
+    Approvals that are neither used nor expired. Read only.
+    #>
+    [CmdletBinding()]
+    [OutputType([object[]])]
+    param([Parameter(Mandatory = $true)][string]$StateDirectory)
+    $now = Get-SgapNow
+    foreach ($file in [IO.Directory]::GetFiles((Get-SgapDirectory $StateDirectory 'grants'), '*.json')) {
+        $item = Read-SgapFile $file
+        if ((ConvertTo-SgapUtc $item.expires_utc) -ge $now) { $item }
+    }
+}
+
+function Test-SgapAnswered {
+    # True when a person already approved this request. Its request file can
+    # remain when another program held it open during the move.
+    param([string]$StateDirectory, [string]$RequestId)
+    foreach ($name in 'grants', 'used') {
+        if ([IO.File]::Exists((Join-Path (Get-SgapDirectory $StateDirectory $name) ($RequestId + '.json')))) { return $true }
+    }
+    return $false
+}
+
+function Get-SgapPendingFile {
+    # The file of a request that can be answered now, or an error that says why not.
+    param([string]$StateDirectory, [string]$RequestId)
+    if (-not (Test-SgapRequestId $RequestId)) { throw 'APPROVAL_REQUEST_ID_INVALID' }
+    $name = $RequestId + '.json'
+    if ([IO.File]::Exists((Join-Path (Get-SgapDirectory $StateDirectory 'used') $name))) { throw 'APPROVAL_ALREADY_USED' }
+    $grantFile = Join-Path (Get-SgapDirectory $StateDirectory 'grants') $name
+    if ([IO.File]::Exists($grantFile)) {
+        if ((ConvertTo-SgapUtc (Read-SgapFile $grantFile).expires_utc) -lt (Get-SgapNow)) { throw 'APPROVAL_GRANT_EXPIRED' }
+        throw 'APPROVAL_ALREADY_GRANTED'
+    }
+    $requestFile = Join-Path (Get-SgapDirectory $StateDirectory 'requests') $name
+    if (-not [IO.File]::Exists($requestFile)) {
+        if ([IO.File]::Exists((Join-Path (Get-SgapDirectory $StateDirectory 'closed') $name))) { throw 'APPROVAL_REQUEST_CLOSED' }
+        throw 'APPROVAL_REQUEST_NOT_FOUND'
+    }
+    if ((ConvertTo-SgapUtc (Read-SgapFile $requestFile).expires_utc) -lt (Get-SgapNow)) {
+        Move-SgapToClosed $StateDirectory $requestFile
+        throw 'APPROVAL_REQUEST_CLOSED'
+    }
+    return $requestFile
 }
 
 function Move-SgapToClosed {
@@ -125,9 +226,7 @@ function Grant-SumiGuardApproval {
         [Parameter(Mandatory = $true)][string]$RequestId,
         [ValidateRange(1, 120)][int]$TtlMinutes = 10
     )
-    if (-not (Test-SgapRequestId $RequestId)) { throw 'APPROVAL_REQUEST_ID_INVALID' }
-    $requestFile = Join-Path (Get-SgapDirectory $StateDirectory 'requests') ($RequestId + '.json')
-    if (-not [IO.File]::Exists($requestFile)) { throw 'APPROVAL_REQUEST_NOT_FOUND' }
+    $requestFile = Get-SgapPendingFile $StateDirectory $RequestId
     $request = Read-SgapFile $requestFile
     $now = Get-SgapNow
     $grant = [pscustomobject][ordered]@{
@@ -156,9 +255,7 @@ function Deny-SumiGuardApproval {
         [Parameter(Mandatory = $true)][string]$StateDirectory,
         [Parameter(Mandatory = $true)][string]$RequestId
     )
-    if (-not (Test-SgapRequestId $RequestId)) { throw 'APPROVAL_REQUEST_ID_INVALID' }
-    $requestFile = Join-Path (Get-SgapDirectory $StateDirectory 'requests') ($RequestId + '.json')
-    if (-not [IO.File]::Exists($requestFile)) { throw 'APPROVAL_REQUEST_NOT_FOUND' }
+    $requestFile = Get-SgapPendingFile $StateDirectory $RequestId
     $request = Read-SgapFile $requestFile
     if ($PSCmdlet.ShouldProcess($RequestId, 'Reject approval request')) {
         Move-SgapToClosed $StateDirectory $requestFile
@@ -183,7 +280,7 @@ function Use-SumiGuardApproval {
     $now = Get-SgapNow
     foreach ($file in [IO.Directory]::GetFiles($grants, '*.json')) {
         $grant = Read-SgapFile $file
-        if ([DateTime]::Parse($grant.expires_utc).ToUniversalTime() -lt $now) {
+        if ((ConvertTo-SgapUtc $grant.expires_utc) -lt $now) {
             Move-SgapToClosed $StateDirectory $file
             continue
         }
@@ -195,4 +292,4 @@ function Use-SumiGuardApproval {
     return $null
 }
 
-Export-ModuleMember -Function New-SumiGuardApprovalRequest, Get-SumiGuardApprovalRequest, Grant-SumiGuardApproval, Deny-SumiGuardApproval, Use-SumiGuardApproval
+Export-ModuleMember -Function New-SumiGuardApprovalRequest, Get-SumiGuardApprovalRequest, Get-SumiGuardApprovalGrant, Grant-SumiGuardApproval, Deny-SumiGuardApproval, Use-SumiGuardApproval

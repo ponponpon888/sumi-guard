@@ -2,6 +2,7 @@
 param(
     [Parameter(Position=0)][ValidateSet('status','doctor','approve','test','update','uninstall')][string]$Command = 'status',
     [Parameter(Position=1)][string]$Id,
+    [switch]$Last,
     [switch]$DeleteEvents
 )
 $ErrorActionPreference = 'Stop'
@@ -27,10 +28,13 @@ switch ($Command) {
             "$agent registered=$registered"
         }
         "STOP_OFF=$([IO.File]::Exists((Join-Path $guard 'STOP_OFF')))"
+        & "$app/tools/SumiGuardApprove.ps1" List -ConfigDirectory $guard
     }
     'approve' {
-        if (-not $Id) { throw 'Usage: sumi-guard approve <ID>' }
-        & "$app/tools/SumiGuardApprove.ps1" Approve $Id -ConfigDirectory $guard -EventsDirectory $installation.Events
+        # "last", "-Last" and "--last" mean the same, whichever way the shell passes them.
+        if ($Id -in 'last','-last','--last') { $Last = $true; $Id = '' }
+        & "$app/tools/SumiGuardApprove.ps1" Approve $Id -Last:$Last -ConfigDirectory $guard -EventsDirectory $installation.Events
+        exit $LASTEXITCODE
     }
     'test' {
         if ([IO.File]::Exists((Join-Path $guard 'STOP_OFF'))) { throw 'STOP_OFF is set.' }

@@ -89,6 +89,54 @@ foreach ($case in $hookCases) {
 [IO.Directory]::Delete($hookState, $true)
 'PASS installed hook reads multi-line commands'
 
+# Approve through the installed command, with a terminal as a person has it.
+# Uses synthetic robot input. Nothing is run.
+$guardState = "$HOME/.sumi/guard"
+$texts = Get-Content -Raw "$root/config/stop-messages.ja.json" | ConvertFrom-Json
+function Invoke-SyntheticStop([int]$Altitude) {
+    $probe = '{"agent":"synthetic","kind":"robot_motion","tool":"move","content":"altitude_m=' + $Altitude + '"}'
+    return (& pwsh -NoProfile -File "$guardState/app/hooks/Invoke-SumiGuardStopHook.ps1" -Agent generic -RawHookInputJson $probe | Out-String)
+}
+function Invoke-AtTerminal([string[]]$Arguments, [string]$Answer) {
+    $text = & python3 -I "$root/tests/fixtures/at-terminal.py" $Answer $cli @Arguments | Out-String
+    return [pscustomobject]@{ code = $LASTEXITCODE; text = $text }
+}
+if ((Invoke-SyntheticStop 50) -notmatch '"deny"') { throw 'Synthetic stop.' }
+$status = & $cli status | Out-String
+if (-not $status.Contains(($texts.approve_pending -f 1)) -or -not $status.Contains('SG-STOP-EXAMPLE-ROBOT-ALTITUDE')) { throw "Status pending: $status" }
+$no = Invoke-AtTerminal 'approve' ''
+if ($no.code -ne 1 -or -not $no.text.Contains($texts.approve_cancelled)) { throw "Declined: $($no.text)" }
+if ((Invoke-SyntheticStop 50) -notmatch '"deny"') { throw 'Declined approval passed.' }
+$yes = Invoke-AtTerminal 'approve' 'y'
+if ($yes.code -ne 0 -or $yes.text -notmatch [regex]::Escape($texts.approve_done).Replace('\{0}', '[a-f0-9]{12}').Replace('\{1}', '10')) { throw "Approved: $($yes.text)" }
+if (-not (& $cli status | Out-String).Contains(($texts.approve_grants -f 1))) { throw 'Status grant.' }
+if ((Invoke-SyntheticStop 50).Trim()) { throw 'Approved operation did not pass once.' }
+if ((Invoke-SyntheticStop 50) -notmatch '"deny"') { throw 'Passed twice.' }
+'PASS approve without an ID, once only'
+
+# Now 50 is pending. Add 60 and 70, then pick by number (newest is 1).
+foreach ($altitude in 60, 70) {
+    Start-Sleep -Milliseconds 20
+    if ((Invoke-SyntheticStop $altitude) -notmatch '"deny"') { throw 'Synthetic stop.' }
+}
+$wrong = Invoke-AtTerminal 'approve' '4'
+if ($wrong.code -ne 1 -or -not $wrong.text.Contains($texts.error_APPROVAL_CHOICE_INVALID)) { throw "Wrong number: $($wrong.text)" }
+$pick = Invoke-AtTerminal 'approve' '2'
+if ($pick.code -ne 0 -or (Invoke-SyntheticStop 60).Trim()) { throw "Choice: $($pick.text)" }
+foreach ($form in '--last', '-Last', 'last') {
+    $latest = Invoke-AtTerminal 'approve', $form 'y'
+    if ($latest.code -ne 0 -or (Invoke-SyntheticStop 70).Trim()) { throw "Last ($form): $($latest.text)" }
+    if ((Invoke-SyntheticStop 70) -notmatch '"deny"') { throw 'Passed twice.' }
+}
+$bad = & $cli approve fdd6d9fa9 | Out-String
+if ($LASTEXITCODE -ne 1 -or -not $bad.Contains($texts.error_APPROVAL_REQUEST_ID_INVALID)) { throw "Cut ID: $bad" }
+$byId = [IO.Path]::GetFileNameWithoutExtension(@([IO.Directory]::GetFiles("$guardState/approvals/requests"))[0])
+$answer = & $cli approve $byId | Out-String
+if ($LASTEXITCODE -or -not $answer.Contains($byId)) { throw "By ID: $answer" }
+[IO.Directory]::Delete("$guardState/approvals", $true)
+foreach ($file in [IO.Directory]::GetFiles("$guardState/events")) { [IO.File]::Delete($file) }
+'PASS approve by number, --last and ID'
+
 $report = @(& $cli doctor)
 $report
 if ($report -cnotcontains $messages.doctor.conflict) { throw 'Doctor conflict warning missing.' }

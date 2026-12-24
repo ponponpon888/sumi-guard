@@ -6,7 +6,9 @@
 
 [日本語](README.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Threat model](THREAT_MODEL.md) · [Claude Code compatibility](docs/28-claude-code-hook-compatibility.md)
 
-v0.8.0-preview uses `sumi-guard` for status, test, doctor, update, approval and uninstall. An optional `sumi` alias is installed only when no other `sumi` command is on PATH. Close the agents and run the new one-line installer from the [installation guide](docs/60-install.md) to upgrade from v0.5.0-preview, v0.6.0-preview or v0.7.0-preview. Moving a key across different sessions is out of scope. See the [daily Windows measurements](measurements/2026-12-19-windows-daily.md) and [latest synthetic measurements](measurements/2026-12-20-write-only-fp.md).
+v0.9.0-preview uses `sumi-guard` for status, test, doctor, update, approval and uninstall. An optional `sumi` alias is installed only when no other `sumi` command is on PATH. Close the agents and run the new one-line installer from the [installation guide](docs/60-install.md) to upgrade from v0.5.0-preview through v0.8.0-preview. Moving a key across different sessions is out of scope. See the [daily Windows measurements](measurements/2026-12-19-windows-daily.md) and [latest synthetic measurements](measurements/2026-12-22-easy-approve.md).
+
+For v0.9.0-preview, the stop decisions (1,345 synthetic cases), the 38-test suite and the approval screen were [checked on Windows PowerShell 5.1](measurements/2026-12-24-windows-v090-check.md). **Installing or upgrading on Windows, and stopping and approving operations in real Claude Code and Codex sessions, are not yet verified for this version.**
 
 SUMI Guard records host-supplied pre-execution input, assessment output, and independent OS process observations as separate evidence types. Its MONITOR hook never denies execution. Metadata-only recording is the default, so command bodies are not stored unless explicitly enabled.
 

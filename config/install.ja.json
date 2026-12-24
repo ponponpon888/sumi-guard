@@ -6,7 +6,7 @@
   "agents": "登録した AI　{0}",
   "none": "なし。使う AI を一度起動してから再導入してください。",
   "test": "試しに止めてみましょう。PowerShell で次の1行を実行します。\nsumi-guard test\nPASS: deny が出れば合成テストは成功です。AI を再起動し、Codex では /hooks で信頼状態を確認してください。",
-  "stopped": "止まったら操作と理由を確認します。必要な場合だけ本人が sumi-guard approve <ID> を実行し、意図しない操作は承認せず、困ったら sumi-guard doctor を実行してください。",
+  "stopped": "止まったら操作と理由を確認します。必要な場合だけ本人が普段の PowerShell で sumi-guard approve を実行し、意図しない操作は承認せず、困ったら sumi-guard doctor を実行してください。",
   "remove": "外すには AI を閉じて sumi-guard uninstall を実行します。記録は残ります。",
   "doctor": {
     "title": "SUMI Guard の診断",
