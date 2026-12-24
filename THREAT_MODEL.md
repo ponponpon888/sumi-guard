@@ -52,6 +52,21 @@
 | Claude Code の設定へのフック登録が、他の設定を壊す、または強制フックを有効にする | `tools/Invoke-SumiGuardClaudeMonitorHookSetup.ps1`（`SumiGuard.HookSetup`）が登録するのは MONITOR フック（`hooks/Invoke-SumiGuardMonitorHook.ps1`、matcher `PowerShell`）だけで、強制フックは登録しない。運用者が必須引数 `-Action` と `-SettingsPath`（既定値なし）を付けて実行したときだけ動く。項目は `-File` の次の引数が `Invoke-SumiGuardMonitorHook.ps1` で終わるものだけで識別し、強制フックの項目には一致しない。書く前にSUMI Guardの項目以外の設定値が変わらないことを照合し、違えば `PRESERVATION_CHECK_FAILED` で止める。既存ファイルは退避してから一時ファイル経由で置き換えて読み戻し、読んだ後に設定が変わっていたら書かない。解除はストアと記録を消さない。 | `tests/Invoke-ClaudeMonitorHookSetupTests.ps1`、`docs/42`、`docs/28` | 登録後に Claude Code が実際にフックを呼ぶことは確かめない。運用端末の実設定への登録と `-InitializeStores`（DPAPIとACLに依存）はCIで未確認。書き戻しで設定ファイルの整形は変わる（元のバイト列は退避ファイルに残る）。設定形式が想定と違う場合は `HOOKS_SHAPE_UNSUPPORTED` で止まる。 |
 | PowerShell ツール経路の宣言（`-TrustedPowerShellToolRoute`）が、実際とは違うシェルのコマンドを PowerShell として評価させる | 宣言は運用者の主張で、フック入力からは確かめられない。評価は「PowerShell 言語（版は未確認）」（`POWERSHELL_LANGUAGE` / 保存範囲 `POWERSHELL_COMMAND_V1`）として記録し、Windows PowerShell とは書かない。`CLAUDE_PRETOOLUSE` で tool_name が `Bash` なら宣言を拒否し、`-TrustedWindowsPowerShellRoute` と同時なら `ROUTE_ASSERTION_CONFLICT` でどちらも採らない。5.1 のパーサーで読めない書き方（pwsh 7 専用構文など）は `PARSE_INCOMPLETE` のまま。導入ツールは `-AssertPowerShellToolRoute` を付けたときだけ宣言を入れ、Lite は常に付ける（matcher `PowerShell` の項目だけ）。 | `tests/Invoke-ClaudeMonitorHookProfileSyntheticTests.ps1`、`tests/Invoke-CommandAssessmentTests.ps1`、`tests/Invoke-SumiGuardLiteTests.ps1`、`docs/45` | 実機の Claude Code の PowerShell ツールが pwsh 7 か 5.1 かは区別しない。pwsh 7 と 5.1 で挙動が違うコマンドの差は評価に反映しない。matcher を手で広げた場合、PowerShell 以外のツールの入力も宣言の下で評価される。 |
 
+## 同じユーザー権限の AI が Guard 自身に触れる場合
+
+STOP フック（[docs/51](docs/51-stop-pipeline.md)）が対象。AI は利用者と同じ権限で動くため、OS の権限では Guard の設定や承認を守れない。守っているのは、フックに届いた操作を規則 `SG-STOP-GUARD-TAMPER` で止めることだけである。この停止は承認できない。
+
+| AI がしようとすること | 起きること | 根拠 |
+|---|---|---|
+| 標準の場所のフック設定・`~/.sumi/guard/` の書き換えや削除、`sumi-guard uninstall` | 止まる | [合成測定](measurements/2026-12-19-stop-rule-expansion-2.md) |
+| `sumi-guard approve` を自分で実行する。`-Last` や、`Start-Process`・`script`・`tmux` を挟む形も含む | 止まる。ID なしの承認は、パイプで渡した `y` も受け付けない | [合成測定](measurements/2026-12-22-easy-approve.md) |
+| 承認された後に操作やスクリプトの中身を変える | 照合が合わず、また止まる | `tests/Invoke-StopPipelineTests.ps1` |
+| `~/.codex/config.toml` で hooks を無効にする、標準の場所以外の本体や設定を消す、プロセスを止める | **止まらない** | [守備範囲と限界](docs/70-scope.md) |
+| 画面を操作して、本人の窓に承認の文字を打つ | **止まらない** | [残ること](measurements/2026-12-22-easy-approve.md#残ること) |
+| フックを通らない経路や、別のプログラムから承認のファイルを直接作る | **止まらない**。承認のファイルに署名はなく、本人が作ったものと区別できない | 設計（`src/SumiGuard.Approval`） |
+
+したがって「人だけが承認できる」とは言えない。言えるのは「フックに届いた、既知の形の自己承認を止める」までである。根拠の多くは実装と同じ人が考えた合成の例で、未知の書き方での精度は示さない。
+
 ## 残余リスクの扱い
 
 - 未確認の経路は、成功・安全・実行済みへ補完せず、未検証または評価不能として残す。
