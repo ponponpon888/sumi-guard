@@ -81,7 +81,7 @@ v0.9.0-preview / unsigned
 | Claude Code v2.1.353 | 停止を確認 | 停止を確認 | 停止を確認 | [2026-12-19](measurements/2026-12-19-claude-code-stop-docker.md) |
 | Codex CLI 0.179.0 | 停止を確認 | 停止を確認 | 停止を確認 | [2026-12-18](measurements/2026-12-18-s2-codex-stop-docker.md) |
 
-上の2件は v0.4.0-preview を Linux コンテナで実測した結果です。v0.5.0-preview は [普段の Windows](measurements/2026-12-19-windows-daily.md) でも1行導入、Claude Code と Codex の登録、両 AI の強制 push の停止が本人により確認されました。Windows でのファイル書き込みと MCP、新しいコマンド名での実機再検証、Windows 専用テスト24本は未確認です。
+上の2件は v0.4.0-preview を Linux コンテナで実測した結果です。v0.5.0-preview は [普段の Windows](measurements/2026-12-19-windows-daily.md) でも1行導入、Claude Code と Codex の登録、両 AI の強制 push の停止が本人により確認されました。Windows でのファイル書き込みと MCP、新しいコマンド名での実機再検証は未確認です。
 
 v0.6.0-preview の [Linux 合成測定](measurements/2026-12-19-script-inspection.md) は1,063件一致（停止580・通過483）、見逃し・誤検知各0件。別に未対応例5件を確認しました。[Linux 一括配布検証](measurements/2026-12-19-v0.6.0-release-check.md) は Total PASS で、公開済み v0.5.0-preview からの上書き更新も確認しました。
 
@@ -89,7 +89,7 @@ v0.7.0-preview の [Linux 合成測定](measurements/2026-12-20-close-gaps.md) �
 
 v0.8.0-preview の [合成測定](measurements/2026-12-20-write-only-fp.md) は1,276件一致（停止700・通過576）、見逃し・誤検知各0件です。Linux と、Windows PC の Windows PowerShell 5.1 で確認しました。Docker での Linux 一括配布検証は Total PASS を確認し、公開済み v0.7.0-preview からの上書き更新も確認しました。静的解析は、解析ツール自体の内部エラーのときだけ最大2回やり直すようにしました（指摘が出たときは1回で不合格）。この形で通しを10回流し、10回とも Total PASS、やり直しは1回でした。v0.8.0-preview の Windows での導入と、実際の Claude Code・Codex での停止は未確認です。
 
-v0.9.0-preview の [合成測定](measurements/2026-12-22-easy-approve.md) は1,345件一致（停止753・通過592）、見逃し・誤検知各0件です。Linux だけで確認しました。**Windows PowerShell 5.1 と実際の AI での承認の操作は未確認です。**
+v0.9.0-preview の [合成測定](measurements/2026-12-22-easy-approve.md) は1,345件一致（停止753・通過592）、見逃し・誤検知各0件です。Linux と Windows PowerShell 5.1 で確認しました。5.1 では、テスト一式38本（Windows 専用テスト24本を含む）と承認の画面も[確認しました](measurements/2026-12-24-windows-v090-check.md)。**Windows での導入・上書き更新と、実際の Claude Code・Codex での停止と承認の操作は未確認です。**
 
 ## 手動で更新する
 

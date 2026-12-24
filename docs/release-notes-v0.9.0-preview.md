@@ -17,7 +17,8 @@ CAFE LAB 向けの先行版です。**コード署名はありません。** ZIP
 
 - 合成1,345件（停止753・通過592）が一致。規則別見逃し・誤検知0件。STOP パイプライン75/75。Linux の PowerShell 7 で確認しました。[測定記録](https://gitlab.com/shingokumon-group/sumi-guard/-/blob/v0.9.0-preview/measurements/2026-12-22-easy-approve.md)
 - 配布前の Linux 一括検査は Total PASS（コンテナを使わない実行）。公開済み v0.8.0-preview の ZIP を固定 SHA256 で照合し、PATH 競合あり・なしの両方で上書き更新と削除を確認しました。
-- **Windows での導入・更新、Windows PowerShell 5.1 での承認の画面、実際の Claude Code・Codex での停止と承認、Windows 専用試験24本は未確認です。**
+- Windows PowerShell 5.1 では、停止の判定（同じ1,345件）、テスト一式38本（Windows 専用試験24本を含む）、承認の画面を確認しました。[Windows の記録](https://gitlab.com/shingokumon-group/sumi-guard/-/blob/v0.9.0-preview/measurements/2026-12-24-windows-v090-check.md)
+- **Windows での導入・上書き更新と、実際の Claude Code・Codex での停止と承認の操作は未確認です。**
 
 ## 対象外と、まだ止まらない形
 
