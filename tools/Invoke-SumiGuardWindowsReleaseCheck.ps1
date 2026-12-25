@@ -117,7 +117,7 @@ try {
         $ran = $report.totals.stop + $report.totals.pass
         $mistakes = @($report.mistakes | Where-Object { $_ }).Count
         $line = 'cases={0} mistakes={1} timeouts={2} max_ms={3}' -f $ran, $mistakes, $report.timing.timeouts, $report.timing.max_ms
-        Assert-Check ($ran -ge 1345 -and $mistakes -eq 0 -and $report.timing.timeouts -eq 0) $line
+        Assert-Check ($ran -ge 1350 -and $mistakes -eq 0 -and $report.timing.timeouts -eq 0) $line
         $line
     }
 
