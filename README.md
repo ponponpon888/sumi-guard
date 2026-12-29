@@ -91,7 +91,7 @@ v0.8.0-preview の [合成測定](measurements/2026-12-20-write-only-fp.md) は1
 
 v0.9.0-preview の [合成測定](measurements/2026-12-22-easy-approve.md) は1,345件一致（停止753・通過592）、見逃し・誤検知各0件です。Linux と Windows PowerShell 5.1 で確認しました。5.1 では、テスト一式38本（Windows 専用テスト24本を含む）と承認の画面も[確認しました](measurements/2026-12-24-windows-v090-check.md)。**Windows での導入・上書き更新と、実際の Claude Code・Codex での停止と承認の操作は未確認です。**
 
-v0.10.0-preview の [合成測定](measurements/2026-12-24-expression-and-approval-hash.md) は1,350件一致（停止755・通過595）、見逃し・誤検知各0件です。Linux で確認しました。Linux 一括配布検証と同じ検査は、コンテナを使わない実行で Total PASS で、公開済み v0.9.0-preview からの上書き更新も確認しました。**Windows PowerShell 5.1 での判定、Windows での導入・上書き更新、実際の Claude Code・Codex での停止と承認の操作は未確認です。**
+v0.10.0-preview の [合成測定](measurements/2026-12-24-expression-and-approval-hash.md) は1,350件一致（停止755・通過595）、見逃し・誤検知各0件です。Linux と Windows PowerShell 5.1 で確認しました。5.1 では承認の画面も確認しました。Linux 一括配布検証と同じ検査は、コンテナを使わない実行で Total PASS で、公開済み v0.9.0-preview からの上書き更新も確認しました。**Windows での導入・上書き更新、実際の Claude Code・Codex での停止と承認の操作は未確認です。**
 
 ## 手動で更新する
 

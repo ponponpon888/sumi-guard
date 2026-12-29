@@ -58,9 +58,22 @@
 - 比較元を公開済みの v0.9.0-preview に替えた。公開 URL から取った ZIP の SHA256 が固定値と一致し、PATH 競合あり・なしの両方で上書き更新と削除に合格した。
 - 合格に数えていないもの: 止まらないと分かっている例5件、Linux では動かせない24本。
 
+### Windows PowerShell 5.1（2026-12-30 JST）
+
+本人が普通の PowerShell の窓で、`da3ea944149f061837f7c8ffeb7fc61d1b1fe36e` の `tools/Invoke-SumiGuardWindowsReleaseCheck.ps1` を流した。Windows PowerShell 5.1.26100.10248。このあとの変更は文書だけ。
+
+| 項目 | 結果 |
+|---|---|
+| STOP pipeline | PASS 77/77 |
+| Stop corpus | PASS 1,350件、間違い0、時間切れ0、最長450 ms |
+| Approval screen | PASS（y、Enter、番号、`--last`、パイプの y、1回だけ） |
+| 全体 | PASS |
+
+承認の画面は、一時ホームに写したコマンドと合成の入力で確かめた。普段の Guard には触れていない。
+
 ## 確かめていないこと
 
-- **Windows PowerShell 5.1 での動作**。
+- この版での Windows のテスト一式（38本）。v0.9.0-preview では全部合格している。
 - 実際の Claude Code・Codex での停止と承認。
 - Windows での導入と、v0.9.0-preview からの上書き更新（Linux の一時ホームでは確認済み）。
 - 上限の6,000 ms を本当に超える遅い PC での承認。
