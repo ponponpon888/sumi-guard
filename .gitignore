@@ -42,6 +42,7 @@ tokens*.json
 *.sumi-guard-backup-*
 
 # Temporary and editor files
+/dist/
 tmp/
 temp/
 .tmp/

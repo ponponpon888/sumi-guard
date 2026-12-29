@@ -1,0 +1,14 @@
+{
+  "name": "synthetic-script-inspection",
+  "private": true,
+  "scripts": {
+    "test": "node safe.js",
+    "build": "bash safe.sh",
+    "lint": "echo checking",
+    "pretarget": "git status",
+    "target": "node unsafe.js",
+    "posttarget": "echo done",
+    "preprepare-danger": "git push --force origin main",
+    "prepare-danger": "echo local"
+  }
+}

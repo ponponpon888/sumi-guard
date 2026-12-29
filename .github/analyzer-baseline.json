@@ -7,9 +7,9 @@
     "powershell_version": "5.1.26100.33438"
   },
   "rules": {
-    "Information/PSAvoidUsingPositionalParameters": 82,
+    "Information/PSAvoidUsingPositionalParameters": 80,
     "Warning/PSUseShouldProcessForStateChangingFunctions": 36,
-    "Information/PSProvideCommentHelp": 19,
+    "Information/PSProvideCommentHelp": 17,
     "Warning/PSUseSingularNouns": 16,
     "Warning/PSAvoidAssignmentToAutomaticVariable": 12,
     "Warning/PSReviewUnusedParameter": 7,

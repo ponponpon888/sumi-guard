@@ -1,20 +1,18 @@
 # SUMI Guard
 
-> [!IMPORTANT]
-> **Development and releases have moved to GitLab. Get the latest version from [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases).**
->
-> SUMI Guard is now a Windows tool that stops dangerous Claude Code and Codex operations before they run and explains why in Japanese.
-> The code and releases on GitHub (up to v0.2.0-preview) are an older version, last updated in November 2026. The text below describes that older version.
->
-> [Current documentation and installation](https://gitlab.com/shingokumon-group/sumi-guard) · [Issues and requests](https://gitlab.com/shingokumon-group/sumi-guard/-/issues)
-
-[![Windows PowerShell 5.1 CI](https://github.com/ponponpon888/sumi-guard/actions/workflows/windows-powershell-5.1-check.yml/badge.svg)](https://github.com/ponponpon888/sumi-guard/actions/workflows/windows-powershell-5.1-check.yml)
+> [!NOTE]
+> Development happens on [GitLab](https://gitlab.com/shingokumon-group/sumi-guard). This GitHub repository carries the same code as v0.10.0-preview.
+> Check [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases) for the latest version, and report issues and requests on [GitLab](https://gitlab.com/shingokumon-group/sumi-guard/-/issues).
 
 <img src="docs/assets/sumi-guard-social-preview.png" alt="SUMI Guard — Local-First AI Tool Audit" width="100%">
 
 **A local-first audit prototype for Claude Code and Codex pre-tool events on Windows.**
 
 [日本語](README.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Threat model](THREAT_MODEL.md) · [Claude Code compatibility](docs/28-claude-code-hook-compatibility.md)
+
+v0.10.0-preview uses `sumi-guard` for status, test, doctor, update, approval and uninstall. An optional `sumi` alias is installed only when no other `sumi` command is on PATH. Close the agents and run the new one-line installer from the [installation guide](docs/60-install.md) to upgrade from v0.5.0-preview through v0.9.0-preview. Moving a key across different sessions is out of scope. See the [daily Windows measurements](measurements/2026-12-19-windows-daily.md) and [latest synthetic measurements](measurements/2026-12-24-expression-and-approval-hash.md).
+
+For v0.10.0-preview, the stop decisions (1,350 synthetic cases) and the approval screen were [checked on Windows PowerShell 5.1](measurements/2026-12-24-expression-and-approval-hash.md). **Installing or upgrading on Windows, and stopping and approving operations in real Claude Code and Codex sessions, are not yet verified for this version.**
 
 SUMI Guard records host-supplied pre-execution input, assessment output, and independent OS process observations as separate evidence types. Its MONITOR hook never denies execution. Metadata-only recording is the default, so command bodies are not stored unless explicitly enabled.
 
@@ -92,7 +90,7 @@ A 42-second edited recording in Japanese; JSON is excerpted for readability.
 ## Three-minute isolated demo
 
 ```powershell
-git clone https://github.com/ponponpon888/sumi-guard.git
+git clone https://gitlab.com/shingokumon-group/sumi-guard.git
 Set-Location .\sumi-guard
 
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass `
@@ -124,7 +122,7 @@ See [SECURITY.md](SECURITY.md), [THREAT_MODEL.md](THREAT_MODEL.md), and the deta
 
 **Shingo Kumon**
 
-- [GitHub](https://github.com/ponponpon888)
+- [GitLab](https://gitlab.com/shingokumon-group)
 - [Web](https://www.shingokumon.com)
 - [X](https://x.com/shingo_kumon)
 - [Contact](https://www.shingokumon.com/contact)

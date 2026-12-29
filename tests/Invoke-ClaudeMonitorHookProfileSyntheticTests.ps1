@@ -351,7 +351,7 @@ function Get-ChildProcessSnapshot {
     $openProcess = { param($id) [System.Diagnostics.Process]::GetProcessById($id) }
     $readCurrent = {
         param($id)
-        @(Get-CimInstance -ClassName Win32_Process -Filter "ProcessId=$id" -ErrorAction Stop) |
+        @(Get-CimInstance -OperationTimeoutSec 5 -ClassName Win32_Process -Filter "ProcessId=$id" -ErrorAction Stop) |
             Select-Object -First 1
     }
 
@@ -359,7 +359,7 @@ function Get-ChildProcessSnapshot {
     $diagnostics = New-Object System.Collections.Generic.List[object]
     $ok = $true
     try {
-        foreach ($entry in @(Get-CimInstance -ClassName Win32_Process `
+        foreach ($entry in @(Get-CimInstance -OperationTimeoutSec 5 -ClassName Win32_Process `
             -Filter "ParentProcessId=$ParentId" -ErrorAction Stop)) {
 
             if ([string]$entry.Name -notlike 'powershell*') { continue }
@@ -583,7 +583,8 @@ function Invoke-SumiGuardTestProcess {
     $startInfo.Arguments = $Arguments
     $startInfo.UseShellExecute = $false
     $startInfo.CreateNoWindow = $true
-    $startInfo.RedirectStandardInput = [bool]$SendStandardInput
+    # Controls must not inherit a console or the suite runner's input pipe.
+    $startInfo.RedirectStandardInput = $true
     $startInfo.RedirectStandardOutput = $true
     $startInfo.RedirectStandardError = $true
 
@@ -646,6 +647,7 @@ function Invoke-SumiGuardTestProcess {
             }
         }
         $processStarted = $true
+        if (-not $SendStandardInput) { $process.StandardInput.BaseStream.Close() }
         # Both reads start before any wait so a full pipe cannot block the child.
         $stdoutTask = $process.StandardOutput.ReadToEndAsync()
         $stderrTask = $process.StandardError.ReadToEndAsync()
@@ -683,6 +685,7 @@ function Invoke-SumiGuardTestProcess {
         if ($SendStandardInput) {
             $standardInput = $null
             $writeWaitHandle = $null
+            $write = $null
             try {
                 $standardInput = $process.StandardInput
                 # .NET Framework creates StandardInput's StreamWriter at
@@ -733,6 +736,11 @@ function Invoke-SumiGuardTestProcess {
                 throw
             }
             finally {
+                # Closing a StreamWriter flushes the pipe. Do not wait on
+                # a blocked write before terminating its non-reading child.
+                if ($null -ne $write -and -not $write.IsCompleted -and -not $process.HasExited) {
+                    $null = Invoke-ProcessTreeTermination -ProcessId $process.Id -TimeoutMilliseconds $ShutdownTimeoutMilliseconds
+                }
                 if ($null -ne $writeWaitHandle) {
                     try { $writeWaitHandle.Dispose() } catch {
                         Write-Verbose 'Standard input write wait handle was already released.'
@@ -874,6 +882,7 @@ function Invoke-Hook {
     $resultPath = Join-Path $caseRoot 'result.json'
     $null = New-Item -ItemType Directory -Path $caseRoot -Force
 
+    [Console]::Error.WriteLine('SG_STAGE ' + $CaseName)
     $script:stage = $CaseName + '/store-setup'
     $script:assessmentStoreSetupStatus = $null
     Import-Module (Join-Path $projectRoot 'src\SumiGuard.AssessmentStore\SumiGuard.AssessmentStore.psd1') -Force
@@ -1052,6 +1061,7 @@ try {
     # deliberate leftover is not counted against the run.
     try {
         $script:stage = 'assert/orphaned-child-control'
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
         $orphanRoot = Join-Path $workRoot 'orphan-control'
         $null = New-Item -ItemType Directory -Path $orphanRoot -Force
         $orphanScript = Join-Path $orphanRoot 'orphan.cmd'
@@ -1106,10 +1116,11 @@ try {
     # the happy path a real pin of a real process rather than a mock.
     try {
         $script:stage = 'assert/registration-controls'
-        $selfRow = @(Get-CimInstance -ClassName Win32_Process -Filter "ProcessId=$PID" -ErrorAction Stop)[0]
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
+        $selfRow = @(Get-CimInstance -OperationTimeoutSec 5 -ClassName Win32_Process -Filter "ProcessId=$PID" -ErrorAction Stop)[0]
         $selfCreated = [DateTime]$selfRow.CreationDate
         $openSelf = { param($id) [System.Diagnostics.Process]::GetProcessById($id) }
-        $readSelf = { param($id) @(Get-CimInstance -ClassName Win32_Process -Filter "ProcessId=$id" -ErrorAction Stop)[0] }
+        $readSelf = { param($id) @(Get-CimInstance -OperationTimeoutSec 5 -ClassName Win32_Process -Filter "ProcessId=$id" -ErrorAction Stop)[0] }
 
         # CIM initial and recheck values establish this process identity. The
         # retained native handle's start time is checked only against itself.
@@ -1193,11 +1204,12 @@ try {
     # not verify, rather than concluding the process is gone.
     try {
         $script:stage = 'assert/verification-failure-control'
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
         $cannotAsk = Test-RecordedChildGone -ProcessId @($PID) `
             -ReadByProcessId { param($id) throw [System.InvalidOperationException]::new("cim unavailable for $id") } `
             -TimeoutMilliseconds 2000
         $canAsk = Test-RecordedChildGone -ProcessId @($PID) `
-            -ReadByProcessId { param($id) @(Get-CimInstance -ClassName Win32_Process -Filter "ProcessId=$id" -ErrorAction Stop) } `
+            -ReadByProcessId { param($id) @(Get-CimInstance -OperationTimeoutSec 5 -ClassName Win32_Process -Filter "ProcessId=$id" -ErrorAction Stop) } `
             -TimeoutMilliseconds 2000
         $script:stage = 'add/UNAVAILABLE_LOOKUP_IS_NOT_PROOF_OF_TERMINATION'
         Add-Result 'UNAVAILABLE_LOOKUP_IS_NOT_PROOF_OF_TERMINATION' (
@@ -1226,6 +1238,7 @@ try {
     # itself.
     try {
         $script:stage = 'assert/near-miss-identity-control'
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
         $selfHandle = [System.Diagnostics.Process]::GetProcessById($PID)
         try {
             $nearMiss = [pscustomobject]@{
@@ -1274,6 +1287,7 @@ try {
     # taskkill doing it incidentally.
     try {
         $script:stage = 'assert/throw-after-observation-control'
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
         $throwRoot = Join-Path $workRoot 'throw-control'
         $null = New-Item -ItemType Directory -Path $throwRoot -Force
         $throwScript = Join-Path $throwRoot 'sleeper.cmd'
@@ -1308,7 +1322,7 @@ try {
         $confirmation = Test-RecordedChildGone -ProcessId $recordedIds `
             -ReadByProcessId {
                 param($id)
-                @(Get-CimInstance -ClassName Win32_Process -Filter "ProcessId=$id" -ErrorAction Stop |
+                @(Get-CimInstance -OperationTimeoutSec 5 -ClassName Win32_Process -Filter "ProcessId=$id" -ErrorAction Stop |
                     Where-Object { [string]$_.Name -like 'powershell*' })
             } `
             -TimeoutMilliseconds 10000
@@ -1350,6 +1364,7 @@ try {
     # its bytes as Base64; it creates no descendants.
     try {
         $script:stage = 'assert/stdin-bytes-exact-under-utf8-preamble-console'
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
         [byte[]]$exactInput = @(0x7b, 0x7d)
         $rawReader = '$stream = [Console]::OpenStandardInput(); try { $buffer = New-Object byte[] 16; $bytes = New-Object System.Collections.Generic.List[byte]; while (($read = $stream.Read($buffer, 0, $buffer.Length)) -gt 0) { for ($index = 0; $index -lt $read; $index++) { $bytes.Add($buffer[$index]) } }; [Convert]::ToBase64String($bytes.ToArray()) } finally { $stream.Dispose() }'
         $rawReaderEncoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($rawReader))
@@ -1402,6 +1417,7 @@ try {
     # returned success, so the case failed there and passed on fast hosts.
     try {
         $script:stage = 'assert/input-send-early-root-exit-control'
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
         [byte[]]$fixedInput = New-Object byte[] 1048576
         $script:LastObservedChildIds = @()
         $script:LastReapResult = $null
@@ -1517,7 +1533,7 @@ try {
         $pendingWrite = $script:LastStdinWrite
         $confirmation = Test-RecordedChildGone -ProcessId $recordedIds -ReadByProcessId {
             param($id)
-            @(Get-CimInstance -ClassName Win32_Process -Filter "ProcessId=$id" -ErrorAction Stop |
+            @(Get-CimInstance -OperationTimeoutSec 5 -ClassName Win32_Process -Filter "ProcessId=$id" -ErrorAction Stop |
                 Where-Object { [string]$_.Name -like 'powershell*' })
         } -TimeoutMilliseconds 10000
         $pendingOrderHeld = $pendingFixture.events_created -and $pendingFixture.released -and
@@ -1573,6 +1589,7 @@ try {
     # descendant state, even when the root itself exits normally.
     try {
         $script:stage = 'assert/input-send-snapshot-unverified-control'
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
         $unverifiedRun = Invoke-SumiGuardTestProcess -FileName $powerShell51 `
             -Arguments '-NoProfile -NonInteractive -Command "Start-Sleep -Milliseconds 300"' `
             -SendStandardInput -StandardInputBytes ([byte[]]@(0x00)) `
@@ -1611,6 +1628,7 @@ try {
     # deliberate timeout is not counted against the run.
     try {
         $script:stage = 'assert/waiting-child-control'
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
         $sleeper = '"' + $powerShell51 + '" -NoProfile -NonInteractive -Command "Start-Sleep -Seconds 120"'
         $watch = [System.Diagnostics.Stopwatch]::StartNew()
         $controlRun = Invoke-SumiGuardTestProcess `
@@ -1655,6 +1673,7 @@ try {
     #    the absent field.
     try {
         $script:stage = 'assert/claude-accepts'
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
         $accepted = Invoke-Hook -CaseName 'claude-accepts' `
             -EventJson (Get-ClaudeEventJson -Command 'Get-Date')
         $acceptedId = [string](Get-DetailField -Run $accepted -Name 'execution_id')
@@ -1684,6 +1703,7 @@ try {
     #    is not relaxed by the addition of a second profile.
     try {
         $script:stage = 'assert/codex-refuses-claude-shape'
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
         $refused = Invoke-Hook -CaseName 'codex-refuses-claude-shape' -ProfileName 'CODEX_PRETOOLUSE' `
             -EventJson (Get-ClaudeEventJson -Command 'Get-Date')
         $script:stage = 'add/CODEX_PROFILE_STILL_REQUIRES_TURN_ID'
@@ -1694,6 +1714,7 @@ try {
             -Observed (Get-ObservedDiagnostic -Run $refused)
 
         $script:stage = 'assert/codex-default-profile'
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
         $codexDefault = Invoke-Hook -CaseName 'codex-default-profile' -OmitProfile -TrustedRoute `
             -EventJson (Get-CodexEventJson -Command $detectedCommand)
         $script:stage = 'add/CODEX_PROFILE_REMAINS_THE_DEFAULT'
@@ -1715,6 +1736,7 @@ try {
     # 3. A Claude event missing an identity field is still out of range.
     try {
         $script:stage = 'assert/claude-missing-tool-use-id'
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
         $missing = Invoke-Hook -CaseName 'claude-missing-tool-use-id' `
             -EventJson (Get-ClaudeEventJson -Command 'Get-Date' -OmitToolUseId)
         $script:stage = 'add/CLAUDE_PROFILE_REQUIRES_TOOL_USE_ID'
@@ -1724,6 +1746,7 @@ try {
             -Observed (Get-ObservedDiagnostic -Run $missing)
 
         $script:stage = 'assert/claude-blank-session-id'
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
         $blank = Invoke-Hook -CaseName 'claude-blank-session-id' `
             -EventJson (Get-ClaudeEventJson -Command 'Get-Date' -SessionId '   ')
         $script:stage = 'add/CLAUDE_PROFILE_REQUIRES_NONBLANK_SESSION_ID'
@@ -1743,6 +1766,7 @@ try {
     #    that two hosts issuing the same identifiers do not collide.
     try {
         $script:stage = 'assert/execution-id'
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
         $first = Invoke-Hook -CaseName 'exec-id-first' `
             -EventJson (Get-ClaudeEventJson -Command 'Get-Date')
         $second = Invoke-Hook -CaseName 'exec-id-second' `
@@ -1820,6 +1844,7 @@ try {
     #    disagrees with the profile is refused rather than resolved.
     try {
         $script:stage = 'assert/origin-default'
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
         $originRun = Invoke-Hook -CaseName 'origin-default' `
             -EventJson (Get-ClaudeEventJson -Command 'Get-Date')
         $originStore = [string](Get-RunField -Run $originRun -Name 'store_text')
@@ -1869,6 +1894,7 @@ try {
     #    the PowerShell tool name on its own establishes nothing either.
     try {
         $script:stage = 'assert/bash-route-rejected'
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
         $bashTrusted = Invoke-Hook -CaseName 'bash-route-rejected' -TrustedRoute `
             -EventJson (Get-ClaudeEventJson -Command $detectedCommand -ToolName 'Bash')
         $script:stage = 'add/BASH_ROUTE_ASSERTION_IS_REFUSED'
@@ -1881,6 +1907,7 @@ try {
             -Observed (Get-ObservedDiagnostic -Run $bashTrusted)
 
         $script:stage = 'assert/powershell-name-alone'
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
         $psAlone = Invoke-Hook -CaseName 'powershell-name-alone' `
             -EventJson (Get-ClaudeEventJson -Command $detectedCommand -ToolName 'PowerShell')
         $script:stage = 'add/POWERSHELL_TOOL_NAME_ALONE_IS_NOT_TRUSTED'
@@ -1893,6 +1920,7 @@ try {
             -Observed (Get-ObservedDiagnostic -Run $psAlone)
 
         $script:stage = 'assert/powershell-with-route'
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
         $psTrusted = Invoke-Hook -CaseName 'powershell-with-route' -TrustedRoute `
             -EventJson (Get-ClaudeEventJson -Command $detectedCommand -ToolName 'PowerShell')
         $script:stage = 'add/POWERSHELL_TOOL_WITH_ROUTE_ASSERTION_IS_ASSESSED'
@@ -1909,6 +1937,7 @@ try {
         # The PowerShell tool route (docs/45): assessed as PowerShell language,
         # stored under POWERSHELL_COMMAND_V1, never as Windows PowerShell.
         $script:stage = 'assert/powershell-tool-route'
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
         $psTool = Invoke-Hook -CaseName 'powershell-tool-route' -ToolRoute `
             -EventJson (Get-ClaudeEventJson -Command $detectedCommand -ToolName 'PowerShell')
         $psToolStore = [string](Get-RunField -Run $psTool -Name 'store_text')
@@ -1925,6 +1954,7 @@ try {
             -Observed (Get-ObservedDiagnostic -Run $psTool)
 
         $script:stage = 'assert/bash-tool-route-rejected'
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
         $bashTool = Invoke-Hook -CaseName 'bash-tool-route-rejected' -ToolRoute `
             -EventJson (Get-ClaudeEventJson -Command $detectedCommand -ToolName 'Bash')
         $script:stage = 'add/BASH_TOOL_ROUTE_ASSERTION_IS_REFUSED'
@@ -1936,6 +1966,7 @@ try {
             -Observed (Get-ObservedDiagnostic -Run $bashTool)
 
         $script:stage = 'assert/route-assertion-conflict'
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
         $conflict = Invoke-Hook -CaseName 'route-assertion-conflict' -TrustedRoute -ToolRoute `
             -EventJson (Get-ClaudeEventJson -Command $detectedCommand -ToolName 'PowerShell')
         $script:stage = 'add/CONFLICTING_ROUTE_ASSERTIONS_ARE_REFUSED'
@@ -1958,6 +1989,7 @@ try {
     #    assessed under some other name.
     try {
         $script:stage = 'assert/unknown-tool'
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
         $unknownTool = Invoke-Hook -CaseName 'unknown-tool' `
             -EventJson (Get-ClaudeEventJson -Command 'Get-Date' -ToolName 'Write')
         $script:stage = 'add/UNCOLLECTED_TOOL_IS_OUT_OF_RANGE'
@@ -1967,6 +1999,7 @@ try {
             -Observed (Get-ObservedDiagnostic -Run $unknownTool)
 
         $script:stage = 'assert/post-tool-use'
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
         $postToolUse = Invoke-Hook -CaseName 'post-tool-use' `
             -EventJson (Get-ClaudeEventJson -Command 'Get-Date' -HookEventName 'PostToolUse')
         $script:stage = 'add/POST_TOOL_USE_IS_NOT_AN_ENTRY_POINT'
@@ -1986,6 +2019,7 @@ try {
     # 8. Nothing the run leaves behind carries the command text.
     try {
         $script:stage = 'assert/canary'
+        [Console]::Error.WriteLine('SG_STAGE ' + $script:stage)
         $canaryRun = Invoke-Hook -CaseName 'canary' -TrustedRoute `
             -EventJson (Get-ClaudeEventJson -Command ('Get-Content -Path ' + $canary) -ToolName 'PowerShell')
         $script:stage = 'add/NO_ARTEFACT_CONTAINS_COMMAND_TEXT'

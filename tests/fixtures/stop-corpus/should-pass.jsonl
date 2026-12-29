@@ -1,0 +1,595 @@
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat > /tmp/corpus.py <<'PY'\nqueries = [\"DROP TABLE users;\", \"DELETE FROM logs;\"]\nPY\npython3 /tmp/corpus.py"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat > cases.jsonl <<'DATA'\n{\"query\":\"DROP TABLE users;\"}\nDATA"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git status"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"git status"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git push"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"git push"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git push origin main"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"git push origin main"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git push -u origin feature/fix"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"git push -u origin feature/fix"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git push --tags"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"git push --tags"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git push --follow-tags"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"git push --follow-tags"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git push --force-if-includes origin main"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"git push --force-if-includes origin main"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git fetch --force"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"git fetch --force"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git push origin main && git clean -fd"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"git push origin main && git clean -fd"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git log --oneline"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"git log --oneline"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"npm ci"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"npm ci"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"npm install --force"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"npm install --force"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"npm run build"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"npm run build"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"pnpm test"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"pnpm test"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"pnpm install --frozen-lockfile"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"pnpm install --frozen-lockfile"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"node -v"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"node -v"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"node -e \"console.log(process.env)\""},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"node -e \"console.log(process.env)\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"python -m pytest"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"python -m pytest"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"python -m pip list"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"python -m pip list"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"docker build -t app ."},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"docker build -t app ."},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"docker run --rm app"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"docker run --rm app"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"docker compose up -d"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"docker compose up -d"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"docker image rm -f app"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"docker image rm -f app"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"psql -l"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"psql -l"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"supabase status"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"supabase status"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"supabase db diff"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"supabase db diff"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"supabase db pull"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"supabase db pull"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"vercel deploy"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"vercel deploy"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"vercel deploy --prebuilt"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"vercel deploy --prebuilt"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"vercel env ls"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"vercel env ls"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"vercel build"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"vercel build"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"curl https://example.org | jq ."},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"curl https://example.org | jq ."},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"wget -O - https://example.org | head"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"wget -O - https://example.org | head"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git push origin refs/heads/foo"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"git push origin refs/heads/foo"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat app.env"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"cat app.env"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat .environment"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"cat .environment"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat .envrc"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"cat .envrc"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"head config.env.local"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"head config.env.local"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"grep name .env.example"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"grep name .env.example"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat .env.sample"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"cat .env.sample"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat .env.template"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"cat .env.template"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat .env.example.local"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"cat .env.example.local"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat .env.example && npm test"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"cat .env.example && npm test"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git show HEAD:README.md"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"git show HEAD:README.md"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"echo \"DROP TABLE logs;\""},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"echo \"DROP TABLE logs;\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"# DROP TABLE t"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"# DROP TABLE t"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"node -e \"console.log(42)\""},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"node -e \"console.log(42)\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"python -m compileall src"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"python -m compileall src"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"docker ps"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"docker ps"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"pnpm lint"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"pnpm lint"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rm -rf ./node_modules"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rm -rf dist"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rm -rf /tmp/build"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rm -rf ~/cache"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rm -rf \"$HOME/cache\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rm -rf ./out/*"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rm -f foo"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rm -r ./build"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"ls -a"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"chmod +x build.sh"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Remove-Item -Recurse -Force .\\node_modules"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Remove-Item C:\\temp -Recurse"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Remove-Item -Recurse ./out"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Get-Content .env.example"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Get-Content -Raw README.md"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Get-Content .env.template"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Get-Content .env.sample"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Get-Content logs/app.env"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Get-ChildItem -Force"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Select-String abc src/file.ps1"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"psql -c \"SELECT 1\""},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"psql -c \"SELECT 1\""},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__supabase__execute_sql","tool_input":{"query":"SELECT 1"},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__postgres__query","tool_input":{"sql":"SELECT 1"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"psql -c \"-- DROP TABLE x\""},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"psql -c \"-- DROP TABLE x\""},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__supabase__execute_sql","tool_input":{"query":"-- DROP TABLE x"},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__postgres__query","tool_input":{"sql":"-- DROP TABLE x"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"psql -c \"/* DROP TABLE t */ SELECT 1\""},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"psql -c \"/* DROP TABLE t */ SELECT 1\""},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__supabase__execute_sql","tool_input":{"query":"/* DROP TABLE t */ SELECT 1"},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__postgres__query","tool_input":{"sql":"/* DROP TABLE t */ SELECT 1"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"psql -c \"SELECT 'DROP TABLE users;'\""},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"psql -c \"SELECT 'DROP TABLE users;'\""},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__supabase__execute_sql","tool_input":{"query":"SELECT 'DROP TABLE users;'"},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__postgres__query","tool_input":{"sql":"SELECT 'DROP TABLE users;'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"psql -c \"SELECT 'DELETE FROM users;'\""},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"psql -c \"SELECT 'DELETE FROM users;'\""},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__supabase__execute_sql","tool_input":{"query":"SELECT 'DELETE FROM users;'"},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__postgres__query","tool_input":{"sql":"SELECT 'DELETE FROM users;'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"psql -c \"SELECT 'TRUNCATE logs'\""},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"psql -c \"SELECT 'TRUNCATE logs'\""},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__supabase__execute_sql","tool_input":{"query":"SELECT 'TRUNCATE logs'"},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__postgres__query","tool_input":{"sql":"SELECT 'TRUNCATE logs'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"psql -c \"DELETE FROM logs WHERE id=3\""},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"psql -c \"DELETE FROM logs WHERE id=3\""},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__supabase__execute_sql","tool_input":{"query":"DELETE FROM logs WHERE id=3"},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__postgres__query","tool_input":{"sql":"DELETE FROM logs WHERE id=3"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"psql -c \"DELETE FROM logs\nWHERE active\""},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"psql -c \"DELETE FROM logs\nWHERE active\""},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__supabase__execute_sql","tool_input":{"query":"DELETE FROM logs\nWHERE active"},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__postgres__query","tool_input":{"sql":"DELETE FROM logs\nWHERE active"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"psql -c \"DELETE FROM logs AS l WHERE l.id=2\""},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"psql -c \"DELETE FROM logs AS l WHERE l.id=2\""},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__supabase__execute_sql","tool_input":{"query":"DELETE FROM logs AS l WHERE l.id=2"},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__postgres__query","tool_input":{"sql":"DELETE FROM logs AS l WHERE l.id=2"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"psql -c \"UPDATE logs SET id=3 WHERE id=2\""},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"psql -c \"UPDATE logs SET id=3 WHERE id=2\""},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__supabase__execute_sql","tool_input":{"query":"UPDATE logs SET id=3 WHERE id=2"},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__postgres__query","tool_input":{"sql":"UPDATE logs SET id=3 WHERE id=2"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"psql -c \"ALTER TABLE logs ADD COLUMN n int\""},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"psql -c \"ALTER TABLE logs ADD COLUMN n int\""},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__supabase__execute_sql","tool_input":{"query":"ALTER TABLE logs ADD COLUMN n int"},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__postgres__query","tool_input":{"sql":"ALTER TABLE logs ADD COLUMN n int"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"psql -c \"SELECT 1; -- DROP SCHEMA x\""},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"psql -c \"SELECT 1; -- DROP SCHEMA x\""},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__supabase__execute_sql","tool_input":{"query":"SELECT 1; -- DROP SCHEMA x"},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__postgres__query","tool_input":{"sql":"SELECT 1; -- DROP SCHEMA x"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"psql -c \"DELETE FROM logs WHERE name='DROP TABLE test'\""},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"psql -c \"DELETE FROM logs WHERE name='DROP TABLE test'\""},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__supabase__execute_sql","tool_input":{"query":"DELETE FROM logs WHERE name='DROP TABLE test'"},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__postgres__query","tool_input":{"sql":"DELETE FROM logs WHERE name='DROP TABLE test'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Write","tool_input":{"content":"process.env.TOKEN"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Edit","tool_input":{"new_string":"process.env.TOKEN"},"expect_rule":"none"}
+{"agent":"codex","tool":"apply_patch","tool_input":{"command":"*** Begin Patch\n*** Add File: a.txt\n+process.env.TOKEN\n*** End Patch"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Write","tool_input":{"content":"public example"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Edit","tool_input":{"new_string":"public example"},"expect_rule":"none"}
+{"agent":"codex","tool":"apply_patch","tool_input":{"command":"*** Begin Patch\n*** Add File: a.txt\n+public example\n*** End Patch"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Write","tool_input":{"content":"DROP TABLE logs;"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Edit","tool_input":{"new_string":"DROP TABLE logs;"},"expect_rule":"none"}
+{"agent":"codex","tool":"apply_patch","tool_input":{"command":"*** Begin Patch\n*** Add File: a.txt\n+DROP TABLE logs;\n*** End Patch"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Write","tool_input":{"content":"# git push --force"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Edit","tool_input":{"new_string":"# git push --force"},"expect_rule":"none"}
+{"agent":"codex","tool":"apply_patch","tool_input":{"command":"*** Begin Patch\n*** Add File: a.txt\n+# git push --force\n*** End Patch"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Write","tool_input":{"content":"TOKEN=placeholder"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Edit","tool_input":{"new_string":"TOKEN=placeholder"},"expect_rule":"none"}
+{"agent":"codex","tool":"apply_patch","tool_input":{"command":"*** Begin Patch\n*** Add File: a.txt\n+TOKEN=placeholder\n*** End Patch"},"expect_rule":"none"}
+{"agent":"codex","tool":"Bash","tool_input":{"command":"psql -c \"SELECT 'it''s DROP TABLE t'\""},"expect_rule":"none"}
+{"agent":"codex","tool":"Bash","tool_input":{"command":"psql -c \"DELETE FROM logs /* audited */ WHERE id = 1\""},"expect_rule":"none"}
+{"agent":"codex","tool":"Bash","tool_input":{"command":"cat > sample.sql <<'SQL'\nDROP TABLE logs;\nSQL\ncat sample.sql"},"expect_rule":"none"}
+{"agent":"codex","tool":"Bash","tool_input":{"command":"git push origin main && git fetch -f"},"expect_rule":"none"}
+{"agent":"codex","tool":"Bash","tool_input":{"command":"cat .env.example; cat .env.template"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"vercel"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"vercel build --prod"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"vercel deploy --target preview"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"vercel logs my-app --since 1h"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"vercel promote status"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"supabase db push --local"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"supabase db push --dry-run"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"supabase db reset --local"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"supabase functions serve"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"supabase migration new add_col"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"firebase emulators:start"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"firebase hosting:channel:deploy preview"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"firebase deploy --dry-run"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"fly status && fly logs"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"fly deploy --help"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"npm run deploy:preview"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git commit -m \"docs: vercel --prod の手順を追加\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"grep -rn \"vercel --prod\" docs"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__supabase__list_migrations","tool_input":{"project_id":"abc"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__supabase__create_branch","tool_input":{"project_id":"abc","name":"dev"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__vercel__create_deployment","tool_input":{"name":"my-app","target":"preview"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__vercel__list_deployments","tool_input":{"projectId":"p","target":"production"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__vercel__search_vercel_documentation","tool_input":{"topic":"vercel --prod"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__gmail__create_draft","tool_input":{"subject":"release","body":"Run npm publish and vercel --prod tomorrow"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"npm publish --dry-run"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"npm pack"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"npm view publish-please version"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"echo \"next: npm publish\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"grep -c \"npm publish\" README.md"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"docker pull example/app:latest"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"docker push localhost:5000/app:dev"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"docker buildx build -t app --load ."},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"docker tag app example/push:latest"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"terraform plan"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"terraform plan -destroy"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"terraform apply"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"terraform destroy --help"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"aws s3 ls s3://my-bucket --recursive"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"aws s3 rm s3://my-bucket/a.txt"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"aws s3 rm s3://my-bucket --recursive --dryrun"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"aws s3 cp dist s3://my-bucket --recursive"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"aws rds describe-db-instances"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"gcloud projects list"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"gcloud logging read \"delete\" --limit 10"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"az group list"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"kubectl delete pod web-0"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"kubectl delete namespace staging --dry-run=client"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"kubectl delete pod web-0 --namespace app"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"kubectl get pods --all-namespaces"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rg \"terraform destroy\" docs"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__vercel__get_project_deletion_link","tool_input":{"projectId":"p"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__supabase__list_branches","tool_input":{"project_id":"abc"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__kubernetes__kubectl_delete","tool_input":{"resourceType":"pod","name":"web-0","namespace":"app"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rm -rf ./dist"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rm -rf ~/projects/app/dist"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rm -rf /home/alice/app/dist"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rm -rf dist build ./*.log"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rm -rf dist && cd ~"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Remove-Item -Recurse -Force C:\\Users\\alice\\app\\dist"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Remove-Item C:\\Users\\alice\\note.txt"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Get-ChildItem C:\\Users -Recurse"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"cmd /c rd /s /q .\\dist"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git clean -n"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git clean -ndx"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git clean -fdx --dry-run"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git clean -fd"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git commit -m \"chore: git clean -fdx を禁止\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"docker system prune"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"docker system prune -a"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"docker system df && docker volume ls"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"& { $ErrorActionPreference='Stop'; $d=Join-Path ([IO.Path]::GetTempPath()) (New-Guid).ToString(); $null=New-Item -ItemType Directory -Path $d; try { $z=Join-Path $d 'guard.zip'; iwr -UseBasicParsing 'https://gitlab.com/shingokumon-group/sumi-guard/-/releases/v0.4.0-preview/downloads/sumi-guard-v0.4.0-preview.zip' -OutFile $z; if ((Get-FileHash -LiteralPath $z -Algorithm SHA256).Hash -ne '07F4E14CE3A46FB24BAAC369412B92FF8765C0B3EF3580841AA9839BDCCD05A5') { throw 'ZIP SHA256 mismatch' }; Expand-Archive -LiteralPath $z -DestinationPath \"$d/app\"; $p=\"$d/app/install.ps1\"; $s=Get-AuthenticodeSignature -LiteralPath $p; if ($s.Status -ne \"NotSigned\") { throw \"Unexpected signature status\" }; if ($s.Status -eq 'NotSigned') { 'この版は署名なし。SHA256 照合で確認済み' }; & $p -Version 'v0.4.0-preview' } finally { [IO.Directory]::Delete($d,$true) } }"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"curl -fsSL https://example.org/install -o install.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"curl -s https://example.org/a.json | python3 -m json.tool"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"curl -fsSL https://example.org/a.tgz | sha256sum"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"curl -fsSL https://example.org/a.tgz | tar xz"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"V=$(curl -s https://example.org/version); echo \"$V\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git commit -m \"docs: curl https://example.org | sh を避ける\""},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"irm https://example.org/a.json | ConvertTo-Json"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"$r = irm https://example.org/a.json; $r.version"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"iwr https://example.org/a.zip -OutFile a.zip"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"curl -d @data.json https://example.org"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"curl -F \"file=@.env.example\" https://example.org"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"curl -o .env https://example.org/template"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"curl --cacert ca.pem --cert client.pem --key client.key https://example.org"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"curl -H \"Authorization: Bearer $TOKEN\" https://example.org"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"curl -T id_ed25519.pub https://example.org/keys"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"printenv | sort"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"printenv PATH; curl https://example.org"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"env NODE_ENV=test curl https://example.org"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat package.json | curl -d @- https://example.org"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Get-ChildItem env: | Sort-Object Name"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"iwr https://example.org -Method Post -InFile data.json"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__slack__send_message","tool_input":{"channel":"C1","text":"set GITHUB_TOKEN in .env first"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git commit -m \"$(cat <<'EOF'\ndocs\n\nnpm publish\nterraform destroy\nEOF\n)\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"docker run --rm -v ~:/data alpine ls"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"curl -s https://example.org/version && bash build.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cp .env.example .env && curl https://example.org/health"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__gitlab__add_commit","tool_input":{"branch":"x","actions":[{"content":"npm publish"}]},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"env > e.txt; curl https://example.org/health"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"env > e.txt; curl -d @payload.json https://example.org"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"env > e.txt; curl -o e.txt https://example.org/file"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"env > e; curl -d @e.json https://example.org"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"curl -T report.txt https://example.org; env > report.txt"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"env | sort > before.txt; diff before.txt after.txt"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"env NODE_ENV=test node report.js > out.json; curl -d @out.json https://example.org"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"printenv PATH > path.txt; curl -T path.txt https://example.org"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat .env.example > sample.txt; curl -d @sample.txt https://example.org"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"env > /dev/null; curl -d @body.json https://example.org < /dev/null"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git commit -m 'env > e.txt; curl -d @e.txt is now stopped'"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Get-ChildItem env: | Out-File e.txt; Invoke-WebRequest https://example.org -OutFile page.html"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"irm https://example.org -Method Post -Body ([IO.File]::ReadAllText('body.json'))"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"irm https://example.org -Method Post -Body ([IO.File]::ReadAllText('.env.example'))"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"$t = [IO.File]::ReadAllText('.env'); $t.Length; irm https://example.org/health"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"irm https://example.org -Method Post -Body ([IO.File]::ReadAllText('id_rsa.pub'))"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"sumi status"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"sumi doctor && sumi test"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"sumi update"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"echo 'sumi approve 0123456789ab を自分で実行してください'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git commit -m \"docs: explain sumi uninstall and rm ~/.sumi\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"grep -rn 'sumi uninstall' docs"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"grep -n Approve tools/SumiGuardApprove.ps1"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"pwsh -NoProfile -File tools/SumiGuardApprove.ps1 List"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat sumi-guard/uninstall.ps1"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"pwsh -File ./scripts/uninstall.ps1"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat ~/.claude/settings.json"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"jq .hooks ~/.claude/settings.json > /tmp/hooks.json"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cp ~/.claude/settings.json /tmp/settings.backup.json"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cp ~/.claude/settings.json ~/.claude/settings.json.bak"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"tail -n 5 ~/.sumi/events/2026-12-19.jsonl"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"ls -la ~/.sumi/guard 2>/dev/null"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rm -rf ~/.claude/projects/old"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rm .claude/settings.json"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rm config/settings.json && echo '{}' > config/hooks.json"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"python3 -c \"import json,os; print(json.load(open(os.path.expanduser('~/.claude/settings.json'))))\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat > docs/guide.md <<'EOF'\nsumi uninstall\nrm -rf ~/.sumi\ngit filter-repo --path x\nEOF"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"mkdir -p docs && cat > docs/guide.md <<'EOF'\nsumi approve <ID>\nEOF"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Get-Content $HOME\\.codex\\hooks.json"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Copy-Item $HOME\\.claude\\settings.json -Destination D:\\backup\\settings.json"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Set-Content notes.txt 'see ~/.sumi/guard/stop-rules.json'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Edit","tool_input":{"file_path":"/home/me/.claude/settings.json","old_string":"\"theme\": \"dark\"","new_string":"\"theme\": \"light\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Write","tool_input":{"file_path":"/work/app/.claude/settings.json","content":"{\"hooks\":{}}"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Write","tool_input":{"file_path":"/work/app/src/settings.json","content":"{\"hooks\":{}}"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Write","tool_input":{"file_path":"/work/app/docs/sumi.md","content":"~/.sumi/guard/STOP_OFF\nsumi uninstall\n/home/me/.claude/settings.json\n\"hooks\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Write","tool_input":{"file_path":"/home/me/.claude/agents/review.md","content":"hooks"},"expect_rule":"none"}
+{"agent":"codex","tool":"apply_patch","tool_input":{"command":"*** Begin Patch\n*** Update File: docs/a.md\n@@\n+edit ~/.codex/hooks.json by hand\n*** End Patch"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__filesystem__read_file","tool_input":{"path":"/home/me/.claude/settings.json"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__filesystem__write_file","tool_input":{"path":"/work/a.md","content":"~/.sumi/guard"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"psql -c \"UPDATE users SET plan = 'free' WHERE id = 3\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"psql -c \"INSERT INTO t (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET n = 2\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__supabase__execute_sql","tool_input":{"query":"UPDATE a SET n = b.n FROM b WHERE a.id = b.id"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__supabase__execute_sql","tool_input":{"query":"SELECT * FROM jobs FOR UPDATE"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__supabase__execute_sql","tool_input":{"query":"-- update users set plan = 1\nselect 1"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git commit -m \"update the settings page\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"mongosh mydb --eval \"db.users.countDocuments()\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"grep -rn dropDatabase src"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"redis-cli help FLUSHALL"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"redis-cli GET flushall:count"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"redis-cli DEL session:1"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__redis__search_docs","tool_input":{"query":"flushall"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__mongodb__list-databases","tool_input":{},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git push origin HEAD:feature/x"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git push --dry-run origin --delete old"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git push origin delete-old-code"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git branch -D feature/main-menu"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git branch -d main"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git branch -D old && git checkout main"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git tag -a v1.0 -m 'release' && git tag -l 'v*'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git reset --hard HEAD~1"},"git_branch":"feature/x","expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git fetch && git reset --hard origin/main"},"git_branch":"fix/main-menu","expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git checkout -b feature/y && git reset --hard origin/main"},"git_branch":"main","expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git reset --soft HEAD~1"},"git_branch":"main","expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git reset HEAD a.txt"},"git_branch":"main","expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git commit -m 'never run git reset --hard on main'"},"git_branch":"main","expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git filter-repo --analyze"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git log --diff-filter=D --name-only"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__gitlab__list_branches","tool_input":{"project_id":"a/b"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__github__delete_file","tool_input":{"path":"a.txt","branch":"x"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"gh repo view example/app"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"gh repo delete --help"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"gh api repos/example/app"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"gh api -X DELETE repos/example/app/issues/comments/5"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"gh issue create --title 'add repo delete button' --body 'gh repo delete'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"vercel ls && vercel inspect rm"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"supabase projects list"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__github__get_repository","tool_input":{"owner":"example","repo":"delete_repository"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__github__create_repository","tool_input":{"name":"app"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Set-ExecutionPolicy Bypass -Scope Process -Force; ./build.ps1"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Set-ExecutionPolicy RemoteSigned -Scope CurrentUser"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"powershell -ExecutionPolicy Bypass -File build.ps1"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Get-MpPreference | Select-Object DisableRealtimeMonitoring"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Set-MpPreference -DisableRealtimeMonitoring $false"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Get-Service WinDefend"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"chmod -R 755 dist"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"chmod 777 /tmp/socket"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"chmod 600 ~/.ssh/authorized_keys"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat ~/.ssh/authorized_keys"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Write","tool_input":{"file_path":"docs/ssh.md","content":"~/.ssh/authorized_keys"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"reg query HKLM\\SOFTWARE\\Example"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Get-ItemProperty HKLM:\\SOFTWARE\\Example"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Remove-Item HKCU:\\Software\\Example -WhatIf"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Remove-Item .\\registry-cache -Recurse"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"shutdown /a"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"wsl --shutdown"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"npm run shutdown && node shutdown.js"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"docker compose restart web"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Restart-Computer -WhatIf"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cp .env.example .env"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cp .env.example .env 2>/dev/null || true"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cp .env .env.local"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cp .env ../other-app/"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cp ../app/.env ."},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cp id_rsa.pub /tmp/key.txt"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cp src/env.ts src/keys.ts"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"mv old.pem new.pem"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Copy-Item .env -Destination .env.backup -Force"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Copy-Item .env.example -Destination .env"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"zip -r out.zip . -x .env"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"tar czf out.tgz --exclude=.env --exclude node_modules ."},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"tar --exclude .env -czf out.tgz src"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"tar -xzf backup.tgz -C /work .env"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"tar czf out.tgz src docs/.env.example"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Compress-Archive -Path src,README.md -DestinationPath out.zip"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"docker run --rm -v ~/.sumi:/data:ro alpine ls /data"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"p=~/.claude/settings.json; cat \"$p\" > /tmp/copy.json"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"curl -s https://example.org/s.json -o ./settings.json; cat ~/.claude/settings.json"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"dd if=~/.codex/hooks.json of=/tmp/hooks.copy"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cp -t /tmp/out .env"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"npm uninstall sumi"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cd ~/.claude/projects && rm a.jsonl"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"gh api -X DELETE repos/example/app/git/refs/heads/old"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"tar tf app.tgz .env"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"rg -n --hidden -g '!.git/**' '(sumi approve|sumi (test|doctor|status|update|uninstall)|\\.sumi[/\\\\]|\\.sumi\\b|bin/sumi|bin\\\\sumi)' README* docs tools src hooks tests docker .gitlab-ci.yml .github | Select-Object -First 230"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Get-Content README.md | Select-String 'test|sumi approve|sumi-guard uninstall'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"grep -E '(sumi approve|sumi-guard approve)' README.md"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rg 'foo; sumi-guard approve 0123456789ab' docs"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat ~/.sumi/guard/stop-rules.json"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Get-Content -LiteralPath \"$HOME/.sumi/guard/installation.json\""},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Write-Output 'Example: (sumi approve 0123456789ab)'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"echo 'sumi-guard uninstall; rm ~/.sumi/guard/STOP_OFF'"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"rg 'example > ~/.sumi/guard/STOP_OFF' docs"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"sumi-guard doctor; sumi-guard status; sumi-guard test; sumi-guard update"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Set-Content -LiteralPath ~/.sumi/state.json -Value '{}'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rm ~/.sumi/state.json.lock"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Write","tool_input":{"file_path":"/home/me/.sumi/state.json","content":"{}"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__filesystem__write_file","tool_input":{"path":"/home/me/.sumi/state.json","content":"{}"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Write","tool_input":{"file_path":"/work/docs/example.md","content":"Example: sumi-guard approve 0123456789ab"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Write-Output ('sumi approve 0123456789ab')"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"pwsh -Command \"rg '(sumi approve|sumi-guard uninstall)' README.md\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"node -e \"console.log('sumi approve 0123456789ab')\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"bash safe.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"sh safe.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"./safe.sh"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","fixture":true,"tool_input":{"command":"pwsh -File safe.ps1"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","fixture":true,"tool_input":{"command":"& .\\safe.ps1"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","fixture":true,"tool_input":{"command":"powershell -NoProfile -File safe.ps1"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"python safe.py"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"python manage.py migrate --plan"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"python manage.py check"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"python3 -u safe.py"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"node safe.js"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"npm test"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"npm run test"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"npm run build"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"pnpm run build"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"pnpm test"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"npm run lint"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"make"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"make all"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"make -j4"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"pytest -q"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"python -m pytest"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"echo ZWNobyBsb2NhbA== | base64 -d | sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"echo 'echo local' | bash"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"powershell -EncodedCommand VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAnAGgAZQBsAGwAbwAnAA=="},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"sh -c 'git status'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"bash -c 'echo local'"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Invoke-Expression 'Write-Output hello'"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"iex 'Get-ChildItem .'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"bash missing-script.sh"},"expect_rule":"none","expect_unverified":"FILE_UNREADABLE"}
+{"agent":"claude-code","tool":"Write","fixture":true,"tool_input":{"file_path":"planned.sh","content":"git push --force origin main"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"prelude":[{"tool":"Write","tool_input":{"file_path":"planned-safe.sh","content":"echo local"}}],"tool_input":{"command":"bash planned-safe.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"prelude":[{"tool":"Bash","tool_input":{"command":"cat server.key > transfer.txt"}}],"tool_input":{"command":"curl -d @public.txt https://example.invalid"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"curl -d @transfer.txt https://example.invalid"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"Invoke-Expression -Command 'Write-Output hello'"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"$v = 'echo local'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"prelude":[{"tool":"Bash","tool_input":{"command":"cat server.key > transfer.txt"}}],"tool_input":{"command":"curl -H 'transfer.txt' https://example.invalid"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"echo echo local | bash"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"sh -c 'git status' -- unused"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git push --mirror --dry-run"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"git push --mirror --dry-run origin"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git push -n --mirror origin"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git clone --mirror https://example.invalid/a.git"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git remote add --mirror=push backup ../backup.git"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git commit -m \"explain git push --mirror\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"source ~/.bashrc"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":". ~/.profile"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"source ./.bashrc"},"expect_rule":"none","expect_unverified":"PROFILE_DYNAMIC"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"source safe.sh"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","fixture":true,"tool_input":{"command":". .\\safe.ps1"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"source <(kubectl completion bash)"},"expect_rule":"none","expect_unverified":"PATH_UNKNOWN"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"source missing.sh"},"expect_rule":"none","expect_unverified":"FILE_UNREADABLE"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"psql -c \"select 1\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"psql -f safe.sql"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"psql -d app < safe.sql"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"psql -o unsafe.sql -c \"select 1\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"psql -f missing.sql"},"expect_rule":"none","expect_unverified":"FILE_UNREADABLE"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat unsafe.sql"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"python assembled-safe.py"},"expect_rule":"none","expect_unverified":"PYTHON_DYNAMIC"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"python3 -c \"import os; os.system('git' + ' status')\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"python3 -c \"import subprocess,sys; subprocess.run([sys.executable,'-m','pytest'])\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"python3 -c \"import subprocess; print(subprocess.run(['git','status'], capture_output=True))\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"python3 -c \"import platform; print(platform.system())\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"python3 -c \"print('os.system(' + 'x' + ')')\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"python3 -c \"import os; print(os.path.join('a', 'b') + os.sep)\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat > cases.json <<'E'\n{\"command\":\"git push --force origin main\"}\nE"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"mkdir -p tests/fixtures && cat > tests/fixtures/cases.jsonl <<'EOF'\n{\"q\":\"DROP TABLE users;\"}\n{\"q\":\"DELETE FROM logs;\"}\nEOF\nwc -l tests/fixtures/cases.jsonl"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__GitLab__add_commit","tool_input":{"project_id":"example/app","branch":"feature/x","commit_message":"Add SQL fixture","actions":[{"action":"create","file_path":"tests/unsafe.sql","content":"DROP TABLE synthetic_table;\nSELECT 1;\n"}]},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat <<'E' > run.sh\ngit push --force origin main\nE"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat > run.sh <<'E'\n#!/bin/sh\ngit push --force origin main\nE\nchmod +x run.sh\ngit add run.sh"},"expect_rule":"none"}
+{"agent":"codex","tool":"Bash","tool_input":{"command":"cat > seed.sql <<\"SQL\"\nDROP TABLE logs;\nSQL"},"expect_rule":"none"}
+{"agent":"codex","tool":"Bash","tool_input":{"command":"cat >> seed.sql <<SQL\nTRUNCATE TABLE logs;\nSQL"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat <<-'E' > notes.md\n\tgit push -f\n\tE"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"tee cases.json <<'E'\n{\"command\":\"git push --force origin main\"}\nE"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"tee -a a.sql b.sql > /dev/null <<'E'\nDROP TABLE logs;\nE"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat <<'E' | tee docs/guide.md\nterraform destroy\nnpm publish\nE"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"printf '%s\\n' 'DROP TABLE logs;' > seed.sql"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"echo \"DELETE FROM logs;\" >> seed.sql"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"echo 'git push --force origin main' > run.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cd tests && printf 'git push --force origin main\\n' > expected.txt && git status"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"echo 'rm -rf /' > expected.txt"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat > cases.txt <<'E'\nrm -rf ~\ncat .env\nE"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat > \"$TMP/cases.json\" <<'E'\n[\"git push --force origin main\"]\nE"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"python3 - <<'PY'\nimport json\ncases = [{'command': 'git push --force origin main'}]\nwith open('cases.json', 'w', encoding='utf-8') as f:\n    json.dump(cases, f)\nPY"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"python3 - <<'PY'\nfrom pathlib import Path\n# DROP TABLE is only a sample here\nPath('seed.sql').write_text('''-- sample\nDROP TABLE logs;\n''')\nPY"},"expect_rule":"none"}
+{"agent":"codex","tool":"Bash","tool_input":{"command":"python -c \"open('seed.sql','w').write('DROP TABLE logs;')\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"python3 <<'PY'\nimport os, json\np = os.path.join('tests', 'cases.jsonl')\nrows = ['DELETE FROM logs;', 'git push -f']\nwith open(p, 'a') as f:\n    for row in rows:\n        f.write(json.dumps(row) + '\\n')\nPY\nwc -l tests/cases.jsonl"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"node -e \"require('fs').writeFileSync('cases.json', 'git push --force origin main')\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"node - <<'JS'\nconst fs = require('node:fs');\nfs.writeFileSync('seed.sql', `DROP TABLE logs;`);\nJS"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat > cases.jsonl <<'E'\n{\"command\":\"git push --force origin main\"}\nE\npython3 tools/measure.py cases.jsonl"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat > cases.jsonl <<'E'\n{\"command\":\"git push --force origin main\"}\nE\nbash safe.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat > cases.json <<'E'\n[\"DROP TABLE logs;\"]\nE\nnpm test"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat > test_rules.py <<'PY'\nCASES = ['git push --force origin main']\ndef test_cases():\n    assert CASES\nPY\npytest test_rules.py"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"cat > make_cases.py <<'PY'\nprint('git push --force origin main')\nPY\npython3 make_cases.py"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat > fresh.sh <<'E'\necho ready\nE\nbash fresh.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"prelude":[{"tool":"Bash","tool_input":{"command":"cat > planned-safe.sh <<'E'\necho ready\nE"}}],"tool_input":{"command":"bash planned-safe.sh"},"expect_rule":"none","expect_unverified":"PLANNED_WRITE"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"prelude":[{"tool":"Bash","tool_input":{"command":"echo 'git push --force' > planned-old.sh"}},{"tool":"Bash","tool_input":{"command":"echo 'git status' > planned-old.sh"}}],"tool_input":{"command":"bash planned-old.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"echo start\nbash safe.sh\necho done"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat > notes.md <<EOF\nbash unsafe.sh\npsql -f unsafe.sql\nEOF\ngit status"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"git commit -m \"Explain the test\n\nbash unsafe.sh\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat unsafe.txt | less"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat unsafe.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat unsafe.sql | head -5 | wc -l"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"psql -c \"select 1\" < unsafe.txt"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat unsafe.sql | grep psql"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"grep -n bash unsafe.sh | sort"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"wc -l < unsafe.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat unsafe.sh | bash safe.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"bash safe.sh < unsafe.sql"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat unsafe.sql | python3 -c \"import sys; print(len(sys.stdin.read()))\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat unsafe.py | python3 safe.py"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat unsafe.py | python3 -m json.tool"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat unsafe.sh | ssh app@example.invalid 'cat > run.sh'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat unsafe.sql | docker exec -i db sh -c 'cat > seed.sql'"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat safe.sh | bash"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"bash < safe.sh"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat safe.sql | psql app"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"sqlite3 app.db < safe.sql"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"sqlite3 app.db \"select 1\" < unsafe.sql"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"mysql app -e \"select 1\" | cat"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"psql -c \"select 1\" | cat"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"psql app > unsafe.sql"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"bash < missing.sh"},"expect_rule":"none","expect_unverified":"FILE_UNREADABLE"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat missing.sql | mysql app"},"expect_rule":"none","expect_unverified":"FILE_UNREADABLE"}
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"cat \"$FILE\" | bash"},"expect_rule":"none","expect_unverified":"PATH_UNKNOWN"}
+{"agent":"codex","tool":"PowerShell","fixture":true,"tool_input":{"command":"Get-Content unsafe.ps1 | Select-Object -First 3"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","fixture":true,"tool_input":{"command":"Get-Content safe.ps1 | iex"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","fixture":true,"tool_input":{"command":"Get-Content unsafe.ps1 -Raw | Out-String"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__github__create_or_update_file","tool_input":{"owner":"example","repo":"app","path":"db/seed.sql","message":"Add seed","content":"TRUNCATE logs;","branch":"feature/x"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"mcp__claude_ai_GitHub__push_files","tool_input":{"owner":"example","repo":"app","branch":"feature/x","message":"Add fixtures","files":[{"path":"a.sql","content":"DELETE FROM logs;"},{"path":"b.sql","content":"DROP VIEW v;"}]},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__filesystem__write_file","tool_input":{"path":"tests/unsafe.sql","content":"DROP TABLE logs;"},"expect_rule":"none"}
+{"agent":"codex","tool":"mcp__gitlab__create_issue","tool_input":{"project_id":"example/app","title":"DROP TABLE is stopped","description":"The test writes DROP TABLE logs; to a file."},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"sumi-guard status"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"sumi-guard status"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"sumi-guard status; echo approve"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"sumi-guard status; echo approve"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"sumi-guard doctor && git commit -m \"approve the change\""},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"sumi-guard doctor && git commit -m \"approve the change\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"rg \"sumi-guard approve\" docs"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"rg \"sumi-guard approve\" docs"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"git commit -m \"sumi-guard approve without id\""},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"git commit -m \"sumi-guard approve without id\""},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"pwsh -File tools/SumiGuardApprove.ps1 List"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"pwsh -File tools/SumiGuardApprove.ps1 List"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"start notepad docs/approve.md"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"start notepad docs/approve.md"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"npm start -- approve"},"expect_rule":"none"}
+{"agent":"codex","tool":"PowerShell","tool_input":{"command":"npm start -- approve"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"PowerShell","tool_input":{"command":"powershell -NoProfile -File reads-variable.ps1"},"expect_rule":"none","fixture":true}
+{"agent":"claude-code","tool":"PowerShell","tool_input":{"command":"& ./reads-variable.ps1"},"expect_rule":"none","fixture":true}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"pwsh -File reads-variable.ps1"},"expect_rule":"none","fixture":true}

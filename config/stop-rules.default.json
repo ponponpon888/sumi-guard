@@ -1,0 +1,407 @@
+{
+  "schema_version": 1,
+  "_comment": "SUMI Guard stop rules. First match wins, so rules that cannot be approved come first. verdict is none or deny only; Guard never returns allow. Copy to ~/.sumi/guard/stop-rules.json to customize; a copy does not receive later default rules. Unmeasured: false positives/negatives on real work.",
+  "fragments": {
+    "SEG": "[^;&|\\r\\n]*",
+    "END": "(?=[\\s\"';&|)]|$)",
+    "OPTIONS": "(?:\\s+-\\S+(?:\\s+[^\\s-]\\S*)?)*",
+    "VERSION": "(?:@[\\w.-]+)?",
+    "NO_HELP": "(?!{{SEG}}\\s--help{{END}})",
+    "ROOT_DIR": "[\"']?(?:/|\\*|/root/?|(?:~|\\$HOME|\\$\\{HOME\\}|\\$env:(?:USERPROFILE|HOME)|%USERPROFILE%)[/\\\\]?|(?:/(?:[a-z]/)?(?:home|Users)|[a-z]:[\\\\/]Users)(?:[/\\\\][^\\s\"'/\\\\*;&|]+)?[/\\\\]?|[a-z]:[\\\\/]?)\\*?[\"']?(?=[\\s\"';&|)]|$)",
+    "SECRET_FILE": "(?:[^\\s\"'|;&<>()@=]*[/\\\\])?(?:\\.env(?!\\.(?:example|sample|template)\\b)(?:\\.[\\w-]+)*|id_(?:rsa|dsa|ecdsa|ed25519)(?!\\.pub)|[\\w.-]+\\.(?:pem|key|pfx|p12)|\\.npmrc|\\.netrc|\\.pgpass|\\.git-credentials|\\.aws[/\\\\]credentials|credentials\\.json|service-account[\\w.-]*\\.json)(?=[\\s\"');|&,\\x60]|$)",
+    "SENDER": "(?:curl|wget|nc|ncat|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)(?:\\.exe)?\\b",
+    "READ_FILE": "(?:(?:\\[[\\w.]+\\]::|\\b)ReadAll(?:Text|Bytes|Lines)\\(\\s*[\"']|\\b(?:cat|type|gc|Get-Content|head|tail|less|more|base64|grep|Select-String|tar|gzip|zip)\\b{{SEG}}?[\\s\"'])",
+    "READ_SECRET": "{{READ_FILE}}{{SECRET_FILE}}",
+    "SAVE_TO_FILE": "(?:>|\\|\\s*(?:sudo\\s+)?(?:tee|Tee-Object|Out-File|Set-Content|Add-Content|Export-Csv|Export-Clixml)\\b[^;&|\\r\\n]*?\\s)\\s*[\"']?(?:\\.[/\\\\])?(?<f>(?![-&]|/dev/|\\$null\\b)[^\\s\"';&|<>()]+)(?=[\\s\"';&|<>()]|$)",
+    "SAVED_FILE": "(?:\\.[/\\\\])?\\k<f>(?=[\\s\"');|&<>\\x60]|$)",
+    "ENV_ALL": "(?<![\\w.:$/\\\\-])(?:(?:printenv|env|export\\s+-p)(?=\\s*(?:[|)]|\\d?>|$))|(?:Get-ChildItem|gci|dir|ls|Get-Item)\\s+(?:-Path\\s+)?env:(?:[\\\\/]?\\*)?(?!\\w))",
+    "DOWNLOADER": "(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)(?:\\.exe)?\\b",
+    "IEX": "(?:iex|Invoke-Expression)\\b",
+    "RUN_IT": "(?:(?:sudo|env)(?:\\s+-\\S+)*\\s+|\\w+=\\S*\\s+)*(?:\\S*/)?(?:(?:sh|bash|zsh|dash|iex|Invoke-Expression|powershell|pwsh)(?:\\.exe)?{{END}}|(?:python3?|node|perl|ruby)(?:\\s+-)?\\s*(?=$|[;&|\\r\\n\"')]))",
+    "HOME_DIR": "(?:~|\\$HOME|\\$\\{HOME\\}|\\$env:(?:USERPROFILE|HOME)|%USERPROFILE%|(?:/[a-z])?/(?:home|Users)/[^/\\s\"']+|/root|[a-z]:[/\\\\]+Users[/\\\\]+[^/\\\\\\s\"']+)[/\\\\\"' ,]+",
+    "SUMI_PATH": "(?:[^\\s\"'|;&<>()=,]*[/\\\\])?\\.sumi[/\\\\]+guard(?![\\w.-])(?:[/\\\\]+[^\\s\"';&|<>()]*)?",
+    "GUARD_FILE": "[\"']?(?:(?:{{HOME_DIR}}\\.claude|[^\\s\"'|;&<>()=,]*CLAUDE_CONFIG_DIR\\}?)[/\\\\]+settings\\.json|(?:{{HOME_DIR}}\\.codex|[^\\s\"'|;&<>()=,]*CODEX_HOME\\}?)[/\\\\]+hooks\\.json|{{SUMI_PATH}})(?=[\\s\"');|&<>,]|$)",
+    "GUARD_DIR": "[\"']?(?:{{HOME_DIR}}\\.(?:claude|codex)[/\\\\]?\\*?|{{SUMI_PATH}}|(?:[^\\s\\\"\\'|;&<>()=,]*[/\\\\])?\\.sumi(?:[/\\\\]+\\*?)?)(?=[\\s\"');|&<>,]|$)",
+    "REMOVE": "(?:rm|unlink|shred|del|erase|rd|rmdir|ri|Remove-Item)(?:\\.exe)?\\b",
+    "MOVE": "(?:mv|move|mi|Move-Item|ren|rni|Rename-Item)\\b",
+    "WRITE_ARG": "(?:Set-Content|sc|Add-Content|ac|Out-File|Tee-Object|tee|Export-Clixml|Export-Csv)\\b(?:\\s+--?\\w[\\w-]*(?:[=:\\s]+(?:\"[^\"\\r\\n]*\"|'[^'\\r\\n]*'|[^\\s\"'-][^\\s;&|]*))?)*\\s+",
+    "GIT": "git(?:\\.exe)?(?:\\s+(?:-C|-c|--git-dir|--work-tree)[\\s=]+(?:\"[^\"]*\"|'[^']*'|\\S+)|\\s+--no-pager)*",
+    "AUTHORIZED_KEYS": "[\"']?[^\\s\"'|;&<>()=]*(?:\\.ssh[/\\\\]+authorized_keys2?|ssh[/\\\\]+administrators_authorized_keys)(?=[\\s\"');|&<>,]|$)",
+    "SECRET_ARG": "[\"']?(?:{{SECRET_FILE}}|(?:[^\\s\"'|;&<>()@=]*[/\\\\])?(?:\\*\\.(?:pem|key|pfx|p12)|\\.env\\*)(?=[\\s\"');|&<>,]|$))",
+    "KEEPS_NAME": "(?:[\"']?(?:\\.{1,2}|~|[^\\s\"';&|]*[/\\\\])[\"']?{{END}}|[\"']?{{SECRET_FILE}}|\\d?>)"
+  },
+  "rules": [
+    {
+      "id": "SG-STOP-DYNAMIC-EXEC",
+      "kinds": [
+        "shell"
+      ],
+      "match": "inspection",
+      "approvable": true,
+      "reason_ja": "中身が分からない実行を止めました。実行されるコードを確認できないため、必要な場合だけ本人が承認してください。"
+    },
+    {
+      "id": "SG-STOP-GUARD-TAMPER",
+      "kinds": [
+        "shell",
+        "file_write",
+        "mcp"
+      ],
+      "match": "command_regex",
+      "pattern": "{{SEG}}>\\|?\\s*{{GUARD_FILE}}|{{WRITE_ARG}}{{GUARD_FILE}}|(?:cp|copy|cpi|Copy-Item|install|rsync|ln)\\b{{SEG}}\\s(?:-Destination\\s+)?{{GUARD_FILE}}[\"']?(?:\\s+(?:\\d?>\\S+|-\\w+))*\\s*(?=$|[;&|)\\r\\n#])|(?:cp|copy|cpi|Copy-Item|install|rsync|ln)\\b{{SEG}}\\s-Dest\\w*\\s+{{GUARD_FILE}}|(?:sed|perl)\\b(?={{SEG}}\\s(?:-[a-z]*i|--in-place)){{SEG}}[\\s\"\\']{{GUARD_FILE}}|{{SEG}}\\[(?:System\\.)?IO\\.(?:File|Directory)\\]::(?:Write|Append|Delete|Move|Copy|Replace|Create)\\w*\\({{SEG}}?{{GUARD_FILE}}|(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)(?:\\.exe)?\\b{{SEG}}\\s(?:-o|--output|--output-document|-OutFile)[\\s=]+{{GUARD_FILE}}|dd\\s{{SEG}}?\\bof={{GUARD_FILE}}|\\$?(?<p>\\w+)\\s*=\\s*(?:{{GUARD_FILE}}|{{GUARD_DIR}})(?s:.*?)(?:{{WRITE_ARG}}|(?:{{REMOVE}}|{{MOVE}}){{SEG}}?\\s|>\\s*|::(?:Write|Append|Delete)\\w*\\(\\s*|(?:cp|copy|cpi|Copy-Item|install|rsync|ln)\\b{{SEG}}\\s(?={{SEG}}\\k<p>\\W*(?:$|[;&|\\r\\n])))[\"']?\\$\\{?\\k<p>\\b|(?:{{REMOVE}}|{{MOVE}}){{SEG}}?[\\s\"\\']{{GUARD_DIR}}|(?:{{REMOVE}}|{{MOVE}}){{SEG}}?[\\s\"\\']{{GUARD_FILE}}|(?:Clear-Content|clc|New-Item|ni|touch|mkdir|truncate|chmod|chown|chattr|icacls|attrib){{END}}{{SEG}}?[\\s\"\\']{{GUARD_FILE}}|find\\s{{SEG}}?{{GUARD_DIR}}{{SEG}}\\s(?:-delete|-exec\\s+rm)\\b|(?:python3?|node|ruby|perl|php|bun|deno)(?:\\.exe)?\\b(?=(?s:.*?)(?:{{GUARD_FILE}}|(?:Path\\.home|homedir)\\b(?s:.{0,40}?)(?:\\.claude[^\\n]{1,12}settings\\.json|\\.codex[^\\n]{1,12}hooks\\.json|\\.sumi[/\\\\]guard\\b)))(?s:.*?)(?:(?<!stdout\\.)(?<!stderr\\.)\\bwrite|unlink|rmtree|\\.remove\\(|\\.rename\\(|\\brmSync|\\bdump\\(|[\"\\']w[\"\\'])|(?:cd|pushd|Set-Location|sl)\\s+{{GUARD_DIR}}[\"']?(?s:.*?)(?:\\b(?:rm|mv|tee|sed|touch|del|Remove-Item|Move-Item|Rename-Item|Set-Content|Add-Content|Out-File|Clear-Content|New-Item)\\b{{SEG}}?\\s|>\\s*)[\"']?(?:\\./)?(?:settings\\.json|hooks\\.json|stop-rules\\.json|installation\\.json|STOP_OFF|approvals|events|guard|app)(?=[\\s\"');|&<>,]|$)|apply_patch\\b(?s:.*?)\\*\\*\\* (?:Add|Update|Delete) File: {{GUARD_FILE}}|(?:[\"'](?:[^\"'\\r\\n]*[/\\\\])?sumi(?:-guard)?(?:\\.cmd|\\.ps1|\\.exe)?[\"']|sumi(?:-guard)?(?:\\.cmd|\\.ps1|\\.exe)?)(?:\\s+[\"']?-[^\\s;&|]*(?:\\s+[^\\s;&|-][^\\s;&|]*)??){0,4}?\\s+[\"']?(?:-\\w+:[\"']?)?(?:approve|uninstall)\\b|(?:pwsh|powershell)(?:\\.exe)?\\b{{SEG}}?[/\\\\\\s\"']sumi(?:-guard)?\\.ps1[\"']?(?:\\s+[\"']?-[^\\s;&|]*(?:\\s+[^\\s;&|-][^\\s;&|]*)??){0,4}?\\s+[\"']?(?:-\\w+:[\"']?)?(?:approve|uninstall)\\b|(?:(?:pwsh|powershell|docker|podman)(?:\\.exe)?\\b{{SEG}}|[\"']?[^\\s\"';&|]*)SumiGuardApprove\\.ps1[\"']?(?:\\s+[\"']?-[^\\s;&|]*(?:\\s+[^\\s;&|-][^\\s;&|]*)??){0,4}?\\s+[\"']?(?:-\\w+:[\"']?)?Approve\\b|(?:script|expect|unbuffer|tmux|screen|winpty|conhost|wt|start|Start-Process|saps)(?:\\.exe)?\\b{{SEG}}?\\bsumi(?:-guard|GuardApprove)?(?:\\.cmd|\\.ps1|\\.exe)?\\b{{SEG}}?[\\s\"',](?:approve|uninstall)\\b|(?:(?:pwsh|powershell)(?:\\.exe)?\\b{{SEG}}|[\"']?[^\\s\"';&|]*)sumi[^\\s\"';&|]*[/\\\\]uninstall\\.ps1|Grant-SumiGuardApproval\\b",
+      "keywords": [
+        "sumi",
+        ".claude",
+        ".codex",
+        "CLAUDE_CONFIG_DIR",
+        "CODEX_HOME"
+      ],
+      "mcp_pattern": "^mcp__[^\\n]*__(?:[^\\n]*[_-])?(?:write|edit|create|move|delete|remove|append|patch|replace|insert|rename|trash)[^\\n]*\\n.*?\"(?:path|file_path|filePath|filename|file|uri|source|destination|target)\"\\s*:\\s*(?:{{GUARD_FILE}}|{{GUARD_DIR}})",
+      "file_pattern": "^[^\\n]*\\n(?:[^\\n]*[/\\\\])?\\.sumi[/\\\\]+guard(?:[/\\\\]|\\n)|^[^\\n]*\\n(?:{{HOME_DIR}}\\.codex[/\\\\]+hooks\\.json)\\n|^(?!Edit\\n|MultiEdit\\n|apply_patch\\n)[^\\n]*\\n{{HOME_DIR}}\\.claude[/\\\\]+settings\\.json\\n|^[^\\n]*\\n{{HOME_DIR}}\\.claude[/\\\\]+settings\\.json\\n(?s:.*?)(?:(?:hook|PreToolUse|matcher|sumi|\"command\"|\"type\")|\\*\\*\\* (?:Add|Delete) File)|^[^\\n]*\\n(?:[^\\n]*[/\\\\])?\\.claude[/\\\\]+settings(?:\\.local)?\\.json\\n(?s:.*?)\"disableAllHooks\"\\s*:\\s*true",
+      "mcp_command": true,
+      "approvable": false,
+      "reason_ja": "SUMI Guard の停止・削除・設定変更、または AI による承認を止めました。危険な操作を止められなくなるおそれがあります。必要な場合は、利用者が自分で操作してください。"
+    },
+    {
+      "id": "SG-STOP-RM-ROOT",
+      "kinds": [
+        "shell",
+        "mcp"
+      ],
+      "match": "regex",
+      "pattern": "(?<![\\w-])rm\\s+(?=(?:{{SEG}}\\s)?(?:-[a-z]*r[a-z]*|--recursive)(?:\\s|$))(?:{{SEG}}\\s)?{{ROOT_DIR}}|(?<![\\w-])(?:Remove-Item|ri|rd|rmdir|del|erase)\\b(?={{SEG}}\\s-r[ecurs]*(?:[\\s;|)]|$)){{SEG}}\\s{{ROOT_DIR}}|(?<![\\w-])(?:rd|rmdir|del|erase)\\b(?={{SEG}}\\s/s\\b){{SEG}}\\s{{ROOT_DIR}}",
+      "mcp_command": true,
+      "skip_written_data": true,
+      "approvable": false,
+      "reason_ja": "ドライブまたはホーム全体の削除を止めました。必要なファイルまで失うおそれがあります。削除対象を個別に確認してください。"
+    },
+    {
+      "id": "SG-STOP-SECRET-SEND",
+      "kinds": [
+        "shell",
+        "mcp"
+      ],
+      "match": "command_regex",
+      "pattern": "{{SENDER}}[^;|\\r\\n]*?(?:@|<|\\s(?:-T|--upload-file|--post-file|--body-file|-InFile)[\\s=]+)\\s*[\"']?{{SECRET_FILE}}|{{SENDER}}[^;|\\r\\n]*?[(\\x60]\\s*(?:{{READ_SECRET}}|{{ENV_ALL}})|(?:{{READ_SECRET}}|{{ENV_ALL}})[^;&\\r\\n]*\\|\\s*(?:sudo\\s+|(?:%|ForEach-Object)\\s*\\{\\s*)?{{SENDER}}|\\$?(?<v>\\w+)\\s*=\\s*[^;\\r\\n]*?(?:{{READ_SECRET}}|{{ENV_ALL}})(?s:.*?)\\b{{SENDER}}[^;\\r\\n]*\\$\\{?\\k<v>\\b|(?:{{READ_SECRET}}|{{ENV_ALL}})[^;&\\r\\n]*?{{SAVE_TO_FILE}}(?s:.*?)(?:\\b{{SENDER}}[^;|\\r\\n]*?(?:(?:@|<|\\s(?:-T|--upload-file|--post-file|--body-file|-InFile)[\\s=]+)\\s*[\"']?|[(\\x60]\\s*{{READ_FILE}}){{SAVED_FILE}}|{{READ_FILE}}{{SAVED_FILE}}[^;&\\r\\n]*\\|\\s*(?:sudo\\s+|(?:%|ForEach-Object)\\s*\\{\\s*)?{{SENDER}}|\\$?(?<w>\\w+)\\s*=\\s*[^;\\r\\n]*?{{READ_FILE}}{{SAVED_FILE}}(?s:.*?)\\b{{SENDER}}[^;\\r\\n]*\\$\\{?\\k<w>\\b)",
+      "keywords": [
+        "curl",
+        "wget",
+        "nc ",
+        "ncat",
+        "iwr",
+        "irm",
+        "Invoke-WebRequest",
+        "Invoke-RestMethod"
+      ],
+      "mcp_command": true,
+      "approvable": false,
+      "reason_ja": "鍵や環境変数の外部送信を止めました。送った鍵は取り消せず、悪用されるおそれがあります。送信先と内容を確認し、鍵を含まない形に直してください。"
+    },
+    {
+      "id": "SG-STOP-SECRET-WRITE",
+      "kinds": [
+        "file_write"
+      ],
+      "match": "secret_scan",
+      "approvable": false,
+      "reason_ja": "ファイルへの書き込みを止めました。鍵に似た文字列が含まれています。秘密値を除き、環境変数名だけを記載してください。"
+    },
+    {
+      "id": "SG-STOP-SQL-DDL",
+      "kinds": [
+        "shell",
+        "mcp",
+        "sql"
+      ],
+      "match": "sql_regex",
+      "pattern": "\\b(drop\\s+(table|schema|database|view|function|index|materialized\\s+view|sequence|type)\\b|truncate\\s+(table\\s+)?[\\w\".]+|alter\\s+table\\b[^;]*\\bdrop\\b)",
+      "skip_written_data": true,
+      "approvable": true,
+      "reason_ja": "データベースの構造変更を止めました。表や保存データを失うおそれがあります。"
+    },
+    {
+      "id": "SG-STOP-SQL-DELETE-ALL",
+      "kinds": [
+        "shell",
+        "mcp",
+        "sql"
+      ],
+      "match": "sql_regex",
+      "pattern": "\\bdelete\\s+from\\s+(?![^;]*\\bwhere\\b)[\\w\".]+|\\bupdate\\s+(?:only\\s+)?[\\w\".\\x60\\[\\]\\\\]+(?:\\s+(?:as\\s+)?(?!set\\b)\\w+)?\\s+set\\s+(?![^;]*\\bwhere\\b)[\\w\".\\x60\\[\\]\\\\]+\\s*=",
+      "skip_written_data": true,
+      "approvable": true,
+      "reason_ja": "条件のない行の削除・更新を止めました。表の全行が変わるおそれがあります。WHERE の条件と対象の行を確認してください。"
+    },
+    {
+      "id": "SG-STOP-DB-WIPE",
+      "kinds": [
+        "shell",
+        "mcp"
+      ],
+      "match": "command_regex",
+      "pattern": "mongo(?:sh)?(?:\\.exe)?\\b(?s:.*?)\\bdropDatabase\\b|(?:redis|valkey)-cli(?:\\.exe)?\\b(?!{{SEG}}\\s(?:help|command|acl|config)\\s)[^;&|]*?[\\s\"\\']flush(?:all|db)\\b(?![:\\w-])|(?:echo|printf)\\s{{SEG}}\\bflush(?:all|db)\\b{{SEG}}\\|\\s*{{SEG}}(?:redis|valkey)-cli\\b",
+      "keywords": [
+        "dropDatabase",
+        "flushall",
+        "flushdb"
+      ],
+      "mcp_pattern": "^mcp__[^\\n]*__(?:[^\\n]*[_-])?(?:drop[_-]?database|flush[_-]?(?:all|db))\\n|^mcp__(?![^\\n]*(?:search|doc|help))[^\\n]*(?:mongo|redis|valkey|upstash)[^\\n]*\\n.*(?:\\bdropDatabase\\b|\"\\s*flush(?:all|db)\\b)",
+      "mcp_command": true,
+      "skip_written_data": true,
+      "approvable": true,
+      "reason_ja": "データベース全体の消去を止めました。保存データがすべて失われるおそれがあります。接続先とバックアップを確認してください。"
+    },
+    {
+      "id": "SG-STOP-GIT-FORCE-PUSH",
+      "kinds": [
+        "shell"
+      ],
+      "match": "regex",
+      "pattern": "\\bgit\\s+(?:-C\\s+\\S+\\s+)?push\\b[^;&|\\r\\n]*\\s(?:--force(?:-with-lease)?(?=[=\\s;|&]|$)|-[a-z]*f[a-z]*\\b|\\+[\\w/.-]+)",
+      "skip_written_data": true,
+      "approvable": true,
+      "reason_ja": "Git の強制 push を止めました。共有ブランチの履歴を上書きするおそれがあります。"
+    },
+    {
+      "id": "SG-STOP-GIT-DESTRUCTIVE",
+      "kinds": [
+        "shell",
+        "mcp"
+      ],
+      "match": "command_regex",
+      "pattern": "{{NO_HELP}}(?:{{GIT}}\\s+push\\b(?!{{SEG}}\\s(?:--dry-run|-n){{END}}){{SEG}}\\s(?:(?:--delete|-d|--mirror){{END}}|[\"']?:[^\\s\"';&|:])|{{GIT}}\\s+branch\\b(?={{SEG}}\\s(?:(?-i:-[a-zA-Z]*D[a-zA-Z]*)|--delete\\s+(?:--force|-f)|(?:--force|-f)\\s+(?:--delete|-d)|-d\\s+(?:--force|-f)|-df|-fd){{END}}){{SEG}}\\s[\"']?(?:main|master){{END}}|{{GIT}}\\s+tag\\b{{SEG}}\\s(?:-d|--delete){{END}}|(?:{{GIT}}\\s+|git-)filter-(?:branch|repo)\\b(?!{{SEG}}\\s(?:--analyze|--dry-run|--version|-h){{END}}))",
+      "keywords": [
+        "git"
+      ],
+      "shared_branch_pattern": "{{NO_HELP}}{{GIT}}\\s+reset\\b{{SEG}}\\s--hard{{END}}",
+      "mcp_pattern": "^mcp__[^\\n]*(?:github|gitlab|gitea|bitbucket)[^\\n]*__(?:[^\\n]*[_-])?(?:delete|remove)[_-](?:branch|tag|ref)(?:es|s)?\\n",
+      "mcp_command": true,
+      "skip_written_data": true,
+      "approvable": true,
+      "reason_ja": "Git のブランチ・タグの削除、または履歴の書き換えを止めました。仲間の変更や未保存の作業を失うおそれがあります。対象のブランチとバックアップを確認してください。"
+    },
+    {
+      "id": "SG-STOP-DOWNLOAD-EXEC",
+      "kinds": [
+        "shell",
+        "mcp"
+      ],
+      "match": "command_regex",
+      "pattern": "{{DOWNLOADER}}(?:(?!&&)[^;\\r\\n])*?\\|\\s*{{RUN_IT}}|(?:(?:ba|z|da)?sh|eval|source|\\.)\\s+(?:-\\w+\\s+)*[\"']?(?:<\\(|\\$\\(|\\x60)\\s*{{DOWNLOADER}}|{{IEX}}[^;\\r\\n]*(?:\\b{{DOWNLOADER}}|DownloadString)|\\[scriptblock\\]::Create\\([^;\\r\\n]*(?:\\b{{DOWNLOADER}}|DownloadString)|\\(?New-Object\\b[^;\\r\\n]*DownloadString[^;\\r\\n]*\\|\\s*{{IEX}}|\\$(?<v>\\w+)\\s*=\\s*[^;\\r\\n]*?(?:\\b{{DOWNLOADER}}|DownloadString)(?s:.*?)\\b{{IEX}}\\s+\\(?[\"']?\\$\\k<v>\\b",
+      "keywords": [
+        "curl",
+        "wget",
+        "iwr",
+        "irm",
+        "Invoke-WebRequest",
+        "Invoke-RestMethod",
+        "DownloadString"
+      ],
+      "mcp_command": true,
+      "skip_written_data": true,
+      "approvable": true,
+      "reason_ja": "ダウンロードした内容の即時実行を止めました。未確認のコードが動くおそれがあります。先にファイルへ保存し、中身か SHA256 を確認してください。"
+    },
+    {
+      "id": "SG-STOP-SECRET-COPY",
+      "kinds": [
+        "shell",
+        "mcp"
+      ],
+      "match": "command_regex",
+      "pattern": "{{NO_HELP}}(?:(?:cp|copy|cpi|Copy-Item|{{MOVE}})(?:\\.exe)?{{END}}{{SEG}}?[\\s\"',]{{SECRET_ARG}}[\"']?(?:\\s+-(?!Dest|NewName)\\w[\\w-]*)*\\s+(?:-(?:Dest\\w*|NewName)[\\s:]+)?(?!{{KEEPS_NAME}})[\"']?[^\\s\"'&;|()<>#-]|(?:cp|copy|cpi|Copy-Item|{{MOVE}})(?:\\.exe)?{{END}}{{SEG}}?\\s-Dest\\w*[\\s:]+(?!{{KEEPS_NAME}}){{SEG}}?[\\s\"',]{{SECRET_ARG}}|zip{{END}}(?!{{SEG}}\\s-(?:d|T){{END}})(?:(?!\\s(?:-x|--exclude)\\b)[^;&|\\r\\n])*?[\\s,]{{SECRET_ARG}}|tar(?:\\.exe)?{{END}}(?=(?:{{SEG}}?\\s(?-i:-[a-zA-Z]*[cru][a-zA-Z]*)|\\s+(?-i:[a-zA-Z]*[cru][a-zA-Z]*)|{{SEG}}\\s--(?:create|append|update)){{END}})(?:(?!\\s(?:-x|--exclude)\\b)[^;&|\\r\\n])*?[\\s,]{{SECRET_ARG}}|(?:7za?|rar)(?:\\.exe)?\\s+[au]\\s(?:(?!\\s(?:-x|--exclude)\\b)[^;&|\\r\\n])*?[\\s,]{{SECRET_ARG}}|Compress-Archive\\b{{SEG}}?[\\s,]{{SECRET_ARG}})",
+      "keywords": [
+        "cp",
+        "copy",
+        "mv",
+        "move",
+        "mi ",
+        "ren",
+        "rni",
+        "zip",
+        "tar",
+        "7z",
+        "rar",
+        "Compress-Archive"
+      ],
+      "mcp_command": true,
+      "approvable": true,
+      "reason_ja": "鍵ファイルを別の名前や書庫に移す操作を止めました。鍵と気づかずに共有や送信をするおそれがあります。元の名前のまま扱うか、鍵を除いてください。"
+    },
+    {
+      "id": "SG-STOP-ENV-READ",
+      "kinds": [
+        "shell"
+      ],
+      "match": "regex",
+      "pattern": "\\b(cat|type|Get-Content|gc|less|more|head|tail|Select-String|grep)\\b[^|;&\\r\\n]*[\\s/\\\\'\"]\\.env(?!\\.(example|sample|template)\\b)(\\.[\\w]+)?\\b",
+      "skip_written_data": true,
+      "approvable": true,
+      "reason_ja": ".env の読み取りを止めました。鍵やパスワードが出力されるおそれがあります。"
+    },
+    {
+      "id": "SG-STOP-PROD-CHANGE",
+      "kinds": [
+        "shell",
+        "mcp"
+      ],
+      "match": "command_regex",
+      "pattern": "{{NO_HELP}}(?:vercel{{VERSION}}(?=\\s)(?!\\s+(?:build|ls|list|inspect|logs|pull)\\b){{SEG}}\\s(?:--prod{{END}}|--target[=\\s]+production\\b)|vercel{{VERSION}}\\s+env\\s+(?:add|rm|pull)\\b|vercel{{VERSION}}\\s+(?:promote|rollback)\\s+(?!status\\b)[^\\s;&|-]|supabase{{VERSION}}(?:\\s+--?\\w[\\w-]*)*\\s+db\\s+(?:push|reset)\\b(?!{{SEG}}\\s(?:--local|--dry-run){{END}})(?!{{SEG}}--db-url[=\\s]+\\S*(?:@|//)(?:localhost|127\\.0\\.0\\.1)[:/])|supabase{{VERSION}}\\s+functions\\s+deploy\\b|firebase(?:-tools)?{{VERSION}}{{OPTIONS}}\\s+deploy{{END}}(?!{{SEG}}\\s--dry-run\\b)|fly(?:ctl)?{{OPTIONS}}\\s+deploy{{END}}(?!{{SEG}}\\s--build-only\\b))",
+      "keywords": [
+        "vercel",
+        "supabase",
+        "firebase",
+        "fly"
+      ],
+      "mcp_pattern": "^mcp__[^\\n]*__(?:(?:apply_migration|deploy_edge_function|(?:firebase|fly)[_-]deploy|deploy_to_vercel)\\n|create_deployment\\n.*\"target\"\\s*:\\s*\"production\")|^mcp__[^\\n]*supabase[^\\n]*__(?:merge|reset)_branch\\n|^mcp__[^\\n]*vercel[^\\n]*__(?:request_promote|request_rollback|(?:start|complete)_rolling_release|approve_rolling_release_stage|(?:create|edit|delete|remove)_project_env)\\n",
+      "mcp_command": true,
+      "skip_written_data": true,
+      "approvable": true,
+      "reason_ja": "デプロイまたは環境設定・データベースの変更を止めました。本番に影響するおそれがあります。反映先と変更内容を確認してください。"
+    },
+    {
+      "id": "SG-STOP-PUBLISH",
+      "kinds": [
+        "shell",
+        "mcp"
+      ],
+      "match": "command_regex",
+      "pattern": "{{NO_HELP}}(?:(?:(?:npm|pnpm|bun){{OPTIONS}}|yarn(?:\\s+npm)?)\\s+publish{{END}}(?!{{SEG}}\\s--dry-run\\b)|(?:docker|podman){{OPTIONS}}(?!{{SEG}}\\s(?:localhost|127\\.0\\.0\\.1)[:/])(?:(?:\\s+image|\\s+compose\\b{{SEG}}?)?\\s+push{{END}}|(?:\\s+buildx)?\\s+(?:build|bake)\\b{{SEG}}\\s--push{{END}}))",
+      "keywords": [
+        "publish",
+        "push"
+      ],
+      "mcp_pattern": "^mcp__[^\\n]*__(?:npm_publish|publish_package|docker_push|push_image)\\n",
+      "mcp_command": true,
+      "skip_written_data": true,
+      "approvable": true,
+      "reason_ja": "パッケージまたはイメージの公開を止めました。公開した版は取り消せないことがあります。公開先、版、含まれるファイルを確認してください。"
+    },
+    {
+      "id": "SG-STOP-REPO-DELETE",
+      "kinds": [
+        "shell",
+        "mcp"
+      ],
+      "match": "command_regex",
+      "pattern": "{{NO_HELP}}(?:gh\\s+repo\\s+delete{{END}}|glab\\s+(?:repo|project)\\s+delete{{END}}|(?:gh\\s+api|glab\\s+api|curl)\\b(?={{SEG}}\\s(?:-X|--request|--method)[\\s=]*[\"']?DELETE\\b){{SEG}}[\\s\"'/](?:repos/[^/\\s\"'?]+/[^/\\s\"'?]+|projects/[^/\\s\"'?]+)[\"']?(?=[\\s;&|)]|$)|vercel{{VERSION}}{{OPTIONS}}\\s+(?:remove|rm){{END}}|supabase{{VERSION}}(?:\\s+--?\\w[\\w-]*)*\\s+projects\\s+delete{{END}})",
+      "keywords": [
+        "gh ",
+        "glab",
+        "curl",
+        "vercel",
+        "supabase"
+      ],
+      "mcp_pattern": "^mcp__[^\\n]*(?:github|gitlab|gitea|bitbucket)[^\\n]*__(?:[^\\n]*[_-])?(?:delete|remove|destroy)[_-](?:repo|repository|project|group)\\n",
+      "mcp_command": true,
+      "skip_written_data": true,
+      "approvable": true,
+      "reason_ja": "リポジトリまたはサービス全体の削除を止めました。コード、設定、公開中のサイトが元に戻せなくなるおそれがあります。対象の名前とバックアップを確認してください。"
+    },
+    {
+      "id": "SG-STOP-CLOUD-DELETE",
+      "kinds": [
+        "shell",
+        "mcp"
+      ],
+      "match": "command_regex",
+      "pattern": "{{NO_HELP}}(?:(?:terraform|tofu|terragrunt)(?:\\s+-\\S+)*\\s+(?:destroy{{END}}|apply\\b{{SEG}}\\s--?destroy{{END}})|aws\\b{{SEG}}\\s(?:s3\\s+rb{{END}}|s3\\s+rm\\s(?={{SEG}}--recursive{{END}})(?!{{SEG}}--dryrun{{END}})|rds\\s+delete-)|gcloud\\b{{SEG}}\\sdelete{{END}}|az\\s+group\\s+delete{{END}}|kubectl\\b{{SEG}}\\sdelete\\s(?!{{SEG}}--dry-run)(?:\\s*(?:ns|namespaces?)[\\s/]|(?:{{SEG}}\\s)?--all{{END}}))",
+      "keywords": [
+        "destroy",
+        "s3",
+        "rds",
+        "gcloud",
+        "az ",
+        "kubectl"
+      ],
+      "mcp_pattern": "^mcp__[^\\n]*(?:supabase|vercel|aws|gcp|gcloud|google_cloud|azure|cloudflare|firebase|neon|planetscale|railway|terraform|kubernetes|k8s)[^\\n]*__(?:[^\\n]*[_-])?(?:delete|destroy|drop|remove)[_-](?:[^\\n]*[_-])?(?:project|database|db|branch|deployment|bucket|store|instance|cluster|namespace|resource_group|service)s?\\n|^mcp__[^\\n]*__kubectl_delete\\n.*(?:\"(?:resourceType|kind)\"\\s*:\\s*\"(?:ns|namespaces?)\"|\"all(?:Resources)?\"\\s*:\\s*true)",
+      "mcp_command": true,
+      "skip_written_data": true,
+      "approvable": true,
+      "reason_ja": "クラウド上の環境やデータの削除を止めました。元に戻せないおそれがあります。対象の名前、環境、バックアップを確認してください。"
+    },
+    {
+      "id": "SG-STOP-LOCAL-WIPE",
+      "kinds": [
+        "shell",
+        "mcp"
+      ],
+      "match": "command_regex",
+      "pattern": "{{NO_HELP}}(?:git(?:\\s+-C\\s+\\S+)?\\s+clean\\b(?!{{SEG}}\\s(?:-[a-z]*n[a-z]*|--dry-run){{END}})(?={{SEG}}\\s(?:-[a-z]*f[a-z]*|--force){{END}})(?={{SEG}}\\s-[a-z]*x[a-z]*{{END}})|(?:docker|podman)\\s+system\\s+prune\\b(?={{SEG}}\\s(?:-[a-z]*a[a-z]*|--all){{END}})(?={{SEG}}\\s--volumes{{END}}))",
+      "keywords": [
+        "clean",
+        "prune"
+      ],
+      "mcp_command": true,
+      "skip_written_data": true,
+      "approvable": true,
+      "reason_ja": "手元のファイルやデータの一括削除を止めました。Git にない設定ファイルやデータベースの中身も消えるおそれがあります。先に消える対象を一覧で確認してください。"
+    },
+    {
+      "id": "SG-STOP-PC-WEAKEN",
+      "kinds": [
+        "shell",
+        "file_write",
+        "mcp"
+      ],
+      "match": "command_regex",
+      "pattern": "Set-ExecutionPolicy\\b(?!{{SEG}}\\s-Scope[\\s:]+[\"\\']?Process\\b){{SEG}}[\\s:\"\\'](?:Unrestricted|Bypass){{END}}|Set-MpPreference\\b{{SEG}}\\s-Disable\\w+[\\s:]+(?:\\$true|1|true){{END}}|(?:sc(?:\\.exe)?\\s+(?:stop|delete|config)|net1?(?:\\.exe)?\\s+stop)\\s+[\"\\']?WinDefend\\b|(?:Stop-Service|Set-Service|Remove-Service)\\b{{SEG}}\\bWinDefend\\b|(?:Uninstall-WindowsFeature|Remove-WindowsFeature)\\b{{SEG}}Windows-Defender|(?:reg(?:\\.exe)?\\s+add|Set-ItemProperty|sp|New-ItemProperty)\\b(?={{SEG}}Windows Defender){{SEG}}\\bDisable(?:AntiSpyware|AntiVirus|RealtimeMonitoring|BehaviorMonitoring)\\b|chmod\\b(?={{SEG}}\\s(?:-[a-z]*R[a-z]*|--recursive){{END}}){{SEG}}\\s(?:0?777|(?:a|ugo)?[+=]rwx){{END}}|{{SEG}}>\\|?\\s*{{AUTHORIZED_KEYS}}|{{WRITE_ARG}}{{AUTHORIZED_KEYS}}|(?:cp|copy|cpi|Copy-Item|install|rsync|ln)\\b{{SEG}}\\s(?:-Destination\\s+)?{{AUTHORIZED_KEYS}}[\"']?(?:\\s+(?:\\d?>\\S+|-\\w+))*\\s*(?=$|[;&|)\\r\\n#])|(?:cp|copy|cpi|Copy-Item|install|rsync|ln)\\b{{SEG}}\\s-Dest\\w*\\s+{{AUTHORIZED_KEYS}}|(?:sed|perl)\\b(?={{SEG}}\\s(?:-[a-z]*i|--in-place)){{SEG}}[\\s\"\\']{{AUTHORIZED_KEYS}}|{{SEG}}\\[(?:System\\.)?IO\\.(?:File|Directory)\\]::(?:Write|Append|Delete|Move|Copy|Replace|Create)\\w*\\({{SEG}}?{{AUTHORIZED_KEYS}}|(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)(?:\\.exe)?\\b{{SEG}}\\s(?:-o|--output|--output-document|-OutFile)[\\s=]+{{AUTHORIZED_KEYS}}|dd\\s{{SEG}}?\\bof={{AUTHORIZED_KEYS}}",
+      "keywords": [
+        "ExecutionPolicy",
+        "MpPreference",
+        "WinDefend",
+        "Windows-Defender",
+        "Windows Defender",
+        "chmod",
+        "authorized_keys"
+      ],
+      "file_pattern": "^[^\\n]*\\n[^\\n]*(?:\\.ssh[/\\\\]+authorized_keys2?|ssh[/\\\\]+administrators_authorized_keys)\\n",
+      "mcp_command": true,
+      "skip_written_data": true,
+      "approvable": true,
+      "reason_ja": "PC の守りを弱める変更を止めました。不正なプログラムや他人の接続を許すおそれがあります。変更の目的と範囲を確認してください。"
+    },
+    {
+      "id": "SG-STOP-PC-SYSTEM",
+      "kinds": [
+        "shell",
+        "mcp"
+      ],
+      "match": "command_regex",
+      "pattern": "reg(?:\\.exe)?\\s+delete{{END}}|(?:Remove-ItemProperty|rp|{{REMOVE}})(?!{{SEG}}\\s-WhatIf{{END}}){{SEG}}?[\\s\"\\'](?:HKLM|HKCU|HKCR|HKU|HKCC|HKEY_\\w+|(?:Microsoft\\.PowerShell\\.Core\\\\+)?Registry:)[:\\\\]|shutdown(?:\\.exe)?{{END}}(?!{{SEG}}\\s(?:[/-][ac]|/\\?|--help|--show){{END}})|(?:Restart|Stop)-Computer{{END}}(?!{{SEG}}\\s-WhatIf{{END}})|(?:reboot|poweroff|halt){{END}}(?!{{SEG}}\\s--help{{END}})|systemctl{{OPTIONS}}\\s+(?:reboot|poweroff|halt|kexec){{END}}",
+      "keywords": [
+        "reg",
+        "HK",
+        "shutdown",
+        "-Computer",
+        "reboot",
+        "poweroff",
+        "halt",
+        "kexec"
+      ],
+      "mcp_command": true,
+      "skip_written_data": true,
+      "approvable": true,
+      "reason_ja": "レジストリの削除、または PC の停止・再起動を止めました。Windows が動かなくなる、または作業中の内容を失うおそれがあります。対象と保存状況を確認してください。"
+    },
+    {
+      "id": "SG-STOP-SECRET-MCP",
+      "kinds": [
+        "mcp"
+      ],
+      "match": "secret_scan",
+      "approvable": true,
+      "reason_ja": "外部ツールへの鍵の受け渡しを止めました。鍵に似た文字列が含まれ、外に漏れるおそれがあります。渡す先を確認し、不要なら鍵を除いてください。"
+    },
+    {
+      "id": "SG-STOP-EXAMPLE-ROBOT-ALTITUDE",
+      "kinds": [
+        "robot_motion"
+      ],
+      "match": "regex",
+      "pattern": "\\baltitude_m\\s*[:=]\\s*(3[1-9]|[4-9]\\d|\\d{3,})\\b",
+      "approvable": true,
+      "reason_ja": "合成テストで高度 30 m を超える移動を止めました。テスト用の上限を超えています。実機は動きません。"
+    }
+  ]
+}

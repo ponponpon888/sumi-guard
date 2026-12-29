@@ -4,7 +4,8 @@
     '',
     Justification = 'Human-readable lines belong in the CI log only. Standard output carries this script''s JSON summary, so sending them to the output stream would mix two formats in one stream.')]
 param(
-    [string]$RepositoryRoot
+    [string]$RepositoryRoot,
+    [ValidateRange(1, 3600)][int]$TestTimeoutSeconds = 300
 )
 
 Set-StrictMode -Version 2.0
@@ -26,7 +27,12 @@ if ([string]::IsNullOrWhiteSpace($RepositoryRoot)) {
 # success_property: the property its JSON summary reports the overall result
 #   in. Most use 'success'; the synthetic runner uses 'synthetic_all_passed'.
 $includedTests = @(
+    [pscustomobject]@{ name = 'Invoke-StopPipelineTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
+    [pscustomobject]@{ name = 'Invoke-DefenseInventoryTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
     [pscustomobject]@{ name = 'Invoke-AssessmentStoreTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
+    [pscustomobject]@{ name = 'Invoke-AssessmentViewTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
+    [pscustomobject]@{ name = 'Invoke-AssessmentExplanationTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
+    [pscustomobject]@{ name = 'Invoke-AssessmentHistoryTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
     [pscustomobject]@{ name = 'Invoke-ClaudeMonitorHookProfileSyntheticTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
     [pscustomobject]@{ name = 'Invoke-ClaudeMonitorHookSetupTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
     [pscustomobject]@{ name = 'Invoke-CommandAssessmentHookIntegrationTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
@@ -52,6 +58,10 @@ $includedTests = @(
     [pscustomobject]@{ name = 'Invoke-MonitorHookSyntheticTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
     [pscustomobject]@{ name = 'Invoke-ManagedPowerShellAssessmentRunnerSyntheticTests.ps1'; arguments = @('-RunSyntheticTests'); needs_empty_demo_data = $true; success_property = 'synthetic_all_passed' },
     [pscustomobject]@{ name = 'Invoke-SumiGuardLiteTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
+    [pscustomobject]@{ name = 'Invoke-SumiGuardHistoryToolTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
+    [pscustomobject]@{ name = 'Invoke-SumiGuardSelfTestTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
+    [pscustomobject]@{ name = 'Invoke-SecretScannerTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
+    [pscustomobject]@{ name = 'Invoke-GitHookSetupTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
     [pscustomobject]@{ name = 'Invoke-PowerShellCommandCliTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' },
     [pscustomobject]@{ name = 'Invoke-RealHookRunnerSyntheticTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' }
     [pscustomobject]@{ name = 'Invoke-ExecutionAdapterMetadataLogLimitTests.ps1'; arguments = @(); needs_empty_demo_data = $false; success_property = 'success' }
@@ -60,6 +70,10 @@ $includedTests = @(
 # Test scripts this runner does not execute, with the reason. A passing run of
 # the suite below says nothing about these.
 $excludedTests = @(
+    [pscustomobject][ordered]@{
+        name = 'Invoke-OneCommandInstallTests.ps1'
+        reason = 'Linux pwsh only. Requires a disposable Unix HOME and rejects Windows to protect the real user profile. Run separately on Linux.'
+    },
     [pscustomobject][ordered]@{
         name = 'Invoke-LocalStoreTests.ps1'
         reason = 'Imports SumiGuard.LocalStore, which protects bodies with DPAPI CurrentUser. The protection is bound to the runner user profile, so a result here would not correspond to the operator machine.'
@@ -187,6 +201,93 @@ function Get-SumiGuardFailedCaseDigest {
     return (' cases=' + ($parts -join ' '))
 }
 
+# Use the process API so native stderr cannot block stdout or corrupt the JSON
+# summary. The deadline includes pipe EOF: descendants can inherit handles.
+function Invoke-SumiGuardTestChild {
+    param(
+        [string]$Engine,
+        [string]$Path,
+        [string[]]$ArgumentList,
+        [int]$TimeoutSeconds
+    )
+
+    $name = [IO.Path]::GetFileName($Path)
+    $info = New-Object System.Diagnostics.ProcessStartInfo
+    $info.FileName = $Engine
+    # Only fixed switches and local file/directory names are passed here.
+    $tokens = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $Path) + $ArgumentList
+    $info.Arguments = ($tokens | ForEach-Object { '"' + $_ + '"' }) -join ' '
+    $info.UseShellExecute = $false
+    $info.RedirectStandardInput = $true
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    $child = New-Object System.Diagnostics.Process
+    $child.StartInfo = $info
+    $started = $false
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $nextReport = 15
+    $stage = 'startup'
+    try {
+        $started = $child.Start()
+        if (-not $started) { throw 'TEST_START_FAILED' }
+        $stdout = $child.StandardOutput.ReadToEndAsync()
+        $line = $child.StandardError.ReadLineAsync()
+        $child.StandardInput.Close()
+        while ($clock.Elapsed.TotalSeconds -lt $TimeoutSeconds) {
+            if ($null -ne $line -and $line.IsCompleted) {
+                $message = $line.GetAwaiter().GetResult()
+                if ($null -eq $message) {
+                    $line = $null
+                } else {
+                    if ($message.StartsWith('SG_STAGE ')) { $stage = $message.Substring(9) }
+                    Write-Host "[$name] $message"
+                    $line = $child.StandardError.ReadLineAsync()
+                }
+            }
+            if ($child.HasExited -and $stdout.IsCompleted -and $null -eq $line) {
+                return [pscustomobject]@{
+                    exit_code = $child.ExitCode
+                    text = $stdout.GetAwaiter().GetResult()
+                    timed_out = $false
+                    stage = $stage
+                }
+            }
+            if ($clock.Elapsed.TotalSeconds -ge $nextReport) {
+                Write-Host "RUNNING: $name ($nextReport/$TimeoutSeconds seconds, $stage)"
+                $nextReport += 15
+            }
+            if ($null -eq $line) { Start-Sleep -Milliseconds 100 }
+            else { $null = $line.Wait(100) }
+        }
+        return [pscustomobject]@{ exit_code = $null; text = ''; timed_out = $true; stage = $stage }
+    }
+    finally {
+        if ($started -and -not $child.HasExited) {
+            # Keep the original process handle open through tree termination.
+            try {
+                if ($PSVersionTable.PSEdition -eq 'Core') {
+                    $child.Kill($true)
+                } else {
+                    $killer = New-Object System.Diagnostics.Process
+                    try {
+                        $killer.StartInfo.FileName = Join-Path $env:SystemRoot 'System32\taskkill.exe'
+                        $killer.StartInfo.Arguments = '/T /F /PID ' + $child.Id
+                        $killer.StartInfo.UseShellExecute = $false
+                        $null = $killer.Start()
+                        if (-not $killer.WaitForExit(5000)) { $killer.Kill() }
+                        elseif ($killer.ExitCode -ne 0) { Write-Warning "Tree cleanup failed: $name" }
+                    } finally { $killer.Dispose() }
+                }
+            } catch { Write-Warning "Tree cleanup unavailable: $name" }
+            try {
+                if (-not $child.HasExited) { $child.Kill() }
+                if (-not $child.WaitForExit(2000)) { Write-Warning "Exit not confirmed: $name" }
+            } catch { Write-Warning "Cannot confirm cleanup: $name" }
+        }
+        $child.Dispose()
+    }
+}
+
 $results = New-Object System.Collections.Generic.List[object]
 $failures = New-Object System.Collections.Generic.List[string]
 $temporaryDirectories = New-Object System.Collections.Generic.List[string]
@@ -224,20 +325,24 @@ try {
 
         Write-Host "=== $name $($arguments -join ' ')"
 
-        # Windows PowerShell 5.1 turns a native command's stderr into error
-        # records. With $ErrorActionPreference = 'Stop' in effect, one stderr
-        # line from a test would abort this runner instead of being recorded as
-        # that test's result, so the preference is relaxed for the call only.
-        $previousPreference = $ErrorActionPreference
-        $ErrorActionPreference = 'Continue'
         try {
-            $output = & $powerShell51 -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $path @arguments 2>&1
-            $exitCode = $LASTEXITCODE
-        } finally {
-            $ErrorActionPreference = $previousPreference
+            $run = Invoke-SumiGuardTestChild -Engine $powerShell51 -Path $path -ArgumentList $arguments -TimeoutSeconds $TestTimeoutSeconds
+        } catch {
+            $reason = "TEST_RUNNER_ERROR: $name " + $_.Exception.GetType().Name + " line " + $_.InvocationInfo.ScriptLineNumber
+            Write-Host $reason
+            $failures.Add($reason)
+            $results.Add([pscustomobject]@{ name = $name; arguments = $arguments; exit_code = $null; reported_success = $false; timed_out = $false })
+            continue
         }
-
-        $text = ($output | Out-String)
+        if ($run.timed_out) {
+            $reason = "TEST_TIMEOUT: $name exceeded $TestTimeoutSeconds seconds (stage=$($run.stage))"
+            Write-Host $reason
+            $failures.Add($reason)
+            $results.Add([pscustomobject]@{ name = $name; arguments = $arguments; exit_code = $null; reported_success = $false; timed_out = $true; stage = $run.stage })
+            continue
+        }
+        $exitCode = $run.exit_code
+        $text = $run.text
         Write-Host $text
 
         $summary = Get-SumiGuardTestSummary -Text $text
@@ -261,6 +366,7 @@ try {
             arguments = $arguments
             exit_code = $exitCode
             reported_success = $reportedSuccess
+            timed_out = $false
         })
 
         if ($exitCode -ne 0) {
@@ -305,6 +411,7 @@ $summaryObject = [pscustomobject][ordered]@{
     success = $failures.Count -eq 0
     powershell_version = $PSVersionTable.PSVersion.ToString()
     host_path = $powerShell51
+    test_timeout_seconds = $TestTimeoutSeconds
     executed_count = $results.Count
     excluded_count = $excludedTests.Count
     failures = $failures.ToArray()
