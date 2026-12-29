@@ -18,8 +18,8 @@ ROOT = HERE.parents[1]
 os.chdir(ROOT)
 CI = Path('.github/scripts')
 KNOWN = set((HERE / 'known-linux.txt').read_text().splitlines())
-PREVIOUS_TAG = 'v0.8.0-preview'
-PREVIOUS_SHA256 = 'E0FEB678AA93EF52EB6F9CAC5711DBB94E9D72BAB362D9FD3E06644BFE38D613'
+PREVIOUS_TAG = 'v0.9.0-preview'
+PREVIOUS_SHA256 = 'BE9FF974E91BABFF34DEB666B5BC6C526B6365745E039B350104D95FC23D975F'
 PREVIOUS_ZIP = Path(os.environ.get('SUMI_RELEASE_FIXTURES', '/release-fixtures')) / f'sumi-guard-{PREVIOUS_TAG}.zip'
 rows = []
 
@@ -79,7 +79,7 @@ def corpus(home):
     try:
         report = json.loads(output)
         ran = report['totals']['stop'] + report['totals']['pass']
-        ok = (code == 0 and ran == total >= 1345 and not report['mistakes']
+        ok = (code == 0 and ran == total >= 1350 and not report['mistakes']
               and report['timing']['timeouts'] == 0
               and report['timing']['max_ms'] < 1500)
     except (ValueError, KeyError, TypeError):

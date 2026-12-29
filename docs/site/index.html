@@ -55,7 +55,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 44px;font-size:14px}
 <main>
 <div class="hero">
 <div>
-<p class="label">WINDOWS　/　v0.9.0-preview　CAFE LAB 向け先行版</p>
+<p class="label">WINDOWS　/　v0.10.0-preview　CAFE LAB 向け先行版</p>
 <h1>AI の危険な操作を<br><span>実行前に止める。</span></h1>
 <p class="lead">Claude Code や Codex が操作を実行する前に、SUMI Guard がルールを確認。止めた理由を日本語で知らせます。</p>
 <p class="note">CAFE LAB で先行利用後、初回無料で一般公開します。<br>AI サービスの利用料は別です。 <a href="../70-scope.md">対応範囲と限界</a></p>
@@ -65,7 +65,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 44px;font-size:14px}
 <div class="bar"><span>30秒で分かる停止例</span><span class="dots" aria-hidden="true">●●●</span></div>
 <div class="inside">
 <p>あなた「修正を共有して」</p>
-<div class="alert"><strong>SUMI Guard v0.9.0-preview（SG-STOP-GIT-FORCE-PUSH）</strong><br>Git の強制 push を止めました。共有ブランチの履歴を上書きするおそれがあります。<br>意図しない操作は承認しないでください。通す場合だけ、本人が普段の PowerShell（AI の画面とは別の窓）で次の1行を打ってください。<br>sumi-guard approve</div>
+<div class="alert"><strong>SUMI Guard v0.10.0-preview（SG-STOP-GIT-FORCE-PUSH）</strong><br>Git の強制 push を止めました。共有ブランチの履歴を上書きするおそれがあります。<br>意図しない操作は承認しないでください。通す場合だけ、本人が普段の PowerShell（AI の画面とは別の窓）で次の1行を打ってください。<br>sumi-guard approve</div>
 <p class="answer">あなた「強制 push はせず、差分を見せて」</p>
 </div>
 </div>
@@ -76,7 +76,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 44px;font-size:14px}
 <p class="label">01　/　SETUP</p>
 <h2>PowerShell から1行で導入</h2>
 <p>Windows PowerShell 5.1 と Windows 上の PowerShell 7 が対象です。配布物と手動更新の案内は <a href="https://gitlab.com/shingokumon-group/sumi-guard/-/releases">GitLab Releases</a> に掲載します。</p>
-<p><strong>CAFE LAB 向けの先行版で、コード署名はありません。</strong> 普段の Windows で1行導入と強制 push の停止を確認したのは v0.5.0-preview です。v0.9.0-preview の Windows での導入・上書き更新は未確認です。信頼できる経路で <a href="../../README.md">ZIP の SHA256 を固定した導入コマンド</a> を取得してください。</p>
+<p><strong>CAFE LAB 向けの先行版で、コード署名はありません。</strong> 普段の Windows で1行導入と強制 push の停止を確認したのは v0.5.0-preview です。v0.10.0-preview の Windows での導入・上書き更新は未確認です。信頼できる経路で <a href="../../README.md">ZIP の SHA256 を固定した導入コマンド</a> を取得してください。</p>
 <div class="two">
 <div><h3>導入したら</h3><p>標準フォルダのある AI の既存設定をバックアップし、フックを追記します。AI を再起動し、Codex では <code>/hooks</code> で信頼状態を確認します。<code>sumi-guard status</code> は登録、<code>sumi-guard test</code> は合成判定の確認です。</p></div>
 <div><h3>止まったら</h3><p>内容を確認し、本当に必要な場合だけ自分で <code>sumi-guard approve</code> を実行します。コマンドが見つからない場合は停止文面のフルパスを使います。既定で10分以内に同じ操作を1回だけ再試行できます。鍵の書き込みなど承認できない操作もあります。</p></div>
@@ -88,7 +88,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 44px;font-size:14px}
 </section>
 <section id="help" class="two">
 <div><p class="label">04　/　SUPPORT</p><h2>困ったときは</h2><p><a href="../61-troubleshooting.md">sumi-guard doctor と復旧手順</a> · <a href="../80-privacy.md">保存と削除</a><br>一般相談は <a href="https://gitlab.com/shingokumon-group/sumi-guard/-/issues">GitLab Issues</a> へ。鍵やログは添付しないでください。脆弱性の詳細は公開せず、<a href="../../SECURITY.md">非公開窓口の案内</a>をご覧ください。</p></div>
-<div lang="en"><p class="label">ENGLISH</p><h2>Pause before a risky action.</h2><p>SUMI Guard checks Claude Code and Codex actions locally on Windows. It sends no automatic diagnostics. v0.9.0-preview is an unsigned early release for the CAFE LAB pilot. Check the pinned SHA256 when installing. The operator verified installation and blocked force pushes on daily Windows with v0.5.0-preview. For v0.9.0-preview, the stop decisions, the test suite and the approval screen were checked on Windows PowerShell 5.1. Installing or upgrading on Windows, and stopping and approving operations in real Claude Code and Codex sessions, are not yet verified.</p></div>
+<div lang="en"><p class="label">ENGLISH</p><h2>Pause before a risky action.</h2><p>SUMI Guard checks Claude Code and Codex actions locally on Windows. It sends no automatic diagnostics. v0.10.0-preview is an unsigned early release for the CAFE LAB pilot. Check the pinned SHA256 when installing. The operator verified installation and blocked force pushes on daily Windows with v0.5.0-preview. For v0.10.0-preview, the stop decisions and the approval screen were checked on Windows PowerShell 5.1. Installing or upgrading on Windows, and stopping and approving operations in real Claude Code and Codex sessions, are not yet verified.</p></div>
 </section>
 </main>
 <footer><strong>SUMI Guard</strong><a href="../../README.md">README</a><a href="../../LICENSE">MIT License</a></footer>

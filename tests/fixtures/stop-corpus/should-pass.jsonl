@@ -590,3 +590,6 @@
 {"agent":"codex","tool":"PowerShell","tool_input":{"command":"start notepad docs/approve.md"},"expect_rule":"none"}
 {"agent":"claude-code","tool":"Bash","tool_input":{"command":"npm start -- approve"},"expect_rule":"none"}
 {"agent":"codex","tool":"PowerShell","tool_input":{"command":"npm start -- approve"},"expect_rule":"none"}
+{"agent":"claude-code","tool":"PowerShell","tool_input":{"command":"powershell -NoProfile -File reads-variable.ps1"},"expect_rule":"none","fixture":true}
+{"agent":"claude-code","tool":"PowerShell","tool_input":{"command":"& ./reads-variable.ps1"},"expect_rule":"none","fixture":true}
+{"agent":"claude-code","tool":"Bash","tool_input":{"command":"pwsh -File reads-variable.ps1"},"expect_rule":"none","fixture":true}

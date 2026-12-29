@@ -2,7 +2,7 @@
 
 Claude Code や Codex の危険な操作を実行前に止め、理由を日本語で知らせる Windows 向けツールです。
 
-**v0.9.0-preview は CAFE LAB 向けの先行版です。** コード署名はなく、ZIP の SHA256 で配布物を確認します。先行利用の後、初回無料で一般公開します。配布物と手動更新の案内は [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases) に掲載します。
+**v0.10.0-preview は CAFE LAB 向けの先行版です。** コード署名はなく、ZIP の SHA256 で配布物を確認します。先行利用の後、初回無料で一般公開します。配布物と手動更新の案内は [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases) に掲載します。
 
 v0.6.0-preview から標準コマンド名は `sumi-guard` です。旧版からの更新手順は下記を参照してください。
 
@@ -13,7 +13,7 @@ v0.6.0-preview から標準コマンド名は `sumi-guard` です。旧版から
 共同開発中に「修正を共有して」と頼んだら、AI が共有ブランチの履歴を上書きしようとしました。STOP フックが有効な場合の表示例です。文面は抜粋で、承認 ID は架空です。
 
 ```text
-SUMI Guard v0.9.0-preview（SG-STOP-GIT-FORCE-PUSH）
+SUMI Guard v0.10.0-preview（SG-STOP-GIT-FORCE-PUSH）
 Git の強制 push を止めました。共有ブランチの履歴を上書きするおそれがあります。
 意図しない操作は承認しないでください。通す場合だけ、本人が普段の PowerShell（AI の画面とは別の窓）で次の1行を打ってください。
 sumi-guard approve
@@ -50,7 +50,7 @@ sumi-guard approve
 | レジストリの削除、PC の停止・再起動 | 通せる | v0.5.0 |
 | `.env`・鍵ファイルを別の名前や書庫に移す（`cp`、`zip`、`tar`） | 通せる | v0.5.0 |
 
-v0.5.0 からは、Supabase や Vercel などの MCP を通した同じ意味の操作も対象です。v0.6.0 ではローカルスクリプトと固定の組み立てコマンドも検査します。v0.8.0 では、テスト用の文字列をシェルでファイルに書くだけの操作は止めません。v0.9.0 では、ID を打たずに `sumi-guard approve` だけで承認できます。
+v0.5.0 からは、Supabase や Vercel などの MCP を通した同じ意味の操作も対象です。v0.6.0 ではローカルスクリプトと固定の組み立てコマンドも検査します。v0.8.0 では、テスト用の文字列をシェルでファイルに書くだけの操作は止めません。v0.9.0 では、ID を打たずに `sumi-guard approve` だけで承認できます。v0.10.0 では、`.ps1` の中で変数の値を読むだけの行は止めません。
 
 **既知の制限**　別のセッションをまたぐ鍵の移動（鍵を別のファイルに写し、別のセッションで送る操作）は対象外です。`xargs` や `while read` で1行ずつ実行する形、標準入力で渡す Python の組み立てたコマンド、複雑な変数・ライブラリ処理なども止まりません。詳しくは[止められない形](docs/70-scope.md#守れない範囲)をご覧ください。
 
@@ -61,10 +61,10 @@ Windows PowerShell 5.1 または Windows 上の PowerShell 7 が対象です。*
 この確認は配布者の身元までは証明しません。信頼できる経路でこの1行を入手し、別経路で案内された SHA256 と比べてください。違う場合は実行を中止してください。
 
 <!-- SUMI-RELEASE-BEGIN -->
-v0.9.0-preview / unsigned
+v0.10.0-preview / unsigned
 
 ```powershell
-& { $ErrorActionPreference='Stop'; $d=Join-Path ([IO.Path]::GetTempPath()) (New-Guid).ToString(); $null=New-Item -ItemType Directory -Path $d; try { $z=Join-Path $d 'guard.zip'; iwr -UseBasicParsing 'https://gitlab.com/shingokumon-group/sumi-guard/-/releases/v0.9.0-preview/downloads/sumi-guard-v0.9.0-preview.zip' -OutFile $z; if ((Get-FileHash -LiteralPath $z -Algorithm SHA256).Hash -ne 'BE9FF974E91BABFF34DEB666B5BC6C526B6365745E039B350104D95FC23D975F') { throw 'ZIP SHA256 mismatch' }; Expand-Archive -LiteralPath $z -DestinationPath "$d/app"; $p="$d/app/install.ps1"; $s=Get-AuthenticodeSignature -LiteralPath $p; if ($s.Status -ne "NotSigned") { throw "Unexpected signature status" }; if ($s.Status -eq 'NotSigned') { 'この版は署名なし。SHA256 照合で確認済み' }; & $p -Version 'v0.9.0-preview' } finally { [IO.Directory]::Delete($d,$true) } }
+& { $ErrorActionPreference='Stop'; $d=Join-Path ([IO.Path]::GetTempPath()) (New-Guid).ToString(); $null=New-Item -ItemType Directory -Path $d; try { $z=Join-Path $d 'guard.zip'; iwr -UseBasicParsing 'https://gitlab.com/shingokumon-group/sumi-guard/-/releases/v0.10.0-preview/downloads/sumi-guard-v0.10.0-preview.zip' -OutFile $z; if ((Get-FileHash -LiteralPath $z -Algorithm SHA256).Hash -ne 'AAC4A8425E3B4B2B27AF6DF630F52A83A6005FE8190184FA0C3760AA21B8B55A') { throw 'ZIP SHA256 mismatch' }; Expand-Archive -LiteralPath $z -DestinationPath "$d/app"; $p="$d/app/install.ps1"; $s=Get-AuthenticodeSignature -LiteralPath $p; if ($s.Status -ne "NotSigned") { throw "Unexpected signature status" }; if ($s.Status -eq 'NotSigned') { 'この版は署名なし。SHA256 照合で確認済み' }; & $p -Version 'v0.10.0-preview' } finally { [IO.Directory]::Delete($d,$true) } }
 ```
 <!-- SUMI-RELEASE-END -->
 
@@ -91,9 +91,11 @@ v0.8.0-preview の [合成測定](measurements/2026-12-20-write-only-fp.md) は1
 
 v0.9.0-preview の [合成測定](measurements/2026-12-22-easy-approve.md) は1,345件一致（停止753・通過592）、見逃し・誤検知各0件です。Linux と Windows PowerShell 5.1 で確認しました。5.1 では、テスト一式38本（Windows 専用テスト24本を含む）と承認の画面も[確認しました](measurements/2026-12-24-windows-v090-check.md)。**Windows での導入・上書き更新と、実際の Claude Code・Codex での停止と承認の操作は未確認です。**
 
+v0.10.0-preview の [合成測定](measurements/2026-12-24-expression-and-approval-hash.md) は1,350件一致（停止755・通過595）、見逃し・誤検知各0件です。Linux と Windows PowerShell 5.1 で確認しました。5.1 では承認の画面も確認しました。Linux 一括配布検証と同じ検査は、コンテナを使わない実行で Total PASS で、公開済み v0.9.0-preview からの上書き更新も確認しました。**Windows での導入・上書き更新、実際の Claude Code・Codex での停止と承認の操作は未確認です。**
+
 ## 手動で更新する
 
-**v0.5.0-preview から v0.8.0-preview までの版を使っている場合**は、Claude Code・Codex を閉じて上の v0.9.0-preview の導入1行をもう一度実行してください。既存の Guard に上書き更新できます。更新後は `sumi-guard status`、`sumi-guard doctor`、`sumi-guard test` を確認し、AI を再起動してください。Codex は `/hooks` の信頼状態も確認します。
+**v0.5.0-preview から v0.9.0-preview までの版を使っている場合**は、Claude Code・Codex を閉じて上の v0.10.0-preview の導入1行をもう一度実行してください。既存の Guard に上書き更新できます。更新後は `sumi-guard status`、`sumi-guard doctor`、`sumi-guard test` を確認し、AI を再起動してください。Codex は `/hooks` の信頼状態も確認します。
 
 別ツールの `sumi` が PATH にあれば Guard の旧別名を取り除き、競合がなければ互換用の別名を残します。別ツールの実行ファイルや `~/.sumi/state.json*` は変更しません。旧イベントは Guard 由来と確認できるファイルだけを `~/.sumi/guard/events` に移し、AI のフック登録、バックアップ、承認状態と個別ルールは保持します。個別ルールがある場合、新しい既定ルールは自動では加わりません。
 
@@ -121,6 +123,6 @@ STOP の判定は PC 内で行います。**SUMI Guard は操作内容や診断�
 
 ## English
 
-SUMI Guard is a Windows tool designed to stop risky Claude Code and Codex actions before execution and explain why in Japanese. v0.9.0-preview is unsigned. A person can approve a stopped action once with `sumi-guard approve` and `y`, without typing an ID, and more ways for an agent to approve itself are stopped. STOP was measured with both agents in Linux containers on v0.4.0-preview. On December 19, the operator verified installation and blocked a force push with both agents on daily Windows using v0.5.0-preview. Windows installation and real-agent testing of v0.9.0-preview remain pending. To upgrade, close both agents, run the new one-line installer and use `sumi-guard status`, `sumi-guard doctor` and `sumi-guard test`. Check [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases); the command above checks the ZIP against a pinned SHA256 before extracting it. Compare that value with one shared through a separate trusted channel.
+SUMI Guard is a Windows tool designed to stop risky Claude Code and Codex actions before execution and explain why in Japanese. v0.10.0-preview is unsigned. A person can approve a stopped action once with `sumi-guard approve` and `y`, without typing an ID, and more ways for an agent to approve itself are stopped. Lines in a `.ps1` that only read a variable are no longer stopped. STOP was measured with both agents in Linux containers on v0.4.0-preview. On December 19, the operator verified installation and blocked a force push with both agents on daily Windows using v0.5.0-preview. Windows installation and real-agent testing of v0.10.0-preview remain pending. To upgrade, close both agents, run the new one-line installer and use `sumi-guard status`, `sumi-guard doctor` and `sumi-guard test`. Check [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases); the command above checks the ZIP against a pinned SHA256 before extracting it. Compare that value with one shared through a separate trusted channel.
 
 Decisions stay local. Guard sends no automatic diagnostics. Downloads and AI service traffic are separate. Run `sumi-guard uninstall` to remove Guard and keep events. [MIT](LICENSE) · [General questions](https://gitlab.com/shingokumon-group/sumi-guard/-/issues) · [Private security reporting](SECURITY.md).

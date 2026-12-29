@@ -30,7 +30,11 @@ function Get-SgiKey([string]$Value) {
 # A new process spends most of its first check on one-time start-up work, and a
 # busy computer multiplies that. The budget therefore only cuts off long input.
 # Short input may run up to the hard limit, which always applies.
+# So may input that already has an approvable stop: it is denied either way, and
+# the approval is bound to every file read. Cutting it off at a different file
+# each time would give the same operation another hash, so no approval would fit.
 function Get-SgiTimeLimit($Context) {
+    if ($null -ne $Context.Decision -and $Context.Decision.approvable) { return $Context.HardLimit }
     if ($Context.Work -le $script:AssuredWork) { return $Context.HardLimit }
     return $Context.Budget
 }
@@ -728,7 +732,25 @@ function Test-SgiProfilePath([string]$Path) {
     return ($Path -match '(?:^|[/\\])(?:\.(?:bashrc|bash_profile|bash_login|bash_aliases|profile|zshrc|zprofile|zshenv)|bin[/\\]activate|Scripts[/\\][Aa]ctivate(?:\.ps1)?|nvm\.sh)$')
 }
 
-function Invoke-SgiScript([string]$Path, [string]$Cwd, $Context, [int]$Depth, [string]$Language, [switch]$Sourced) {
+# The rest of a statement that goes on after line $Offset (counted from 1): the
+# line ends in "|", "(", "," or an operator, or the next one starts with "|".
+$script:PowerShellOpen = '(?:[|(,+`]|\s-(?:and|or|xor|not|band|bor|[ci]?(?:eq|ne|gt|ge|lt|le|(?:not)?(?:like|match|contains|in)|replace|split)|join|is|isnot|as|f))$'
+function Get-SgiPowerShellNext([string[]]$Lines, [int]$Offset) {
+    $open = $Lines[$Offset - 1].Trim() -match $script:PowerShellOpen
+    $rest = @()
+    for ($i = $Offset; $i -lt $Lines.Count; $i++) {
+        $line = $Lines[$i].Trim()
+        if (-not $line -or $line.StartsWith('#')) { continue }
+        if (-not $open -and -not $line.StartsWith('|')) { break }
+        $rest += $line
+        $open = $line -match $script:PowerShellOpen
+        # Longer than any normal pipeline: treated as not known.
+        if ($rest.Count -gt 20) { return 'iex' }
+    }
+    return ($rest -join ' ')
+}
+
+function Invoke-SgiScript([string]$Path, [string]$Cwd, $Context, [int]$Depth, [string]$Language, [switch]$Sourced, [switch]$PowerShell) {
     if (-not $Path) { Add-SgiUnverified -Context $Context -Code 'PATH_UNKNOWN'; return }
     $key = Get-SgiPathKey -Path $Path
     if ($Context.Active.Contains($key)) { Add-SgiUnverified -Context $Context -Code 'SCRIPT_CYCLE'; return }
@@ -737,7 +759,11 @@ function Invoke-SgiScript([string]$Path, [string]$Cwd, $Context, [int]$Depth, [s
     if ($null -eq $text) { return }
     $Context.Active.Add($key)
     $outer = $Context.Profile
+    $outerDepth = $Context.PowerShellDepth
+    # The depth of this file's own lines. What they start is deeper.
+    $Context.PowerShellDepth = if ($PowerShell) { $Depth + 1 } else { -1 }
     $Context.Profile = ($Sourced -and ($outer -or (Test-SgiProfilePath -Path $Path)))
+    $outerNext = $Context.PowerShellNext
     try {
         $lines = $text -split '\r?\n'
         if ($Language -eq 'python') {
@@ -758,6 +784,7 @@ function Invoke-SgiScript([string]$Path, [string]$Cwd, $Context, [int]$Depth, [s
             $source = $line.Trim()
             if (-not $source -or $source.StartsWith('#') -or $source.StartsWith('//')) { continue }
             $location = $Path + ':' + $offset
+            if ($PowerShell) { $Context.PowerShellNext = Get-SgiPowerShellNext -Lines $lines -Offset $offset }
             # An alias in a profile is only defined here, not run.
             if ($Context.Profile -and $source -match '^alias\s+[\w.-]+=(?:''[^'']*''|"[^"$`]*")$') { continue }
             if ($Language -eq 'node') {
@@ -775,7 +802,7 @@ function Invoke-SgiScript([string]$Path, [string]$Cwd, $Context, [int]$Depth, [s
             else { Invoke-SgiCommand -Text $source -Cwd $Cwd -Context $Context -Depth ($Depth + 1) -Location $location }
         }
     }
-    finally { $null = $Context.Active.Remove($key); $Context.Profile = $outer }
+    finally { $null = $Context.Active.Remove($key); $Context.Profile = $outer; $Context.PowerShellDepth = $outerDepth; $Context.PowerShellNext = $outerNext }
 }
 
 function Invoke-SgiPackage([string]$Target, [string]$Cwd, $Context, [int]$Depth) {
@@ -998,6 +1025,41 @@ function Invoke-SgiFeed([string]$Segment, [object[]]$Tokens, [string]$Cwd, $Cont
     }
 }
 
+# In PowerShell a line that starts with a variable only reads it: "$_ -and $x"
+# or "$list | Sort-Object". Running it takes "&", "." or a command such as iex.
+# True only when nothing in the segment could run something. Any doubt is false.
+$script:PowerShellReader = '^(?:(?:Get|Test|Select|Where|Sort|Group|Measure|Format|ConvertTo|ConvertFrom|Write|Join|Split|Compare|Resolve|Out|ForEach)-[A-Za-z]+|(?:Set|Add)-Content|Add-Member|[%?]|where|select|sort|foreach|if)$'
+function Test-SgiPowerShellRead([string]$Segment, [string]$Next) {
+    if ($Segment.Contains("`n")) { return $false }
+    # A backtick at the end only joins the next line.
+    $Segment = (($Segment + ' ' + $Next) -replace '`(?=\s)', '').Trim()
+    $text = $Segment
+    # A quoted string is data, unless "$(...)" runs something or it names a
+    # method. An escape can hide where it ends.
+    if ($Segment -notmatch '`|\\"') { $text = @(Get-SgiToken -Text $Segment | ForEach-Object { if ($_.StartsWith("'") -or ($_.StartsWith('"') -and -not $_.Contains('$('))) { "''" } else { $_ } }) -join ' ' }
+    if ($text -match '(?i)&|\b(?:iex|icm|saps)\b|invoke|scriptblock|\bprocess\]|\bstart\b|(?:^|[({|=;])\s*\.(?:\s|[$"''(])|\.\s*[$"''(]') { return $false }
+    # Every command in it, after "(", "{", "|" or "=", must be a known reader.
+    # A word after "@{" is the name of a value, not a command.
+    foreach ($found in [regex]::Matches($text, '(?:[(|=]|(?<!@)\{)\s*(?<name>[^\s$"''@\[\](){}|=!,;+-][^\s(){}|;,]*)')) {
+        $name = $found.Groups['name'].Value
+        if ($name -notmatch '^\d[\d.]*$' -and $name -notmatch $script:PowerShellReader) { return $false }
+    }
+    return $true
+}
+
+function Test-SgiPowerShellSink([object[]]$Tokens) {
+    for ($i = 0; $i -lt $Tokens.Count - 1; $i++) {
+        if ($Tokens[$i] -cne '|') { continue }
+        $stage = @($Tokens | Select-Object -Skip ($i + 1))
+        if ($stage[0] -ceq '&' -and $stage.Count -gt 1) { $stage = @($stage | Select-Object -Skip 1); if ($stage[0].StartsWith('$')) { return $true } }
+        if ((Get-SgiCommandName -Token $stage[0]) -eq 'cmd') { return $true }
+        $end = [array]::IndexOf($stage, '|')
+        if ($end -gt 0) { $stage = @($stage | Select-Object -First $end) }
+        if (Get-SgiFeedLanguage -Tokens $stage) { return $true }
+    }
+    return $false
+}
+
 function Invoke-SgiCommand([string]$Text, [string]$Cwd, $Context, [int]$Depth = 0, [string]$Location = '') {
     Test-SgiBudget -Context $Context
     if ($Depth -gt 4) { Add-SgiUnverified -Context $Context -Code 'DEPTH_LIMIT'; return }
@@ -1018,11 +1080,15 @@ function Invoke-SgiCommand([string]$Text, [string]$Cwd, $Context, [int]$Depth = 
         Test-SgiBudget -Context $Context
         $tokens = @(Get-SgiToken -Text $segment)
         if (-not $tokens.Count) { continue }
-        if ($tokens[0] -ceq '&') { $tokens = @($tokens | Select-Object -Skip 1) }
+        $called = ($tokens[0] -ceq '&')
+        if ($called) { $tokens = @($tokens | Select-Object -Skip 1) }
         if (-not $tokens.Count) { continue }
         $exe = $tokens[0].Trim('"',"'").Replace('\','/') -replace '^.*/','' -replace '\.exe$',''
         $exe = $exe.ToLowerInvariant()
-        if ($Depth -gt 0 -and $exe -match '^\$\{?[a-z_][\w:]*\}?$' -and ($tokens.Count -eq 1 -or $tokens[1] -ne '=')) { Add-SgiRuleDecision -Context $Context -Id 'SG-STOP-DYNAMIC-EXEC' -Location $Location; continue }
+        if ($Depth -gt 0 -and $exe -match $(if ($called) { '^\$\{?[a-z_][\w:]*\}?\)*$' } else { '^\$\{?[a-z_][\w:]*\}?$' }) -and ($tokens.Count -eq 1 -or $tokens[1] -ne '=') -and
+            ($called -or $Depth -ne $Context.PowerShellDepth -or -not (Test-SgiPowerShellRead -Segment $segment -Next $Context.PowerShellNext))) { Add-SgiRuleDecision -Context $Context -Id 'SG-STOP-DYNAMIC-EXEC' -Location $Location; continue }
+        # "} | iex" at the end of a block: what the block returns is run.
+        if ($Depth -eq $Context.PowerShellDepth -and $tokens[0] -match '^[|})]' -and (Test-SgiPowerShellSink -Tokens $tokens)) { Add-SgiRuleDecision -Context $Context -Id 'SG-STOP-DYNAMIC-EXEC' -Location $Location; continue }
         # Evaluate fixed data fed to a shell, without executing the producer.
         $pipe = [regex]::Match($segment, '^(?:echo|printf(?:\s+[''"]?%s[''"]?)?)\s+(?<data>(?:"(?:[^"\\]|\\.)*"|''[^'']*''|[^"''|;\r\n])+?)\s*\|\s*(?:(?<decode>base64\s+(?:-d|--decode))\s*\|\s*)?(?:bash|sh|zsh|dash|pwsh|powershell)(?:\.exe)?\s*$')
         if ($pipe.Success) {
@@ -1076,7 +1142,12 @@ function Invoke-SgiCommand([string]$Text, [string]$Cwd, $Context, [int]$Depth = 
                     try { $payload = (New-Object Text.UnicodeEncoding($false,$false,$true)).GetString([Convert]::FromBase64String($payload)) } catch { $payload = $null }
                 }
                 if ($null -eq $payload) { Add-SgiRuleDecision -Context $Context -Id 'SG-STOP-DYNAMIC-EXEC' -Location $Location }
-                elseif ($script:Utf8.GetByteCount($payload) -le $script:MaxBytes) { Invoke-SgiCommand -Text $payload -Cwd $Cwd -Context $Context -Depth ($Depth + 1) -Location $Location }
+                elseif ($script:Utf8.GetByteCount($payload) -le $script:MaxBytes) {
+                    $outer = $Context.PowerShellDepth
+                    $Context.PowerShellDepth = if ($exe -in 'pwsh','powershell') { $Depth + 1 } else { -1 }
+                    try { Invoke-SgiCommand -Text $payload -Cwd $Cwd -Context $Context -Depth ($Depth + 1) -Location $Location }
+                    finally { $Context.PowerShellDepth = $outer }
+                }
                 else { Add-SgiUnverified -Context $Context -Code 'PAYLOAD_TOO_LARGE' }
                 continue
             }
@@ -1139,7 +1210,10 @@ function Invoke-SgiCommand([string]$Text, [string]$Cwd, $Context, [int]$Depth = 
             $fileIndex = [array]::IndexOf($tokens, $fileToken)
             $subcommand = if ($fileIndex -lt ($tokens.Count - 1)) { Get-SgiLiteral -Token $tokens[$fileIndex + 1] } else { '' }
             if (($path -eq $readonlyApproval -and $subcommand -eq 'List') -or ($path -eq $readonlyCli -and $subcommand -in 'status','doctor','test','update','')) { continue }
-            Invoke-SgiScript -Path $path -Cwd $Cwd -Context $Context -Depth ($Depth + 1) -Language $language
+            # "bash x.ps1" is not PowerShell. "./x.ps1" is, only when PowerShell
+            # starts it: another shell goes by the first line of the file.
+            $native = ($path -match '\.ps1$' -and ($exe -in 'pwsh','powershell' -or (-not $shell -and $language -eq 'shell' -and ($Depth -eq $Context.PowerShellDepth -or ($Depth -eq 0 -and [string]$Context.Action.tool -ceq 'PowerShell')))))
+            Invoke-SgiScript -Path $path -Cwd $Cwd -Context $Context -Depth ($Depth + 1) -Language $language -PowerShell:$native
         }
         elseif ($exe -in 'npm','pnpm' -and $tokens.Count -ge 2) {
             $target = $null
@@ -1166,7 +1240,7 @@ function Invoke-SumiGuardInspection {
     param($Action, [object[]]$Rules, [string]$StateDirectory, [ValidateRange(1,10000)][int]$BudgetMilliseconds = 1500, [ValidateRange(0,60000)][int]$HardLimitMilliseconds = 0)
     if ($HardLimitMilliseconds -eq 0) { $HardLimitMilliseconds = $BudgetMilliseconds * 4 }
     $watch = [Diagnostics.Stopwatch]::StartNew()
-    $context = @{ Action = $Action; Rules = $Rules; Watch = $watch; Budget = $BudgetMilliseconds; HardLimit = $HardLimitMilliseconds; Work = 0; Decision = $null; Unverified = New-Object 'Collections.Generic.List[string]'; Hashes = New-Object 'Collections.Generic.List[string]'; Active = New-Object 'Collections.Generic.List[string]'; Lines = 0; Session = Get-SgiEmptySession; Lock = $null; StatePath = ''; Changed = $false; Profile = $false; Planned = New-Object 'Collections.Generic.List[object]' }
+    $context = @{ Action = $Action; Rules = $Rules; Watch = $watch; Budget = $BudgetMilliseconds; HardLimit = $HardLimitMilliseconds; Work = 0; Decision = $null; Unverified = New-Object 'Collections.Generic.List[string]'; Hashes = New-Object 'Collections.Generic.List[string]'; Active = New-Object 'Collections.Generic.List[string]'; Lines = 0; Session = Get-SgiEmptySession; Lock = $null; StatePath = ''; Changed = $false; Profile = $false; PowerShellDepth = -1; PowerShellNext = ''; Planned = New-Object 'Collections.Generic.List[object]' }
     $timeout = $false
     $directCompleted = $false
     try {

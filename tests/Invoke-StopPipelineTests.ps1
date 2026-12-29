@@ -554,7 +554,7 @@ try {
         $json = ConvertTo-HookEventJson 'Bash' @{ command = 'source long.sh; git push --force origin main' } -Cwd $fixtureRoot
         $action = (ConvertFrom-SumiGuardHookEvent -Agent claude-code -Json $json).action
         $null = Invoke-SumiGuardInspection -Action $action -Rules $rules
-        $short = Invoke-SumiGuardInspection -Action $action -Rules $rules -BudgetMilliseconds 200
+        $short = Invoke-SumiGuardInspection -Action $action -Rules $rules -BudgetMilliseconds 200 -HardLimitMilliseconds 200
         Assert-Stop ($short.timed_out -and $short.unverified -contains 'TIME_LIMIT') 'timed_out'
         Assert-Stop ($short.decision.rule_id -ceq 'SG-STOP-GIT-FORCE-PUSH') 'found_stop_kept'
     }
@@ -579,6 +579,54 @@ try {
         Assert-Stop ($long.timed_out -and $long.unverified -contains 'TIME_LIMIT' -and $long.decision.verdict -ceq 'none') 'long_script_still_cut_off'
         $hard = & $check 'bash short.sh' 1
         Assert-Stop ($hard.timed_out -and $hard.unverified -contains 'TIME_LIMIT') 'hard_limit_applies'
+    }
+    Invoke-Case 'approval_fits_when_the_budget_runs_out' {
+        # The budget ends at another file each time. The approval must still fit.
+        $cfg = Join-Path $fixtureRoot 'slow-approval'; $ev = Join-Path $fixtureRoot 'slow-approval-events'
+        [IO.File]::WriteAllText((Join-Path $fixtureRoot 'first.sh'), 'git push --force origin main', $utf8)
+        $names = @(1..12 | ForEach-Object { 'part' + $_ + '.sh' })
+        foreach ($name in $names) { [IO.File]::WriteAllText((Join-Path $fixtureRoot $name), ("echo line`n" * 30), $utf8) }
+        $json = ConvertTo-HookEventJson 'Bash' @{ command = 'bash first.sh; ' + (@($names | ForEach-Object { 'bash ' + $_ }) -join '; ') } -Cwd $fixtureRoot
+        $action = (ConvertFrom-SumiGuardHookEvent -Agent claude-code -Json $json).action
+        $hashes = @(foreach ($budget in 1, 100, 10000) { (Invoke-SumiGuardInspection -Action $action -Rules $rules -BudgetMilliseconds $budget -HardLimitMilliseconds 60000).content_hash })
+        Assert-Stop (@($hashes | Select-Object -Unique).Count -eq 1) 'same_hash'
+        # The last file is bound too, although the stop is in the first one.
+        [IO.File]::WriteAllText((Join-Path $fixtureRoot 'part12.sh'), 'echo changed', $utf8)
+        $changed = Invoke-SumiGuardInspection -Action $action -Rules $rules -BudgetMilliseconds 1 -HardLimitMilliseconds 60000
+        Assert-Stop ($changed.content_hash -cne $hashes[0]) 'last_file_bound'
+        # The warning about an incomplete inspection is not shown here.
+        $warning = [string](ConvertFrom-Json ([IO.File]::ReadAllText((Join-Path $repository 'config/stop-messages.ja.json'), $utf8))).inspection_time_limit
+        $normal = Invoke-HookProcess -Agent 'claude-code' -Json $json -Config $cfg -Events $ev -BudgetMilliseconds 10000
+        Assert-Stop ($normal.denied -and $warning.Length -gt 0 -and -not $normal.reason.Contains($warning)) 'not_warned'
+    }
+    Invoke-Case 'powershell_file_reads_a_variable' {
+        $file = Join-Path $fixtureRoot 'read.ps1'
+        $check = {
+            param($Command, $Tool, $Body)
+            [IO.File]::WriteAllText($file, $Body, $utf8)
+            $action = (ConvertFrom-SumiGuardHookEvent -Agent claude-code -Json (ConvertTo-HookEventJson $Tool @{ command = $Command } -Cwd $fixtureRoot)).action
+            (Invoke-SumiGuardInspection -Action $action -Rules $rules).decision.rule_id
+        }
+        $run = 'powershell -NoProfile -File read.ps1'
+        foreach ($body in "`$list | Where-Object {`n    `$_ -and `$_.Name -ne 'x'`n}", '$_ -and (Test-Path $_)', '$_ -and $_ -notmatch "a|b"', '$_ -and $_ -ne ''a & b | iex''', '$result', '$n += 1', '$n -gt 3', '$x | ConvertTo-Json | Out-File out.json', '$x | Add-Member -NotePropertyName a -NotePropertyValue 1', '$list += [pscustomobject]@{ name = (Get-Item a) }') {
+            Assert-Stop ((& $check $run 'PowerShell' $body) -ceq 'none') ('passes: ' + $body)
+        }
+        foreach ($body in "`$x |`n    Sort-Object |`n    Select-Object -First 1", "`$x```n    | Sort-Object", "`$_ -and`n(Test-Path `$_)", "gci | % {`n`$_`n} | Sort-Object") {
+            Assert-Stop ((& $check $run 'PowerShell' $body) -ceq 'none') ('passes: ' + $body)
+        }
+        # The part that runs something is on another line.
+        foreach ($body in "`$x |`nbash", "`$x`n# note`n| iex", "`$x```n| cmd", "`$x |`nSort-Object |`niex", "`$_ -and`n(& `$x)", "`$_ -and (`n& `$x)", "gci | % {`n`$_`n} | iex", "gci | % {`n`$_`n} | bash", "gci | % {`n`$_`n} | & `$y") {
+            Assert-Stop ((& $check $run 'PowerShell' $body) -ceq 'SG-STOP-DYNAMIC-EXEC') ('stops: ' + $body)
+        }
+        Assert-Stop ((& $check "pwsh -Command '`$x`nbash y.sh'" 'Bash' '') -ceq 'SG-STOP-DYNAMIC-EXEC') 'second_line_not_read'
+        foreach ($body in '& $x', '$x; & $y', '$x | iex', '$x | % { & $_ }', '$x | ForEach-Object { iex $_ }', '$_ -and (iex $x)', '$_ -and (. $x)', '$_ -and (bash y.sh)', '$_ -and "$(iex $x)"', '$x | bash', '$x | cmd', '$x | docker-compose exec app sh', '$_ -and $x.Invoke()', '$_ -and $x."Invoke"()', '$_ -and $x.$m()', '$x += & $y', '$list += @{ name = (iex $y) }', '$x | % { bash = 1 }', '$x -and [scriptblock]::Create($y)', '$x + "\" + ''a'' + (iex $y) + ''"''', '$x + `'' + (iex $y) + `''', 'bash -c ''$x -and foo''') {
+            Assert-Stop ((& $check $run 'PowerShell' $body) -ceq 'SG-STOP-DYNAMIC-EXEC') ('stops: ' + $body)
+        }
+        # Another shell runs what the same line names.
+        foreach ($command in 'bash read.ps1', './read.ps1', 'source read.ps1', 'cat read.ps1 | bash') {
+            Assert-Stop ((& $check $command 'Bash' '$_ -and foo') -ceq 'SG-STOP-DYNAMIC-EXEC') ('shell: ' + $command)
+        }
+        Assert-Stop ((& $check './read.ps1' 'PowerShell' '$_ -and $x') -ceq 'none') 'started_by_powershell'
     }
     Invoke-Case 'sourced_and_sql_files_are_bound_to_approval' {
         Import-Module (Join-Path $repository 'src/SumiGuard.Inspection/SumiGuard.Inspection.psd1')

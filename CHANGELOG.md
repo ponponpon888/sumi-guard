@@ -3,6 +3,15 @@
 All notable changes to SUMI Guard. Dates are JST. Each release links the
 measurement records that back its claims; a claim without a record is not made.
 
+## [0.10.0-preview] - 2026-12-25
+
+問題のない操作まで止めてしまう誤検知と、承認が効かないことがある不具合を直しました。
+
+- **止めない** — `.ps1` の中で変数から始まる行（`$_ -and $_.Name`、`$result`、`$n += 1`、`$list | Sort-Object` など）。PowerShell では値を読むだけで、実行にはなりません。`& $x`、`$x | iex`、`$x | bash` など、同じ文に実行する形があれば今までどおり止めます。
+- **承認が合わない不具合** — 長い検査が予算（1,500ms）で切れると、同じ操作でも承認の照合が合わないことがありました。承認できる停止が見つかった操作は、上限（6,000ms）まで検査して照合をそろえます。上限でも終わらないときは、承認が合わないことがあると画面に出します。
+
+[合成測定](measurements/2026-12-24-expression-and-approval-hash.md)。Windows PowerShell 5.1 では、停止の判定と承認の画面を確認しました。Windows での導入・上書き更新と、実際の Claude Code・Codex での停止と承認の操作は未確認です。
+
 ## [0.9.0-preview] - 2026-12-22
 
 承認の操作を短くしました。
