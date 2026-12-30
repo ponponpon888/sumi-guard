@@ -5,7 +5,7 @@ set -euo pipefail
 gitlab="${GITLAB_URL:-https://gitlab.com}"
 project='shingokumon-group/sumi-guard'
 api="$gitlab/api/v4/projects/${project//\//%2F}"
-first='v0.11.0' # Older releases were handled by hand.
+first='v0.10.0' # Older releases were handled by hand.
 branch="${BRANCH:-master}"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
