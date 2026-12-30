@@ -1,0 +1,38 @@
+# Copies a new GitLab release to this repository: the code (merged into the
+# default branch, never forced) and the same ZIP as a GitHub Release.
+#
+# GitLab is where releases are made. This workflow only reads the public GitLab
+# project and writes here with the job's own GITHUB_TOKEN, so neither side
+# stores a token for the other.
+#
+# If something cannot be copied (a merge conflict, or a release that changes
+# .github/workflows, which GITHUB_TOKEN may not push), it opens one issue and
+# stays quiet about that version until someone starts it by hand.
+name: publish-from-gitlab
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: publish-from-gitlab
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Copy the latest GitLab release if it is not here yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: bash .github/scripts/publish-from-gitlab.sh
