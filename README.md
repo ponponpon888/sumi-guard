@@ -1,7 +1,7 @@
 # SUMI Guard
 
 > [!NOTE]
-> 開発の中心は [GitLab](https://gitlab.com/shingokumon-group/sumi-guard) です。この GitHub には v0.10.0-preview と同じコードを載せています。
+> 開発の中心は [GitLab](https://gitlab.com/shingokumon-group/sumi-guard) です。この GitHub には、GitLab で公開した最新版と同じコードと Release を自動で載せています。
 > 最新版は [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases) で確認できます。不具合と要望は [GitLab の Issue](https://gitlab.com/shingokumon-group/sumi-guard/-/issues) へお願いします。
 
 Claude Code や Codex の危険な操作を実行前に止め、理由を日本語で知らせる Windows 向けツールです。
