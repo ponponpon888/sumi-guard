@@ -1,7 +1,7 @@
 # SUMI Guard
 
 > [!NOTE]
-> Development happens on [GitLab](https://gitlab.com/shingokumon-group/sumi-guard). This GitHub repository carries the same code as v0.10.0-preview.
+> Development happens on [GitLab](https://gitlab.com/shingokumon-group/sumi-guard). This GitHub repository automatically receives the code and release of each version published there.
 > Check [GitLab Releases](https://gitlab.com/shingokumon-group/sumi-guard/-/releases) for the latest version, and report issues and requests on [GitLab](https://gitlab.com/shingokumon-group/sumi-guard/-/issues).
 
 <img src="docs/assets/sumi-guard-social-preview.png" alt="SUMI Guard — Local-First AI Tool Audit" width="100%">
