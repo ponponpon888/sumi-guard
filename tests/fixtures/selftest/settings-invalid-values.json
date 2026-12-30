@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "defaultMode": "ask",
+    "disableBypassPermissionsMode": true
+  },
+  "disableAutoMode": "disable"
+}

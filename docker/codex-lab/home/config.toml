@@ -1,0 +1,3 @@
+# Throwaway CODEX_HOME for the S2 lab. Not the daily ~/.codex.
+[features]
+hooks = true

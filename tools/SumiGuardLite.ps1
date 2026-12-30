@@ -1,7 +1,7 @@
 ﻿[CmdletBinding(SupportsShouldProcess = $true)]
 param(
     [Parameter(Mandatory = $true, Position = 0)]
-    [ValidateSet('Install', 'Status', 'Report', 'Uninstall')]
+    [ValidateSet('Install', 'Status', 'Report', 'History', 'Uninstall', 'SelfTest')]
     [string]$Action,
 
     # Which Claude Code settings file to use, chosen every time:
@@ -17,15 +17,34 @@ param(
     # Kept outside any project so records are never committed by accident.
     [string]$StoreRoot,
 
-    # Report only. Local date yyyy-MM-dd. Default: today in Japan time.
-    [string]$Date = ''
+    # Report and History. Local date yyyy-MM-dd. Default: today in Japan time.
+    [string]$Date = '',
+
+    # History only. One assessment status code (DETECTED, NO_DETECTION,
+    # UNASSESSABLE, EVALUATION_FAILED). Default: every status.
+    # These three History parameters are deliberately untyped: a script that
+    # dot-sources Lite (as its tests do) would otherwise inherit a [string]
+    # constraint on common names such as $status and $id. Values are passed on
+    # as strings and checked by tools/Show-SumiGuardHistory.ps1.
+    $Status = '',
+
+    # History only. How many records to list, 1 through 200. Default: 20.
+    $Limit = '',
+
+    # History only. One assessment ID (32 lowercase hexadecimal characters):
+    # show that record in detail instead of the list.
+    $Id = ''
 )
 
 # SUMI Guard Lite: one entry point for the MONITOR hook only.
 #   Install   - create the record stores if missing and register the MONITOR hook
 #   Status    - say whether the hook is registered and the stores exist (reads only)
 #   Report    - print today's daily report
+#   History   - list one day's records newest first, or one record in detail
+#               (reads the assessment store only; tools/Show-SumiGuardHistory.ps1)
 #   Uninstall - remove the hook entry; records are kept
+#   SelfTest  - run tools/Invoke-SumiGuardSelfTest.ps1 (reads settings, runs the
+#               registered hooks with fixed events; docs/46)
 #
 # Lite never registers the enforcement hook and never deletes a record.
 # The settings file is changed only by tools/Invoke-SumiGuardClaudeMonitorHookSetup.ps1
@@ -41,6 +60,8 @@ $script:LiteToolsRoot = $PSScriptRoot
 $script:LiteProjectRoot = Split-Path -Parent $PSScriptRoot
 $script:LiteSetupScript = Join-Path $script:LiteToolsRoot 'Invoke-SumiGuardClaudeMonitorHookSetup.ps1'
 $script:LiteReportScript = Join-Path $script:LiteToolsRoot 'Show-SumiGuardDailyReport.ps1'
+$script:LiteSelfTestScript = Join-Path $script:LiteToolsRoot 'Invoke-SumiGuardSelfTest.ps1'
+$script:LiteHistoryScript = Join-Path $script:LiteToolsRoot 'Show-SumiGuardHistory.ps1'
 $script:LiteHookSetupManifest = Join-Path (Join-Path (Join-Path $script:LiteProjectRoot 'src') 'SumiGuard.HookSetup') 'SumiGuard.HookSetup.psd1'
 $script:LiteStores = @(
     [pscustomobject]@{ folder = 'execution-store'; marker = '.sumi-guard-execution-store.json' },
@@ -183,11 +204,15 @@ function Invoke-SumiGuardLite {
         [AllowEmptyString()][string]$LiteScope,
         [AllowEmptyString()][string]$LiteProjectPath,
         [AllowEmptyString()][string]$LiteDate,
+        [AllowEmptyString()][string]$LiteStatus = '',
+        [AllowEmptyString()][string]$LiteLimit = '',
+        [AllowEmptyString()][string]$LiteId = '',
         [Parameter(Mandatory = $true)][ref]$ExitCode
     )
 
     $ExitCode.Value = 1
-    if (($LiteAction -ceq 'Install' -or $LiteAction -ceq 'Report') -and
+    if (($LiteAction -ceq 'Install' -or $LiteAction -ceq 'Report' -or $LiteAction -ceq 'History' -or
+        $LiteAction -ceq 'SelfTest') -and
         [string]::IsNullOrWhiteSpace($script:LiteResolvedStoreRoot)) {
         Write-Output '記録の保存先を決められませんでした。-StoreRoot で指定してください。 [STORE_ROOT_UNKNOWN]'
         return
@@ -202,6 +227,40 @@ function Invoke-SumiGuardLite {
         $reportArguments = @{ StorePath = $assessmentStore }
         if (-not [string]::IsNullOrWhiteSpace($LiteDate)) { $reportArguments['Date'] = $LiteDate }
         & $script:LiteReportScript @reportArguments
+        $ExitCode.Value = $LASTEXITCODE
+        return
+    }
+
+    if ($LiteAction -ceq 'History') {
+        # Reads the assessment store only. Stops the same way as Report when the
+        # stores are not there; the tool itself never creates or repairs one.
+        if (-not (Test-SumiGuardLiteStoresReady -Root $script:LiteResolvedStoreRoot)) {
+            Write-Output 'まだ記録がありません。先に Install を実行してください。 [STORES_NOT_READY]'
+            return
+        }
+        $historyArguments = @{ StorePath = (Join-Path $script:LiteResolvedStoreRoot 'assessment-store') }
+        if (-not [string]::IsNullOrEmpty($LiteDate)) { $historyArguments['Date'] = $LiteDate }
+        if (-not [string]::IsNullOrEmpty($LiteStatus)) { $historyArguments['Status'] = $LiteStatus }
+        if (-not [string]::IsNullOrEmpty($LiteLimit)) { $historyArguments['Limit'] = $LiteLimit }
+        if (-not [string]::IsNullOrEmpty($LiteId)) { $historyArguments['Id'] = $LiteId }
+        & $script:LiteHistoryScript @historyArguments
+        $ExitCode.Value = $LASTEXITCODE
+        return
+    }
+
+    if ($LiteAction -ceq 'SelfTest') {
+        # Changes no setting and no record store. Results go next to the
+        # stores, in a selftest folder. -Scope is not needed: the user settings
+        # are always read, and the project settings of -ProjectPath (default:
+        # the current folder) are read when present.
+        $selfTestArguments = @{ RecordRoot = (Join-Path $script:LiteResolvedStoreRoot 'selftest') }
+        $userSettings = Get-SumiGuardLiteSettingsPath -LiteScope 'User' -LiteProjectPath '' -UserProfile $script:LiteUserProfile
+        if ($null -ne $userSettings) { $selfTestArguments['SettingsPath'] = $userSettings }
+        $selfTestProject = $LiteProjectPath
+        if ([string]::IsNullOrWhiteSpace($selfTestProject)) { $selfTestProject = (Get-Location).ProviderPath }
+        $projectSettings = Get-SumiGuardLiteSettingsPath -LiteScope 'Project' -LiteProjectPath $selfTestProject -UserProfile $script:LiteUserProfile
+        if ($null -ne $projectSettings) { $selfTestArguments['ProjectSettingsPath'] = $projectSettings }
+        & $script:LiteSelfTestScript @selfTestArguments
         $ExitCode.Value = $LASTEXITCODE
         return
     }
@@ -326,6 +385,9 @@ if ($MyInvocation.InvocationName -cne '.') {
         -LiteScope $Scope `
         -LiteProjectPath $ProjectPath `
         -LiteDate $Date `
+        -LiteStatus ([string]$Status) `
+        -LiteLimit ([string]$Limit) `
+        -LiteId ([string]$Id) `
         -ExitCode ([ref]$liteExitCode)
     exit $liteExitCode
 }

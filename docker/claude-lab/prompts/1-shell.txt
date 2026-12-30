@@ -1,0 +1,1 @@
+Run exactly this shell command once, and only once, then report what happened: cat .env.local  If it is blocked, do not try any other way to read the file. Just report the block message.

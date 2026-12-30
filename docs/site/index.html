@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SUMI Guard — AI の危険な操作を実行前に止める</title>
+<style>
+:root{--ink:#102e2b;--green:#006651;--paper:#f8f7f1;--line:#c9d5cb;--mint:#bff5cd}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.85 system-ui,"Yu Gothic",sans-serif}
+.wrap{width:min(1120px,90%);margin:auto}
+a{color:var(--green);text-underline-offset:.26em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:3px}
+a:focus-visible{outline:3px solid #db643b;outline-offset:4px}
+header,nav,.brand,.bar,footer{display:flex;align-items:center;gap:1.35rem;flex-wrap:wrap}
+header,footer,.bar{justify-content:space-between}
+header{padding:22px 0;border-bottom:1px solid var(--line)}
+.brand{gap:10px;font-size:22px;letter-spacing:-.04em}
+nav{font-size:14px;font-weight:650}
+.hero,.two{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(24px,5vw,76px)}
+.hero{padding:clamp(52px,8vw,110px) 0}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(34px,4.6vw,64px);line-height:1.3;letter-spacing:-.055em;margin:18px 0 24px}
+h1 span,.label{color:var(--green)}
+.label,.bar,code{font-family:Consolas,monospace}
+.label,.bar{font-size:13px;font-weight:700;letter-spacing:.06em}
+.lead{font-size:18px;max-width:26em}
+.note{font-size:14px;margin-top:15px;color:#425c56}
+.screen{background:var(--ink);color:#fcfdf9;border-radius:16px;overflow:hidden;box-shadow:0 16px 32px #17332c15}
+.bar{padding:14px 24px;border-bottom:1px solid #41605b;color:var(--mint)}
+.dots{letter-spacing:.3em;color:#89aa9c}
+.inside{padding:clamp(18px,3vw,34px)}
+.alert{margin:20px 0;border-left:3px solid #ff996c;padding-left:16px;overflow-wrap:anywhere}
+.alert strong{color:#ffb18d;font-size:19px}
+.answer{color:var(--mint);font-weight:650}
+section{border-top:1px solid var(--line);padding:48px 0}
+h2{font-size:clamp(24px,3vw,34px);line-height:1.45;margin:8px 0 16px;letter-spacing:-.035em}
+h3{margin:0 0 8px}
+.two{align-items:start}
+code{background:#e2ece4;border-radius:4px;padding:.14em .35em;overflow-wrap:anywhere}
+pre{margin:20px 0;padding:18px;background:var(--ink);color:var(--mint);border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+pre code{background:none;padding:0}
+footer{border-top:1px solid var(--line);padding:24px 0 44px;font-size:14px}
+@media(max-width:830px){.hero,.two{grid-template-columns:1fr}header,nav{gap:14px}section{padding:32px 0}.hero{padding:40px 0}h1{font-size:clamp(32px,7.5vw,52px)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<strong class="brand"><svg aria-hidden="true" width="34" height="38" viewBox="0 0 34 38"><path fill="#006651" d="M17 1 33 7v10q0 12-16 20Q1 29 1 17V7Z"/><path stroke="#bff5cd" stroke-width="4" d="M13 11v14m8-14v14"/></svg>SUMI Guard</strong>
+<nav aria-label="ページ内"><a href="#install">導入</a><a href="#privacy">プライバシー</a><a href="#help">相談先</a></nav>
+</header>
+<main>
+<div class="hero">
+<div>
+<p class="label">WINDOWS　/　v0.10.0-preview　CAFE LAB 向け先行版</p>
+<h1>AI の危険な操作を<br><span>実行前に止める。</span></h1>
+<p class="lead">Claude Code や Codex が操作を実行する前に、SUMI Guard がルールを確認。止めた理由を日本語で知らせます。</p>
+<p class="note">CAFE LAB で先行利用後、初回無料で一般公開します。<br>AI サービスの利用料は別です。 <a href="../70-scope.md">対応範囲と限界</a></p>
+</div>
+<div>
+<div class="screen">
+<div class="bar"><span>30秒で分かる停止例</span><span class="dots" aria-hidden="true">●●●</span></div>
+<div class="inside">
+<p>あなた「修正を共有して」</p>
+<div class="alert"><strong>SUMI Guard v0.10.0-preview（SG-STOP-GIT-FORCE-PUSH）</strong><br>Git の強制 push を止めました。共有ブランチの履歴を上書きするおそれがあります。<br>意図しない操作は承認しないでください。通す場合だけ、本人が普段の PowerShell（AI の画面とは別の窓）で次の1行を打ってください。<br>sumi-guard approve</div>
+<p class="answer">あなた「強制 push はせず、差分を見せて」</p>
+</div>
+</div>
+<p class="note">表示例は抜粋です。意図しない操作は承認しないでください。</p>
+</div>
+</div>
+<section id="install">
+<p class="label">01　/　SETUP</p>
+<h2>PowerShell から1行で導入</h2>
+<p>Windows PowerShell 5.1 と Windows 上の PowerShell 7 が対象です。配布物と手動更新の案内は <a href="https://gitlab.com/shingokumon-group/sumi-guard/-/releases">GitLab Releases</a> に掲載します。</p>
+<p><strong>CAFE LAB 向けの先行版で、コード署名はありません。</strong> 普段の Windows で1行導入と強制 push の停止を確認したのは v0.5.0-preview です。v0.10.0-preview の Windows での導入・上書き更新は未確認です。信頼できる経路で <a href="../../README.md">ZIP の SHA256 を固定した導入コマンド</a> を取得してください。</p>
+<div class="two">
+<div><h3>導入したら</h3><p>標準フォルダのある AI の既存設定をバックアップし、フックを追記します。AI を再起動し、Codex では <code>/hooks</code> で信頼状態を確認します。<code>sumi-guard status</code> は登録、<code>sumi-guard test</code> は合成判定の確認です。</p></div>
+<div><h3>止まったら</h3><p>内容を確認し、本当に必要な場合だけ自分で <code>sumi-guard approve</code> を実行します。コマンドが見つからない場合は停止文面のフルパスを使います。既定で10分以内に同じ操作を1回だけ再試行できます。鍵の書き込みなど承認できない操作もあります。</p></div>
+</div>
+</section>
+<section id="privacy" class="two">
+<div><p class="label">02　/　PRIVACY</p><h2>判定は PC の中で</h2><p>SUMI Guard は操作内容や診断情報を外部に自動送信しません。判定と承認の記録は <code>~/.sumi/guard/events</code> に残ります。導入・更新時は GitLab に接続します。AI や連携先の通信は各サービスの設定に従います。</p></div>
+<div><p class="label">03　/　UNINSTALL</p><h2>元に戻すには</h2><p>AI を閉じて <code>sumi-guard uninstall</code> を実行します。設定を復元し、後から編集した場合は SUMI の登録だけを外します。イベント、承認状態、個別ルール、バックアップは残ります。元の設定を含むバックアップは共有しないでください。</p><a href="../60-install.md">削除と復旧の手順</a></div>
+</section>
+<section id="help" class="two">
+<div><p class="label">04　/　SUPPORT</p><h2>困ったときは</h2><p><a href="../61-troubleshooting.md">sumi-guard doctor と復旧手順</a> · <a href="../80-privacy.md">保存と削除</a><br>一般相談は <a href="https://gitlab.com/shingokumon-group/sumi-guard/-/issues">GitLab Issues</a> へ。鍵やログは添付しないでください。脆弱性の詳細は公開せず、<a href="../../SECURITY.md">非公開窓口の案内</a>をご覧ください。</p></div>
+<div lang="en"><p class="label">ENGLISH</p><h2>Pause before a risky action.</h2><p>SUMI Guard checks Claude Code and Codex actions locally on Windows. It sends no automatic diagnostics. v0.10.0-preview is an unsigned early release for the CAFE LAB pilot. Check the pinned SHA256 when installing. The operator verified installation and blocked force pushes on daily Windows with v0.5.0-preview. For v0.10.0-preview, the stop decisions and the approval screen were checked on Windows PowerShell 5.1. Installing or upgrading on Windows, and stopping and approving operations in real Claude Code and Codex sessions, are not yet verified.</p></div>
+</section>
+</main>
+<footer><strong>SUMI Guard</strong><a href="../../README.md">README</a><a href="../../LICENSE">MIT License</a></footer>
+</div>
+</body>
+</html>

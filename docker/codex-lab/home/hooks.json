@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh -NoLogo -NoProfile -NonInteractive -File /opt/sumi-guard/hooks/Invoke-SumiGuardStopHook.ps1 -Agent codex -ConfigDirectory /lab/guard -EventsDirectory /lab/events",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

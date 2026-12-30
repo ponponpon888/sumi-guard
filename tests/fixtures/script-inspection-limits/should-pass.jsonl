@@ -1,0 +1,1 @@
+{"agent":"claude-code","tool":"Bash","fixture":true,"tool_input":{"command":"git status"},"expect_rule":"none"}
